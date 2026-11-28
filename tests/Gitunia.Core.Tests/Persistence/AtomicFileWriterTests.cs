@@ -29,16 +29,19 @@ public class AtomicFileWriterTests
         var path = Path.Combine(directory.DirectoryPath, "data.json");
         await File.WriteAllTextAsync(path, "original", TestContext.Current.CancellationToken);
         var holder = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        var release = Task.Run(
-            async () =>
-            {
-                await Task.Delay(60, TestContext.Current.CancellationToken);
-                await holder.DisposeAsync();
-            },
-            TestContext.Current.CancellationToken);
+
+        // A dedicated thread, not the thread pool: under a full parallel run a pool continuation can start later than
+        // the writer's whole retry window (about 250 ms), which made this test fail on a busy CI runner. 30 ms keeps
+        // the first rename attempt failing while leaving most of the window as margin.
+        var release = new Thread(() =>
+        {
+            Thread.Sleep(TimeSpan.FromMilliseconds(30));
+            holder.Dispose();
+        });
+        release.Start();
 
         await AtomicFileWriter.WriteAsync(path, "replacement"u8.ToArray(), TestContext.Current.CancellationToken);
-        await release;
+        release.Join();
 
         Assert.Equal("replacement", await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
     }

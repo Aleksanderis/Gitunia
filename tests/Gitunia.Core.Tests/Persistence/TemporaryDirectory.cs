@@ -1,8 +1,15 @@
 namespace Gitunia.Core.Tests.Persistence;
 
-/// <summary>A unique directory under the system temp path, removed on dispose.</summary>
+/// <summary>
+/// A unique directory under the system temp path, removed on dispose. On Windows a virus scanner or indexer can hold
+/// a freshly written or renamed file open for a moment, so the removal retries briefly; a handle that outlives the
+/// retries (a real leak) still fails the test.
+/// </summary>
 public sealed class TemporaryDirectory : IDisposable
 {
+    private const int DeleteAttempts = 10;
+    private static readonly TimeSpan DeleteBackOff = TimeSpan.FromMilliseconds(50);
+
     public TemporaryDirectory()
     {
         DirectoryPath = Path.Combine(Path.GetTempPath(), $"gitunia-tests-{Guid.NewGuid().ToString("N")}");
@@ -13,9 +20,17 @@ public sealed class TemporaryDirectory : IDisposable
 
     public void Dispose()
     {
-        if (Directory.Exists(DirectoryPath))
+        for (var attempt = 1; Directory.Exists(DirectoryPath); attempt++)
         {
-            Directory.Delete(DirectoryPath, recursive: true);
+            try
+            {
+                Directory.Delete(DirectoryPath, recursive: true);
+            }
+            catch (Exception exception) when (
+                exception is IOException or UnauthorizedAccessException && attempt < DeleteAttempts)
+            {
+                Thread.Sleep(DeleteBackOff * attempt);
+            }
         }
     }
 }
