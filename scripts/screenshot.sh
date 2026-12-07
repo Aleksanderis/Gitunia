@@ -5,15 +5,17 @@
 # Windows is unsupported here (no tmux): the script says so and exits 2; use scripts/screenshot.ps1 (psmux, resvg). See the screenshots skill (.claude/skills/screenshots/SKILL.md).
 #
 # Usage:
-#   scripts/screenshot.sh render  --binary <gitunia> [--out <dir>] [--keep-ans] [--scenarios default,opener,diff,split,narrow,light,files,files-filter,files-whichkey,file-content,palette,help,help-lists,help-all,help-filter,whichkey,level-toggle,menu,menu-sidebar,sidebar-ref,prompt,prompt-narrow,picker,picker-narrow,jump,jump-narrow,jump-diff,jump-working,working,working-narrow,working-diff,working-diff-narrow,working-zoom,zoom-both,repeat,repeat-resize,view-menu,working-view-menu,list-view-menu,files-view-menu,working-list-menu,working-stage,working-hunk,working-lines,working-selection,working-commit,working-hook,working-discard,working-resolve,working-empty-staged,status-fresh,status-settled,settings,settings-choice,settings-narrow,settings-keys,settings-keys-entry,theme-preview,theme-kept,theme-tokyo,theme-latte,rebase-editor,rebase-reword,rebase-confirm,rebase-narrow,conflict-editor,conflict-editor-two,conflict-editor-narrow,conflict-editor-visual,conflict-editor-lines,conflict-editor-result,conflict-editor-edit,conflict-editor-click,conflict-editor-double-click,conflict-editor-untake,conflict-editor-hscroll,conflict-entry,conflict-entry-keys,conflict-add-add-entry,conflict-add-add,conflict-add-add-save,conflict-delete-modify-entry,stash,reflog,worktrees,whitespace,file-history,file-history-narrow,line-history,blame-lines,blame-chars,diff-chars,diff-chars-drag,diff-chars-word,diff-chars-wrap,diff-chars-split,details-chars] [--repo <dir>]
+#   scripts/screenshot.sh render  --binary <gitunia> [--out <dir>] [--keep-ans] [--size COLSxROWS] [--scenarios default,opener,diff,split,showcase-diff,narrow,light,files,files-filter,files-whichkey,file-content,palette,help,help-lists,help-all,help-filter,whichkey,level-toggle,menu,menu-sidebar,sidebar-ref,prompt,prompt-narrow,picker,picker-narrow,jump,jump-narrow,jump-diff,jump-working,working,working-narrow,working-diff,working-diff-narrow,working-zoom,zoom-both,repeat,repeat-resize,view-menu,working-view-menu,list-view-menu,files-view-menu,working-list-menu,working-stage,working-hunk,working-lines,working-selection,working-commit,working-hook,working-discard,working-resolve,working-empty-staged,status-fresh,status-settled,settings,settings-choice,settings-narrow,settings-keys,settings-keys-entry,theme-preview,theme-kept,theme-tokyo,theme-latte,rebase-editor,rebase-reword,rebase-confirm,rebase-narrow,conflict-editor,conflict-editor-two,conflict-editor-narrow,conflict-editor-visual,conflict-editor-lines,conflict-editor-result,conflict-editor-edit,conflict-editor-click,conflict-editor-double-click,conflict-editor-untake,conflict-editor-hscroll,conflict-entry,conflict-entry-keys,conflict-add-add-entry,conflict-add-add,conflict-add-add-save,conflict-delete-modify-entry,stash,reflog,worktrees,whitespace,file-history,file-history-narrow,line-history,blame-lines,blame-chars,diff-chars,diff-chars-drag,diff-chars-word,diff-chars-wrap,diff-chars-split,details-chars] [--repo <dir>]
 #   scripts/screenshot.sh publish --pr <number> [--out <dir>]     push the PNGs of `render` to the screenshots repository,
 #                                                                  print markdown for a PR comment
 #   scripts/screenshot.sh clean                                    remove images of merged/closed PRs from the screenshots repository
+# render options: --size COLSxROWS overrides every scenario's terminal size; GITUNIA_SCREENSHOT_CONFIG=<config.json> and
+# GITUNIA_SCREENSHOT_SESSION=<session.json> seed the private config and state (a session restores its tabs; see showcase-repos.sh).
 # Images live in a separate repository, <owner>/<repo>-screenshots (override: GITUNIA_SCREENSHOTS_REPO=owner/name), branch main,
 # so the code repository never carries them. It is private: links are github.com/<screenshots repo>/raw/<commit>/... (render for
 # logged-in viewers; raw.githubusercontent.com needs a token). They are pinned to the screenshots commit, so later pushes never break
 # them; `clean` deletes the files of merged PRs from the branch tip, but history keeps them (the owner may reset that repository).
-# Scenarios: theme-preview (the theme list with the light theme previewed) and theme-kept (the same after Enter: the theme is saved and stays), theme-tokyo and theme-latte (the same with the built-in tokyo-night and catppuccin-latte previewed); settings, settings-choice (an open choice) and settings-narrow (64x24, collapsed layout) show the settings screen (<space>,); settings-keys (the Key mapping category: the key reference) and settings-keys-entry (Enter on a key: its config entry in the status bar); default (120x36), diff (diff pane open), split (170 columns, side-by-side diff), narrow (64x30), light (light terminal background), files (gf Enter Enter: the Files tab with the first directory opened), files-filter (gf Enter / then mul: the tree filter) and file-content (gf Enter Enter j Enter: the content of the first file of the first directory in the diff pane's place),
+# Scenarios: theme-preview (the theme list with the light theme previewed) and theme-kept (the same after Enter: the theme is saved and stays), theme-tokyo and theme-latte (the same with the built-in tokyo-night and catppuccin-latte previewed); settings, settings-choice (an open choice) and settings-narrow (64x24, collapsed layout) show the settings screen (<space>,); settings-keys (the Key mapping category: the key reference) and settings-keys-entry (Enter on a key: its config entry in the status bar); default (120x36), diff (diff pane open), split (170 columns, side-by-side diff), showcase-diff (150x46, Enter j j j Enter <space>vs, then Ctrl-w + to make the diff taller: the landing page Diffs shot on the showcase of scripts/showcase-repos.sh, see docs/testing.md), narrow (64x30), light (light terminal background), files (gf Enter Enter: the Files tab with the first directory opened), files-filter (gf Enter / then mul: the tree filter) and file-content (gf Enter Enter j Enter: the content of the first file of the first directory in the diff pane's place),
 # blame-lines (the blame view after <space>gb, v and two j: a range of whole lines, status line VISUAL) and blame-chars (a real mouse drag across the code of two blame lines: characters), diff-chars (Enter Enter, five j, Alt-v then l and w motions: a character-wise selection inside one diff line, not the whole row), diff-chars-drag (a real mouse drag across diff text, sent as SGR reports: press, two moves with the button held, release), diff-chars-word (a real double-click on a word), diff-chars-wrap (the same drag with word wrap on, 76 columns), diff-chars-split (a drag over the old half of the side-by-side diff) and details-chars (gd, then a drag over the commit Details tab), line-history (Enter Enter, four j, v j j <space>L: the history of the Visual range of the diff), file-history and file-history-narrow (Enter j <space>H: the history of the first file of the selected commit with its diff), opener (130 columns, <space>oo: the repository opener with the tab row and its keyed chips), picker and picker-narrow (sidebar focus, <space>bs: the branch checkout filter picker with its candidate list), prompt and prompt-narrow (<space>bc then feat: the new-branch prompt popup), jump and jump-narrow (<space>j then c: the quick jump labels in the graph), jump-diff (the same in the file diff, typing e) and jump-working (the same in the Unstaged list of the Changes view), working, working-narrow, working-stage (after <space>a twice), working-hunk (the hunk of a file staged in its diff) and working-lines (a Visual range selected in the diff), working-zoom (the diff zoomed with <space>z), zoom-both (the history diff zoomed with <space>z: Changes and diff side by side), repeat (+ in the diff: the repeat mode with its [repeat] title marker and hint line) and repeat-resize (Ctrl-w h, Ctrl-w > then > on the sidebar: the resize repeat mode), view-menu and working-view-menu (<space>vv: the view ▾ dropdown of the history and the Changes view diff title), list-view-menu, files-view-menu and working-list-menu (<space>vv in the Changes list, the Files tree and the Unstaged list: their view ▾ dropdowns), working-diff and working-diff-narrow (<space>s, then the diff of a file with Enter: the Changes view of a copy of the throwaway repository with a conflict, staged and unstaged changes and untracked files; not for --repo).
 # working-selection (<space>c, a message typed, then Shift-Left x4: the last word selected in the message box; not for --repo).
 # working-commit (staged files, a message typed in the box with SignOff on) and working-hook (the same, committed against a failing pre-commit hook: the output overlay); not for --repo.
@@ -42,7 +44,7 @@ case "$(uname -s)" in
   *) echo "screenshot.sh is unsupported on this OS (needs tmux); use the snapshot tests or --print-frame instead" >&2; exit 2 ;;
 esac
 
-usage() { sed -n '2,12p' "$0" >&2; exit 2; }
+usage() { sed -n '2,13p' "$0" >&2; exit 2; }
 need() { # need TOOL HINT
   command -v "$1" >/dev/null 2>&1 || { echo "missing tool '$1': $2" >&2; exit 3; }
 }
@@ -51,11 +53,11 @@ script_dir="$(cd "$(dirname "$0")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
 cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/gitunia/screenshot"
 out_dir="$cache_dir/out"
-binary="" scenarios="default,diff,narrow,light" source_repo="" pull_request="" keep_ans=0
+binary="" scenarios="default,diff,narrow,light" source_repo="" pull_request="" keep_ans=0 size=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --keep-ans) keep_ans=1; shift ;;
-    --binary|--out|--scenarios|--repo|--pr)
+    --binary|--out|--scenarios|--repo|--pr|--size)
       [ $# -ge 2 ] || { echo "$1 needs a value" >&2; usage; }
       case "$1" in
         --binary) binary="$2" ;;
@@ -63,11 +65,14 @@ while [ $# -gt 0 ]; do
         --scenarios) scenarios="$2" ;;
         --repo) source_repo="$2" ;;
         --pr) pull_request="$2" ;;
+        --size) size="$2" ;;
       esac
       shift 2 ;;
     *) echo "unknown option $1" >&2; usage ;;
   esac
 done
+
+[ -z "$size" ] || [[ "$size" =~ ^[1-9][0-9]*x[1-9][0-9]*$ ]] || { echo "--size must be COLSxROWS, e.g. 150x46 (the landing page shots)" >&2; exit 2; }
 
 branch_name="main"
 work="" socket=""
@@ -299,6 +304,7 @@ scenario_marker() { # scenario_marker SCENARIO: text the captured frame must hol
     files-view-menu) echo "View" ;;
     working-list-menu) echo "View" ;;
     split) echo "Side by side on" ;;
+    showcase-diff) echo "[split]" ;;
     whitespace) echo "Whitespace characters shown" ;;
     narrow) echo "History" ;;
     diff-chars) echo "─ Diff" ;;
@@ -434,6 +440,7 @@ render() {
       files-view-menu) keys="g f Enter Space v v" ;;
       working-list-menu) keys="Space s Space v v" ;;
       split) columns=170 keys="Enter Enter Space v s" ;;
+      showcase-diff) columns=150 rows=46 keys="Enter j j j Enter Space v s" keys_after="C-w + + + + + + + + + + Escape" ;;
       whitespace) keys="Enter Enter Space v c" ;;
       narrow) columns=64 rows=30 ;;
       diff-chars) keys="Enter Enter j j j j j M-v l l l l w" ;;
@@ -520,6 +527,7 @@ render() {
       rebase-narrow) columns=64 rows=24 keys="G k Space b r i" keys_after="j s j j d" ;;
       *) echo "unknown scenario '$scenario'" >&2; exit 2 ;;
     esac
+    if [ -n "$size" ]; then columns="${size%x*}" rows="${size#*x}"; fi # --size overrides the scenario's terminal size
     local settle=0.5 # the which-key popup shows 0.5 s after its key, so those scenarios wait longer
     case "$scenario" in whichkey | files-whichkey | conflict-entry-keys) settle=1.2 ;; esac
     local scenario_repo="$repo"
@@ -562,6 +570,11 @@ render() {
     fi
     tmux_cmd kill-session -t shot 2>/dev/null || true
     rm -rf "$work/state" && mkdir -p "$work/state" # the saved session of the last scenario would add its tab to this one
+    if [[ -n "${GITUNIA_SCREENSHOT_SESSION:-}" ]]; then
+      # Optional session.json (the showcase of scripts/showcase-repos.sh): its tabs are restored, the scenario repo is focused.
+      mkdir -p "$work/state/gitunia"
+      cp "$GITUNIA_SCREENSHOT_SESSION" "$work/state/gitunia/session.json"
+    fi
     # A fixed identity, so a commit made by a scenario (working-hook) gets as far as its hook.
     tmux_cmd new-session -d -s shot -x "$columns" -y "$rows" "exec env ${SHOT_ENV:-COLORTERM=truecolor} XDG_STATE_HOME=$(printf '%q' "$work/state") XDG_CONFIG_HOME=$(printf '%q' "$work/config") GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_AUTHOR_NAME=\"Ada Lovelace\" GIT_AUTHOR_EMAIL=ada@example.com GIT_COMMITTER_NAME=\"Ada Lovelace\" GIT_COMMITTER_EMAIL=ada@example.com $(printf '%q %q' "$binary" "$scenario_repo")"
     wait_stable "$socket"
