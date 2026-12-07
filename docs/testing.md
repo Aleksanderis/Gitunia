@@ -82,4 +82,14 @@ UI pull requests with a visual change carry one capture (2-3 images at most); no
 
 The animation in `README.md` is a scripted recording of the real binary on a generated throwaway repository (about 300 commits, three authors, a git-flow history drawn with straight lanes: main takes only tagged release merges, develop is one line, short feature bubbles follow one another, six branches side by side near the tip, merged from the outermost lane inwards so the merge lines cross the open lanes, two of them still open), never a real one. It is not committed here: the README links to the landing page copy (`https://gitunia.github.io/media/demo.gif`). On Linux with `vhs`, `ttyd` and `ffmpeg` installed, run `scripts/demo.sh` (it publishes the AOT binary first; pass `--binary <gitunia>` to reuse one). It writes `demo.gif` and `demo.webm` into the landing page checkout (`gitunia.github.io`, `media/`): `$GITUNIA_LANDING_MEDIA`, else `~/Projects/Gitunia-Landing/media`, or pass `--out <dir>`. Commit and push the files there, not in this repository. The key script is `scripts/demo.tape`: edit its `Type` and `Sleep` lines when the UI or keys change, then rerun (keep the GIF at a few MB; re-record only when the UI visibly changed). The recording works in the fixed directory `/tmp/gitunia-demo` (removed on exit) so the paths shown in it are the same on every run; only one run at a time is supported. Separate from the screenshots flow; never runs in CI.
 
+### Landing page screenshots
+
+The feature screenshots of the landing page (`media/features/*.png` in the `gitunia.github.io` checkout) show the "harbor" showcase: a Go job-queue service with four authors, open and merged branches, tags, an `origin` it is one commit ahead of, linked worktrees and a stash, open in five tabs next to four small repositories. `scripts/showcase-repos.sh <dir>` builds all of it deterministically under `<dir>` (fixed dates and identities, git's global config ignored), with a `session.json` of the five tabs. Render a shot with `screenshot.sh`, the session seeded through `GITUNIA_SCREENSHOT_SESSION` and the harbor repository focused; the feature shots are 150x46 (1464x944 px):
+
+    scripts/showcase-repos.sh /tmp/showcase
+    GITUNIA_SCREENSHOT_SESSION=/tmp/showcase/session.json scripts/screenshot.sh render --binary <gitunia> \
+      --repo /tmp/showcase/harbor --size 150x46 --scenarios showcase-diff --out <dir>
+
+`showcase-diff` is the Diffs shot (the side-by-side diff of `internal/queue/queue.go` in the newest commit, the diff pane made taller); other scenarios work with `--size 150x46` too. Copy the PNG into the landing checkout's `media/features/` and commit it there, not here.
+
 Design history (CI minutes, screenshot hosting, accepted timer waits): `docs/internal/history/testing.md`.
