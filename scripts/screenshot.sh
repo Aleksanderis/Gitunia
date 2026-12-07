@@ -44,7 +44,7 @@ case "$(uname -s)" in
   *) echo "screenshot.sh is unsupported on this OS (needs tmux); use the snapshot tests or --print-frame instead" >&2; exit 2 ;;
 esac
 
-usage() { sed -n '2,12p' "$0" >&2; exit 2; }
+usage() { sed -n '2,13p' "$0" >&2; exit 2; }
 need() { # need TOOL HINT
   command -v "$1" >/dev/null 2>&1 || { echo "missing tool '$1': $2" >&2; exit 3; }
 }
@@ -71,6 +71,8 @@ while [ $# -gt 0 ]; do
     *) echo "unknown option $1" >&2; usage ;;
   esac
 done
+
+[ -z "$size" ] || [[ "$size" =~ ^[1-9][0-9]*x[1-9][0-9]*$ ]] || { echo "--size must be COLSxROWS, e.g. 150x46 (the landing page shots)" >&2; exit 2; }
 
 branch_name="main"
 work="" socket=""
@@ -525,10 +527,7 @@ render() {
       rebase-narrow) columns=64 rows=24 keys="G k Space b r i" keys_after="j s j j d" ;;
       *) echo "unknown scenario '$scenario'" >&2; exit 2 ;;
     esac
-    if [ -n "$size" ]; then # --size COLSxROWS overrides the scenario's terminal size (the landing page shots are 150x46)
-      [[ "$size" =~ ^[0-9]+x[0-9]+$ ]] || { echo "--size must be COLSxROWS, e.g. 150x46" >&2; exit 2; }
-      columns="${size%x*}" rows="${size#*x}"
-    fi
+    if [ -n "$size" ]; then columns="${size%x*}" rows="${size#*x}"; fi # --size overrides the scenario's terminal size
     local settle=0.5 # the which-key popup shows 0.5 s after its key, so those scenarios wait longer
     case "$scenario" in whichkey | files-whichkey | conflict-entry-keys) settle=1.2 ;; esac
     local scenario_repo="$repo"

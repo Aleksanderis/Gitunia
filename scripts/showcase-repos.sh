@@ -17,17 +17,21 @@
 # Landing page shot (the feature shots are 150x46; see docs/testing.md, "Landing page screenshots"):
 #   scripts/showcase-repos.sh /tmp/showcase
 #   GITUNIA_SCREENSHOT_SESSION=/tmp/showcase/session.json scripts/screenshot.sh render --binary <gitunia> \
-#     --repo /tmp/showcase/harbor --size 150x46 --scenarios split --out <dir>
+#     --repo /tmp/showcase/harbor --size 150x46 --scenarios showcase-diff --out <dir>
 #
-# Deterministic: fixed dates and identities, git's global and system config ignored. Needs git (bash, Linux or macOS).
+# Deterministic: fixed dates and identities, git's global and system config ignored. Needs git and perl (bash, Linux or macOS).
 set -euo pipefail
 
 [ $# -eq 1 ] || { echo "usage: scripts/showcase-repos.sh <dir>" >&2; exit 2; }
-command -v git >/dev/null 2>&1 || { echo "missing tool 'git'" >&2; exit 3; }
+for tool in git perl; do command -v "$tool" >/dev/null 2>&1 || { echo "missing tool '$tool'" >&2; exit 3; }; done
 mkdir -p "$1"
-root="$(cd "$1" && pwd)"
+# The physical path: git reports repositories by it (macOS /tmp is a symlink), and the session must match what git says.
+root="$(cd "$1" && pwd -P)"
 [ -z "$(ls -A "$root")" ] || { echo "$root is not empty" >&2; exit 2; }
+case "$root" in *'"'* | *'\'*) echo "the path must not contain a double quote or a backslash (it goes into session.json)" >&2; exit 2 ;; esac
 
+# An inherited GIT_DIR (a hook, an alias) would send every command below into another repository.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 TZ=UTC
 export GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_AUTHOR_DATE GIT_COMMITTER_DATE
 
@@ -49,6 +53,13 @@ as() { # as <who> <date>: sets the identity and the clock for the next git comma
 put() { # put <path>: writes stdin to <path> in the current repository
   mkdir -p "$(dirname "$repo/$1")"
   cat >"$repo/$1"
+}
+
+rep() { # rep <path> <perl substitution>: edits a file of the current repository; fails when nothing matched
+  local before
+  before="$(cat "$repo/$1")"
+  perl -0pi -e "$2" "$repo/$1"
+  [ "$(cat "$repo/$1")" != "$before" ] || { echo "showcase-repos.sh: the edit of $1 no longer matches" >&2; exit 1; }
 }
 
 commit() { # commit <who> <date> <subject>: stages everything and commits
@@ -386,7 +397,7 @@ g tag -a v1.0.0 -m "harbor 1.0.0"
 
 # hotfix/1.0.1: merged and tagged, branch kept
 g switch -q -c hotfix/1.0.1
-perl -0pi -e 's/\tif err := json.NewDecoder\(r.Body\).Decode\(&req\); err != nil \{/\tif err := json.NewDecoder(r.Body).Decode(&req); err != nil || len(req.Payload) == 0 {/' "$repo/internal/api/handlers.go"
+rep internal/api/handlers.go 's/\tif err := json.NewDecoder\(r.Body\).Decode\(&req\); err != nil \{/\tif err := json.NewDecoder(r.Body).Decode(&req); err != nil || len(req.Payload) == 0 {/'
 commit mira "2026-09-24T19:00:00" "Fix panic on an empty payload"
 g switch -q main
 merge mira "2026-09-25T05:00:00" hotfix/1.0.1 "Merge hotfix/1.0.1"
@@ -434,7 +445,7 @@ func withTimeout(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(ctx, callTimeout)
 }
 EOF
-perl -0pi -e 's/func \(p \*Postgres\) Save\(ctx context.Context, j queue.Job\) error \{\n/func (p *Postgres) Save(ctx context.Context, j queue.Job) error {\n\tctx, cancel := withTimeout(ctx)\n\tdefer cancel()\n/' "$repo/internal/store/postgres.go"
+rep internal/store/postgres.go 's/func \(p \*Postgres\) Save\(ctx context.Context, j queue.Job\) error \{\n/func (p *Postgres) Save(ctx context.Context, j queue.Job) error {\n\tctx, cancel := withTimeout(ctx)\n\tdefer cancel()\n/'
 commit jonas "2026-10-09T16:00:00" "Apply the job timeout to store calls"
 g switch -q main
 merge jonas "2026-10-11T22:00:00" fix/store-timeout "Merge fix/store-timeout"
@@ -462,9 +473,9 @@ func (e Error) write(w http.ResponseWriter) {
 	_ = json.NewEncoder(w).Encode(e)
 }
 EOF
-commit priya "2026-10-10T02:00:00" "Introduce a typed api.Error"
-perl -0pi -e 's/http.Error\(w, "bad request", http.StatusBadRequest\)/Error{Status: http.StatusBadRequest, Code: "bad_request", Message: "the body is not a job"}.write(w)/' "$repo/internal/api/handlers.go"
-commit priya "2026-10-10T09:00:00" "Use api.Error in every handler"
+commit priya "2026-10-12T02:00:00" "Introduce a typed api.Error"
+rep internal/api/handlers.go 's/http.Error\(w, "bad request", http.StatusBadRequest\)/Error{Status: http.StatusBadRequest, Code: "bad_request", Message: "the body is not a job"}.write(w)/'
+commit priya "2026-10-12T06:00:00" "Use api.Error in every handler"
 
 g switch -q main
 put migrations/0001_jobs.sql <<'EOF'
@@ -479,15 +490,15 @@ EOF
 commit priya "2026-10-12T08:00:00" "Add schema migrations on start"
 
 # The remote: origin knows main up to here, and the shared branches.
-git init -q --bare "$root/origin.git"
+git -c init.defaultBranch=main init -q --bare "$root/origin.git"
 g remote add origin "$root/origin.git"
 g push -q origin main hotfix/1.0.1 fix/store-timeout refactor/api-errors v1.0.0 v1.0.1
 g branch -q -u origin/main main
 
 # Open branches off the current main.
 g switch -q -c chore/go-1.24
-perl -pi -e 's/^go 1.23$/go 1.24/' "$repo/go.mod"
-commit tomas "2026-10-11T12:00:00" "Bump Go to 1.24"
+rep go.mod 's/^go 1.23$/go 1.24/m'
+commit tomas "2026-10-12T11:00:00" "Bump Go to 1.24"
 g switch -q -c feature/dead-letter main
 put internal/queue/expire.go <<'EOF'
 package queue
@@ -510,8 +521,8 @@ func Expire(parked []Parked, now time.Time) []Parked {
 EOF
 commit tomas "2026-10-12T15:00:00" "Expire parked jobs after 7 days"
 g switch -q -c feature/priority-queues main
-perl -0pi -e 's/\tAttempts  int\n/\tAttempts  int\n\tPriority  int\n/' "$repo/internal/queue/queue.go"
-commit mira "2026-10-05T10:30:00" "Add a priority field to jobs"
+rep internal/queue/queue.go 's/\tAttempts  int\n/\tAttempts  int\n\tPriority  int\n/'
+commit mira "2026-10-12T10:30:00" "Add a priority field to jobs"
 g switch -q -c feature/metrics main
 put internal/api/metrics.go <<'EOF'
 package api
@@ -524,10 +535,10 @@ func metrics(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte("harbor_jobs_enqueued_total 0\n"))
 }
 EOF
-commit priya "2026-10-06T14:15:00" "Expose job counters at /metrics"
+commit priya "2026-10-12T12:15:00" "Expose job counters at /metrics"
 g switch -q -c fix/worker-shutdown main
-perl -0pi -e 's|\t\t\t\tif err != nil \{\n\t\t\t\t\treturn\n|\t\t\t\tif err != nil {\n\t\t\t\t\t// ErrClosed and a cancelled ctx both end the worker.\n\t\t\t\t\treturn\n|' "$repo/internal/worker/pool.go"
-commit jonas "2026-10-07T08:40:00" "Stop workers cleanly on shutdown"
+rep internal/worker/pool.go 's|\t\t\t\tif err != nil \{\n\t\t\t\t\treturn\n|\t\t\t\tif err != nil {\n\t\t\t\t\t// ErrClosed and a cancelled ctx both end the worker.\n\t\t\t\t\treturn\n|'
+commit jonas "2026-10-12T13:40:00" "Stop workers cleanly on shutdown"
 g switch -q -c release/1.1 main
 put CHANGELOG.md <<'EOF'
 # Changelog
@@ -683,10 +694,10 @@ func TestBackoffStaysUnderTheCap(t *testing.T) {
 	}
 }
 EOF
-perl -0pi -e 's|\t\t\t\tif err := p.handler\(ctx, j\); err != nil \{\n\t\t\t\t\tlog.Printf\("job %s failed: %v", j.ID, err\)\n\t\t\t\t\}|\t\t\t\tif err := p.handler(ctx, j); err != nil {\n\t\t\t\t\tlog.Printf("job %s failed: %v", j.ID, err)\n\t\t\t\t\tif again, _ := p.q.Retry(j, time.Now()); !again {\n\t\t\t\t\t\tlog.Printf("job %s parked after %d attempts", j.ID, j.Attempts+1)\n\t\t\t\t\t}\n\t\t\t\t}|; s|\t"log"\n|\t"log"\n\t"time"\n|' "$repo/internal/worker/pool.go"
-perl -0pi -e 's|\tWorkers int\n|\tWorkers int\n\tMaxTries int\n|; s|c := Config\{Addr: ":8080", Workers: 4\}|c := Config{Addr: ":8080", Workers: 4, MaxTries: 5}|' "$repo/internal/config/config.go"
-perl -0pi -e 's|\(`HARBOR_ADDR`, `HARBOR_WORKERS`\)|(`HARBOR_ADDR`, `HARBOR_WORKERS`, `HARBOR_MAX_TRIES`)|' "$repo/README.md"
-perl -0pi -e 's|\tw.WriteHeader\(http.StatusAccepted\)|\t// Failed jobs are retried with backoff (see queue.Retry).\n\tw.WriteHeader(http.StatusAccepted)|' "$repo/internal/api/handlers.go"
+rep internal/worker/pool.go 's|\t\t\t\tif err := p.handler\(ctx, j\); err != nil \{\n\t\t\t\t\tlog.Printf\("job %s failed: %v", j.ID, err\)\n\t\t\t\t\}|\t\t\t\tif err := p.handler(ctx, j); err != nil {\n\t\t\t\t\tlog.Printf("job %s failed: %v", j.ID, err)\n\t\t\t\t\tif again, _ := p.q.Retry(j, time.Now()); !again {\n\t\t\t\t\t\tlog.Printf("job %s parked after %d attempts", j.ID, j.Attempts+1)\n\t\t\t\t\t}\n\t\t\t\t}|; s|\t"log"\n|\t"log"\n\t"time"\n|'
+rep internal/config/config.go 's|\tWorkers int\n|\tWorkers int\n\tMaxTries int\n|; s|c := Config\{Addr: ":8080", Workers: 4\}|c := Config{Addr: ":8080", Workers: 4, MaxTries: 5}|'
+rep README.md 's|\(`HARBOR_ADDR`, `HARBOR_WORKERS`\)|(`HARBOR_ADDR`, `HARBOR_WORKERS`, `HARBOR_MAX_TRIES`)|'
+rep internal/api/handlers.go 's|\tw.WriteHeader\(http.StatusAccepted\)|\t// Failed jobs are retried with backoff (see queue.Retry).\n\tw.WriteHeader(http.StatusAccepted)|'
 commit mira "2026-10-13T01:00:00" "Retry failed jobs with exponential backoff and jitter"
 
 # Linked worktrees, a stash and a reflog trail (checkouts, a reset).
