@@ -175,7 +175,8 @@ public sealed class GraphListSource(CommitGraph graph, GraphGlyphSet initialGlyp
             row,
             listView.HasFocus,
             isRange,
-            isRangeCursor);
+            isRangeCursor,
+            edgeOnRight: true);
     }
 
     public void Dispose()

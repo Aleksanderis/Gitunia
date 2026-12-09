@@ -6,7 +6,7 @@ namespace Gitunia.Tui.Views.Theme;
 /// <summary>Draws a <see cref="StyledLine"/> into a view at a position.</summary>
 public static class LinePainter
 {
-    public static void Paint(View view, StyledLine line, int column, int row, bool isFocused, bool isRange = false, bool isRangeCursor = false)
+    public static void Paint(View view, StyledLine line, int column, int row, bool isFocused, bool isRange = false, bool isRangeCursor = false, bool edgeOnRight = false)
     {
         view.Move(column, row);
         foreach (var segment in line.Segments)
@@ -16,32 +16,37 @@ public static class LinePainter
             view.AddStr(segment.Text);
         }
 
-        PaintFocusEdge(view, line, column, row, isFocused && !isRange);
+        PaintFocusEdge(view, line, column, row, isFocused && !isRange, edgeOnRight);
     }
 
-    // The focused row's blank padding cell, left side or else right side (the graph starts at the frame), in the accent (#1519).
-    private static void PaintFocusEdge(View view, StyledLine line, int column, int row, bool isFocusedRow)
+    /// <summary>
+    /// The column of the accent edge cell of a focused selected row (#1519): the first cell of the line, or the last one when
+    /// <paramref name="onRight"/> (the graph starts at the frame), provided that cell is a blank padding space; none otherwise.
+    /// </summary>
+    public static int? FocusEdgeColumn(StyledLine line, int column, bool isFocusedRow, bool onRight)
     {
-        if (!isFocusedRow || !line.IsSelected || line.Segments.Count == 0 || Palette.FocusEdge() is not { } edge)
+        if (!isFocusedRow || !line.IsSelected)
         {
-            return;
+            return null;
         }
 
         var text = line.Text;
-        var width = TextWidth.Of(text);
-        if (text.StartsWith(' '))
+        if (onRight)
         {
-            view.Move(column, row);
+            return text.Length > 1 && text.EndsWith(' ') ? column + TextWidth.Of(text) - 1 : null;
         }
-        else if (text.EndsWith(' ') && width > 1)
-        {
-            view.Move(column + width - 1, row);
-        }
-        else
+
+        return text.StartsWith(' ') ? column : null;
+    }
+
+    private static void PaintFocusEdge(View view, StyledLine line, int column, int row, bool isFocusedRow, bool onRight)
+    {
+        if (FocusEdgeColumn(line, column, isFocusedRow, onRight) is not { } edgeColumn || Palette.FocusEdge() is not { } edge)
         {
             return;
         }
 
+        view.Move(edgeColumn, row);
         view.SetAttribute(edge);
         view.AddStr(" ");
     }
