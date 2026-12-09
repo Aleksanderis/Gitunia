@@ -102,10 +102,16 @@ public sealed class GitExecutableLocatorTests : IDisposable
 
     public void Dispose()
     {
-        Directory.Delete(_root, recursive: true);
-        if (Directory.Exists(_workRoot))
+        try
         {
-            Directory.Delete(_workRoot, recursive: true);
+            Directory.Delete(_root, recursive: true);
+        }
+        finally
+        {
+            if (Directory.Exists(_workRoot))
+            {
+                Directory.Delete(_workRoot, recursive: true);
+            }
         }
     }
 
