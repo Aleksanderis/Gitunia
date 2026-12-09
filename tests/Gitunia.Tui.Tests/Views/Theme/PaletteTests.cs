@@ -145,6 +145,27 @@ public class PaletteTests
 
     [Theory]
     [MemberData(nameof(Variants))]
+    public void GivenTrueColorScheme_WhenMarkingTheFocusedRow_ThenTheEdgeCellIsTheAccentApartFromTheBar(bool isLight)
+    {
+        var colors = PaletteTable.For(new PaletteSettings(ColorDepth.TrueColor, isLight));
+
+        var edge = Palette.FocusEdge(colors);
+
+        Assert.Equal(colors.Accent, edge?.Background);
+        Assert.True(Contrast(ToRgb(colors.Accent), ToRgb(colors.SelectionFocused)) >= DecorationRatio);
+    }
+
+    [Fact]
+    public void GivenNoColours_WhenMarkingTheFocusedRow_ThenThereIsNoEdgeCellAndReverseVideoStays()
+    {
+        var colors = PaletteTable.For(new PaletteSettings(ColorDepth.None, false));
+
+        Assert.Null(Palette.FocusEdge(colors));
+        Assert.True(colors.SelectionFocusedStyle.HasFlag(TextStyle.Reverse));
+    }
+
+    [Theory]
+    [MemberData(nameof(Variants))]
     public void GivenTrueColorScheme_WhenSelectingARow_ThenDimAndRangeRowsStayApartFromTheFocusedBar(bool isLight)
     {
         var colors = PaletteTable.For(new PaletteSettings(ColorDepth.TrueColor, isLight));

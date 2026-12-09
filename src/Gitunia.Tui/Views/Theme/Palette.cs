@@ -36,6 +36,15 @@ public static class Palette
 
     public static Attribute For(StyledSegment segment, bool isSelected, bool isFocused) => For(segment, isSelected, isFocused, table);
 
+    /// <summary>
+    /// The accent cell that marks the focused selected row at the edge of its padding (#1519), so the row stands out by more than
+    /// a faint tint; none without colours, where the selection is reverse video already.
+    /// </summary>
+    public static Attribute? FocusEdge() => FocusEdge(table);
+
+    public static Attribute? FocusEdge(PaletteTable colors) =>
+        colors.Accent == Color.None ? null : new Attribute(colors.BaseForeground, colors.Accent);
+
     public static Attribute For(StyledSegment segment, SegmentHighlight highlight) => For(segment, highlight, table);
 
     public static Attribute For(StyledSegment segment, SegmentHighlight highlight, PaletteTable colors) =>

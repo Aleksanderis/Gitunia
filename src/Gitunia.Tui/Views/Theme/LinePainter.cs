@@ -15,6 +15,35 @@ public static class LinePainter
             view.SetAttribute(Palette.For(segment, highlight));
             view.AddStr(segment.Text);
         }
+
+        PaintFocusEdge(view, line, column, row, isFocused && !isRange);
+    }
+
+    // The focused row's blank padding cell, left side or else right side (the graph starts at the frame), in the accent (#1519).
+    private static void PaintFocusEdge(View view, StyledLine line, int column, int row, bool isFocusedRow)
+    {
+        if (!isFocusedRow || !line.IsSelected || line.Segments.Count == 0 || Palette.FocusEdge() is not { } edge)
+        {
+            return;
+        }
+
+        var text = line.Text;
+        var width = TextWidth.Of(text);
+        if (text.StartsWith(' '))
+        {
+            view.Move(column, row);
+        }
+        else if (text.EndsWith(' ') && width > 1)
+        {
+            view.Move(column + width - 1, row);
+        }
+        else
+        {
+            return;
+        }
+
+        view.SetAttribute(edge);
+        view.AddStr(" ");
     }
 
     // A segment can override its line (two columns on one line, only one of them has the selection).
