@@ -7,6 +7,10 @@ public sealed class GitExecutableLocatorTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"gitunia-locator-{Guid.NewGuid():N}");
 
+    // Under the current directory on purpose: GetRelativePath across drives (CI win-arm64: cwd on D:, temp on C:)
+    // returns an absolute path, which would not be a relative PATH entry at all.
+    private readonly string _workRoot = Path.Combine(Environment.CurrentDirectory, $"gitunia-locator-{Guid.NewGuid():N}");
+
     public GitExecutableLocatorTests()
     {
         Directory.CreateDirectory(_root);
@@ -15,11 +19,12 @@ public sealed class GitExecutableLocatorTests : IDisposable
     [Fact]
     public void GivenFakeGitInRelativeEntryAndRealOneInPath_WhenLocating_ThenPathEntryWins()
     {
-        var fakeDirectory = Directory.CreateDirectory(Path.Combine(_root, "work")).FullName;
+        var fakeDirectory = Directory.CreateDirectory(Path.Combine(_workRoot, "work")).FullName;
         var binDirectory = Directory.CreateDirectory(Path.Combine(_root, "bin")).FullName;
         var fake = CreateGit(fakeDirectory, GitName());
         var real = CreateGit(binDirectory, GitName());
         var relativeToCurrent = Path.GetRelativePath(Environment.CurrentDirectory, fakeDirectory);
+        Assert.False(Path.IsPathFullyQualified(relativeToCurrent), relativeToCurrent);
         var path = string.Join(Path.PathSeparator, ".", string.Empty, relativeToCurrent, binDirectory);
 
         var located = new GitExecutableLocator(path, null, OperatingSystem.IsWindows()).Locate();
@@ -32,9 +37,10 @@ public sealed class GitExecutableLocatorTests : IDisposable
     [Fact]
     public void GivenOnlyRelativeEntries_WhenLocating_ThenBareNameIsTheFallback()
     {
-        var fakeDirectory = Directory.CreateDirectory(Path.Combine(_root, "work")).FullName;
+        var fakeDirectory = Directory.CreateDirectory(Path.Combine(_workRoot, "work")).FullName;
         CreateGit(fakeDirectory, GitName());
         var relativeToCurrent = Path.GetRelativePath(Environment.CurrentDirectory, fakeDirectory);
+        Assert.False(Path.IsPathFullyQualified(relativeToCurrent), relativeToCurrent);
         var path = string.Join(Path.PathSeparator, ".", relativeToCurrent);
 
         var located = new GitExecutableLocator(path, null, OperatingSystem.IsWindows()).Locate();
@@ -97,6 +103,10 @@ public sealed class GitExecutableLocatorTests : IDisposable
     public void Dispose()
     {
         Directory.Delete(_root, recursive: true);
+        if (Directory.Exists(_workRoot))
+        {
+            Directory.Delete(_workRoot, recursive: true);
+        }
     }
 
     private static string GitName() => OperatingSystem.IsWindows() ? "git.exe" : "git";
