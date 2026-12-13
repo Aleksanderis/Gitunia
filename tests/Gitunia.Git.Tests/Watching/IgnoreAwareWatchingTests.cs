@@ -188,8 +188,9 @@ public class IgnoreAwareWatchingTests
         testRepository.WriteFile(Path.Combine("src", "b", "late.txt"), "x");
 
         // The count passes 3 on the way: src/b is watched first, the moved directory (and its subdirectory) is watched
-        // when its creation events arrive (late on macOS and win-arm64, #1524, #959) and a later rescan drops it
-        // again. Only a count that stays 3 for a whole second is the settled state; a stuck 5 fails the wait.
+        // when its creation events arrive (suspected to arrive late on macOS and win-arm64, #1524, #959; not confirmed) and a later rescan drops it
+        // again. Only a count that stays 3 for a whole second is the settled state; a stuck 5 fails the wait. The watcher
+        // has no rescan-finished signal, so a settle period is the best available check.
         var settledSince = DateTime.UtcNow;
         await WatcherWait.UntilAsync(
             () =>
