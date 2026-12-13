@@ -187,16 +187,22 @@ public class IgnoreAwareWatchingTests
             Path.Combine(testRepository.WorkingTreePath, "tmpcache"));
         testRepository.WriteFile(Path.Combine("src", "b", "late.txt"), "x");
 
-        await WatcherWait.UntilAsync(() => watcher.WorkingTreeDirectoryCount == 3, watcher);
-        await Task.Delay(300, Token);
+        // The count passes 3 on the way: src/b is watched first, the moved directory (and its subdirectory) is watched
+        // when its creation events arrive (late on macOS and win-arm64, #1524, #959) and a later rescan drops it
+        // again. Only a count that stays 3 for a whole second is the settled state; a stuck 5 fails the wait.
+        var settledSince = DateTime.UtcNow;
+        await WatcherWait.UntilAsync(
+            () =>
+            {
+                if (watcher.WorkingTreeDirectoryCount != 3)
+                {
+                    settledSince = DateTime.UtcNow;
+                    return false;
+                }
 
-        if (OperatingSystem.IsMacOS())
-        {
-            // A macOS run (#959) saw 5 here after the 300 ms; the suspected cause is FSEvents delivering the creation
-            // events of the moved directory late (not confirmed from a log), which watches it until the next rescan
-            // drops it again. Linux and Windows keep the strict check.
-            await WatcherWait.UntilAsync(() => watcher.WorkingTreeDirectoryCount == 3, watcher);
-        }
+                return DateTime.UtcNow - settledSince > TimeSpan.FromSeconds(1);
+            },
+            watcher);
 
         Assert.Equal(3, watcher.WorkingTreeDirectoryCount);
     }
