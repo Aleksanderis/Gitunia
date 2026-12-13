@@ -216,7 +216,7 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 
 **UI:** The main loop runs 100 iterations per second while the user works and 50 after 2 s without input (#909). Why: Terminal.Gui wakes three threads per iteration even when idle (idle CPU ~2.4% at 100, ~1.5% at 50) and the first key after a pause costs about 9 ms more; the full rate stays for key latency. Numbers: `docs/performance.md`, "Idle CPU".
 
-**UI:** The idle main-loop rate is 5 iterations per second, down from 50 (#1209, owner: stopgap). Why: Terminal.Gui writes cursor home + hide every iteration (47/s at 50/s, 51 per 10 s at 5/s); the first key after 2 s idle costs about +70 ms median (+90 ms worst) and background results shown on an idle screen can wait up to ~200 ms. Supersedes the 50/s part of the #909 entry; the active rate stays 100/s. The real fix is upstream (#1218). Numbers: `docs/internal/performance.md`, "Idle output".
+**UI:** The idle main-loop rate is 5 iterations per second, down from 50 (#1209, owner: stopgap). Why: Terminal.Gui writes cursor home + hide every iteration (47/s at 50/s, 51 per 10 s at 5/s); the first key after 2 s idle costs about +70 ms median (+90 ms worst) and background results shown on an idle screen can wait up to ~200 ms. Supersedes the 50/s part of the #909 entry; the active rate stays 100/s. The real fix is upstream (#1218). Numbers: `docs/internal/performance.md`, "Idle output". Superseded (#1218): Linux and macOS idle at 25/s.
 
 **Process:** The release guard is replaced by a `check` job (#937, owner): on a `v*` tag it only looks for a green full run for the tagged commit. Green: the legs only package; not green or lookup error: the same tag run builds and tests first. It never starts or awaits a run. Supersedes the #921 entry. Why: `gh run watch` billed runner minutes while waiting.
 
@@ -300,7 +300,7 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 
 **Git layer:** Background remote calls also set `GCM_INTERACTIVE=never` (#1313, owner chose it over pausing the idle timeout or documenting the wait). Measured on Windows 11, Git 2.53, GCM 2.7: with an HTTPS remote that needs a sign-in, GCM ignores `GIT_TERMINAL_PROMPT=0`, opens its window after about 2 s without focus (behind the terminal) and git prints nothing, so the call waited for the 2-minute idle timeout; with the variable it fails in 0.6 s with `terminal prompts disabled`, an auth failure that offers the terminal retry, where GCM signs in as usual (the retry sets nothing). Adds a fourth variable to the git-layer environment rule. An unquoted `core.sshCommand` path with spaces is not handled: git's shell splits it and the call fails at once, so there is no prompt to prevent.
 
-**UI:** The idle main-loop rate is 8/s on Windows, 5/s elsewhere (#1379). Measured on Windows 11 (AOT, psmux, 5000-commit repository): the first key after 2 s idle paid +116-123 ms at 5/s against the +100 ms budget, +43 ms at 8/s and +25 ms at 10/s, with idle CPU under 1% at every rate. 8/s has the lower p95 (120 against 171 ms at 10/s); Linux keeps 5/s (+71 ms, and the floor for idle writes). Waking the loop on input instead still needs a Terminal.Gui change (#1209).
+**UI:** The idle main-loop rate is 8/s on Windows, 5/s elsewhere (#1379). Measured on Windows 11 (AOT, psmux, 5000-commit repository): the first key after 2 s idle paid +116-123 ms at 5/s against the +100 ms budget, +43 ms at 8/s and +25 ms at 10/s, with idle CPU under 1% at every rate. 8/s has the lower p95 (120 against 171 ms at 10/s); Linux keeps 5/s (+71 ms, and the floor for idle writes). Waking the loop on input instead still needs a Terminal.Gui change (#1209). Superseded (#1218): Linux and macOS idle at 25/s.
 
 ## 2026-11-14
 
@@ -333,3 +333,5 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 ## 2026-12-13
 
 **Stack:** Terminal.Gui 2.6.0 (#1218): `System.Text.Json` is pinned to 11.0.1 through central transitive pinning because 2.6.0 pulls 11.0.0 (GHSA-jhxf-6qff-p2jg, GHSA-mr7c-36pq-2g89); drop the pin when Terminal.Gui depends on a fixed version.
+
+**UI:** The idle main-loop rate is 25/s on Linux and macOS, 8/s on Windows (#1218; supersedes #1209 and the Linux/macOS part of #1379). Why: Terminal.Gui 2.6.0 skips unchanged cursor writes, so idle output no longer depends on the rate (the reason for 5/s); a higher rate only costs idle CPU (~1% from the 2.5.0 measurement, not repeated on 2.6.0) and buys first-key latency (~+30 ms against +71 ms at 5/s). Not the active 100/s, to keep idle wakeups low. Windows stays at 8/s (the #1379 latency evidence) until measured higher.

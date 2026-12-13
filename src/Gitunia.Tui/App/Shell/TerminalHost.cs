@@ -20,7 +20,7 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IDisposable
     // the active rate keeps keys fast and the idle rate saves CPU (#909). Terminal.Gui 2.6.0 no longer writes cursor
     // home + hide on every iteration (#1218), so idle output no longer depends on the rate and the idle rate is a pure
     // CPU against first-key-latency choice: 25/s (~1% idle CPU, ~+30 ms, docs/internal/performance.md, "Idle CPU").
-    // Windows keeps 8/s until its idle CPU and first-key latency are measured at a higher rate (#1379, "Windows baseline").
+    // Windows keeps 8/s: first-key latency at 5/s was over budget there and no higher rate was measured (#1379, docs/internal/decisions.md).
     private const ushort ActiveIterationsPerSecond = 100;
     private const ushort IdleRate = 25;
     private const ushort WindowsIdleRate = 8;
