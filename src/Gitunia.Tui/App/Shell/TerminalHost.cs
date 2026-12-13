@@ -17,13 +17,12 @@ namespace Gitunia.Tui.App.Shell;
 public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IDisposable
 {
     // Terminal.Gui's default of 25 iterations per second gave ~34 ms key latency (docs/internal/history/decisions.md);
-    // the idle rate saves CPU (#909) and the per-iteration cursor home + hide writes Terminal.Gui emits (#1207, #1209).
-    // 5/s is the lowest rate where writes stop falling; the first key after idle costs about +70 ms median (+90 ms worst) (102 ms
-    // against 31 ms at 50/s); 2/s writes no less and costs 204 ms (docs/internal/performance.md, "Idle output").
-    // Windows pays more for the same rate (+123 ms at 5/s, over the +100 ms budget), so it idles at 8/s: +43 ms,
-    // idle CPU still under 1% (#1379, "Windows baseline").
+    // the active rate keeps keys fast and the idle rate saves CPU (#909). Terminal.Gui 2.6.0 no longer writes cursor
+    // home + hide on every iteration (#1218), so idle output no longer depends on the rate and the idle rate is a pure
+    // CPU against first-key-latency choice: 25/s (~1% idle CPU, ~+30 ms, docs/internal/performance.md, "Idle CPU").
+    // Windows keeps 8/s: first-key latency at 5/s was over budget there and no higher rate was measured (#1379, docs/internal/decisions.md).
     private const ushort ActiveIterationsPerSecond = 100;
-    private const ushort IdleRate = 5;
+    private const ushort IdleRate = 25;
     private const ushort WindowsIdleRate = 8;
     private static readonly ushort IdleIterationsPerSecond = OperatingSystem.IsWindows() ? WindowsIdleRate : IdleRate;
     private const int HeadlessColumns = 120;
