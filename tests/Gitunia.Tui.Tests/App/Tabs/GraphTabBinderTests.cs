@@ -448,7 +448,7 @@ public class GraphTabBinderTests
             // The load has already set the status, so that does not say whether the tab's baseline refresh has run: it may still
             // read the repository, and a commit made meanwhile would be reloaded by it without the fetch's scroll. A manual
             // refresh queues behind it, so its "refreshed" message means no refresh is in flight any more.
-            harness.Effects.Refresh(tabId);
+            Assert.True(harness.Effects.Refresh(tabId));
             await pump.RunUntilAsync(() => statuses.Log.Latest?.Text.Contains("refreshed", StringComparison.Ordinal) == true);
 
             return harness;
