@@ -413,6 +413,7 @@ public class GraphTabBinderTests
             var pump = new UiPump(TestContext.Current.CancellationToken);
             var host = new Dispatcher(AppState.Empty);
             var registry = new TabSessionRegistry<TerminalTabSession>();
+            var statuses = new StatusReporter(new Dispatcher(AppState.Empty));
             var effects = new EffectRunner<TerminalTabSession>(
                 TestGit.Services,
                 host,
@@ -420,7 +421,7 @@ public class GraphTabBinderTests
                 new TerminalTabSessionFactory(GraphGlyphSet.Unicode),
                 new EffectRunnerOptions<TerminalTabSession>
                 {
-                    Statuses = new StatusReporter(new Dispatcher(AppState.Empty)),
+                    Statuses = statuses,
                     Sessions = registry,
                     // Only the refreshes a test asks for: a poll that reloads first would take the new commits unnoticed.
                     Poll = new PollOptions(TimeSpan.FromHours(1), TimeSpan.FromHours(1), TimeSpan.FromHours(1), 1),
@@ -444,8 +445,11 @@ public class GraphTabBinderTests
             var harness = new Harness(host, effects, tabId, graph, pump, binder);
             await pump.RunUntilAsync(() => !harness.Session.IsLoading);
 
-            // The baseline read of the tab has run: a commit made now is seen by the refresh a test asks for, not by it.
-            await pump.RunUntilAsync(() => host.Workspace.FindTab(tabId)!.Status is not null);
+            // The load has already set the status, so that does not say whether the tab's baseline refresh has run: it may still
+            // read the repository, and a commit made meanwhile would be reloaded by it without the fetch's scroll. A manual
+            // refresh queues behind it, so its "refreshed" message means no refresh is in flight any more.
+            Assert.True(harness.Effects.Refresh(tabId));
+            await pump.RunUntilAsync(() => statuses.Log.Latest?.Text.Contains("refreshed", StringComparison.Ordinal) == true);
 
             return harness;
         }
