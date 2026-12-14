@@ -35,6 +35,11 @@ public static partial class BlameReducer
         return Select(session, view, selection, selected.Cursor.Line, selected.Top);
     }
 
+    private static BlameUpdate RevealCaret(BlameSession session, BlameCaretRevealRequested reveal) =>
+        session.View is { Selection: { Kind: VisualKind.Chars } selection } view
+            ? With(session, view.KeepCaretInView(reveal.CursorText, selection.CursorColumn, reveal.CodeColumns))
+            : Done(session);
+
     private static BlameUpdate SelectLines(BlameSession session, BlameLinesSelected selected)
     {
         if (session.View is not { IsEditingSearch: false, LineCount: > 0 } view)

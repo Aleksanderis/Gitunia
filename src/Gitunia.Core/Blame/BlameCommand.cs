@@ -52,6 +52,12 @@ public sealed record BlameActionPressed(
     int WidestColumns = 0,
     int CodeColumns = 0) : BlameCommand;
 
+/// <summary>After a key or the pointer moved a character selection: scroll the code sideways just enough to show its
+/// caret, whatever line it is on now.</summary>
+/// <param name="CursorText">The text of the cursor line now.</param>
+/// <param name="CodeColumns">The columns of code the view shows.</param>
+public sealed record BlameCaretRevealRequested(string CursorText, int CodeColumns) : BlameCommand;
+
 /// <summary>The mouse selected characters of the code column (a drag, a double or triple click).</summary>
 /// <param name="Anchor">Where the selection starts.</param>
 /// <param name="Top">The first line shown when the pointer moved.</param>

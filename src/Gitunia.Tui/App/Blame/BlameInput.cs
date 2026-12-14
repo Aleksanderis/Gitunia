@@ -111,6 +111,10 @@ public sealed class BlameInput(
             !isRange || IsOneCommit(data, line, lines),
             data is not null && IsSideways(action) ? WidestColumnsOf(data) : 0,
             BlameFrameBuilder.CodeColumns(Screen.Width)));
+        if (!IsSideways(action))
+        {
+            RevealCaret();
+        }
 
         return tabIsOpen;
     }
@@ -175,6 +179,7 @@ public sealed class BlameInput(
             new TextPosition(point.Line, span.First),
             new TextPosition(point.Line, span.Last),
             BlameFrameBuilder.TopLine(Session.View!, Screen.Height)));
+        RevealCaret();
         PointerSelected?.Invoke();
 
         return true;
@@ -235,6 +240,7 @@ public sealed class BlameInput(
                 new TextPosition(anchor.Line, anchor.Column),
                 new TextPosition(cursor.Line, cursor.Column),
                 BlameFrameBuilder.TopLine(Session.View!, Screen.Height)));
+            RevealCaret();
         }
         else
         {
@@ -263,6 +269,23 @@ public sealed class BlameInput(
         var column = BlameFrameBuilder.CharacterAt(data.TextOf(found), frameColumn, Screen.Width, view.HorizontalScroll);
 
         return new BlamePoint(found, column ?? 0, column is not null);
+    }
+
+    // A character selection's caret may sit on another line or column than before the key or the pointer; the code
+    // scrolls the least that shows it.
+    private void RevealCaret()
+    {
+        if (Session.View is not { Selection: { Kind: VisualKind.Chars } selection } view)
+        {
+            return;
+        }
+
+        var text = TextOfLine(DataOf(Session), view.Cursor);
+        var columns = BlameFrameBuilder.CodeColumns(Screen.Width);
+        if (view.KeepCaretInView(text, selection.CursorColumn, columns).HorizontalScroll != view.HorizontalScroll)
+        {
+            host.Dispatch(new BlameCaretRevealRequested(text, columns));
+        }
     }
 
     private static bool IsSideways(ActionId action) =>
