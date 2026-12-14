@@ -75,7 +75,8 @@ public class EffectRunnerTests
             scratch = WorkspaceReducer.Reduce(scratch, new OpenRepositoryCommand(FakeStatusReader.LocationOf(name))).Workspace;
         }
 
-        using var views = new RepoViewStore(Path.Combine(Path.GetTempPath(), $"gitunia-view-{Guid.NewGuid():N}"), new DiffViewPrefs(new DiffOptions(5)));
+        var stateDirectory = Path.Combine(Path.GetTempPath(), $"gitunia-view-{Guid.NewGuid():N}");
+        using var views = new RepoViewStore(stateDirectory, new DiffViewPrefs(new DiffOptions(5)));
         new DiffViewMemory(views, scratch.Tabs[0].Location.CommonDirectory).RememberOptions(new DiffOptions(9, false, true));
         var host = new Dispatcher(AppState.Empty);
         using var effects = new EffectRunner<TabSession>(
@@ -101,6 +102,7 @@ public class EffectRunnerTests
         Assert.Equal(new DiffOptions(5), followsDefaults.DiffStore!.Options);
         Assert.Equal(new DiffOptions(5), followsDefaults.WorkingDiffStore!.Options);
         views.WaitForWrites(TimeSpan.FromSeconds(10));
+        Directory.Delete(stateDirectory, recursive: true);
     }
 
     [Fact]

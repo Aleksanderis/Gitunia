@@ -99,7 +99,7 @@ Full table: [keymap.md](keymap.md). To rebind: [customising-keys.md](customising
 
 ## Diff view defaults
 
-Word wrap, side by side, ignoring whitespace changes, whitespace marks and the context lines of a diff start from the Diff settings (`<space>,`, Diff; the `diff` object of `config.json`: `wrap`, `split`, `ignoreWhitespace`, `showWhitespace`, `context`). Change any of them in a diff (`<space>vw`, `<space>vs`, `<space>vi`, `<space>vc`, `+`/`-`) and Gitunia remembers it for that repository, also after a restart, in `repo-view.json` in the state directory (never in the repository or `config.json`). `<space>vr` forgets the repository's choices so it follows the defaults again.
+Word wrap, side by side, ignoring whitespace changes, whitespace marks and the context lines of a diff start from the Diff settings (`<space>,`, Diff; the `diff` object of `config.json`: `wrap`, `split`, `ignoreWhitespace`, `showWhitespace`, `context`). Change any of them in a diff (`<space>vw`, `<space>vs`, `<space>vi`, `<space>vc`, `+`/`-`) and Gitunia remembers it for that repository, also after a restart, in `repo-view.json` in the state directory (never in the repository or `config.json`). `<space>vr` forgets the repository's choices so it follows the defaults again (in the diff you pressed it in; others pick it up when their tab loads again).
 
 ## Fetch and refresh
 

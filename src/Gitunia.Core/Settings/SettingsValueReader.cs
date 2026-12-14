@@ -59,7 +59,7 @@ public static class SettingsValueReader
         values[SettingsRegistry.DiffIgnoreWhitespaceId] = SettingValue.OfFlag(options.DiffView.Options.IgnoreWhitespace);
         values[SettingsRegistry.DiffShowWhitespaceId] = SettingValue.OfFlag(options.DiffView.ShowWhitespace);
         values[SettingsRegistry.DiffContextId] = SettingValue.OfNumber(options.DiffView.Options.ContextLines);
-        values[SettingsRegistry.ShowBranchId] =SettingValue.OfFlag(options.ShowBranchInTab);
+        values[SettingsRegistry.ShowBranchId] = SettingValue.OfFlag(options.ShowBranchInTab);
         values[SettingsRegistry.ScanRootsId] = ReadScanRoots(document.ScanRoots);
 
         return new SettingsLoad(values.ToImmutable(), WarningsOf(problems), banner, options, theme);

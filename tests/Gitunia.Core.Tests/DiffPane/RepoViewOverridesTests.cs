@@ -32,11 +32,11 @@ public sealed class RepoViewOverridesTests
     [Fact]
     public void GivenOptions_WhenRemembered_ThenAllThreeGitSideMembersWin()
     {
-        var overrides = RepoViewOverrides.None.WithOptions(new DiffOptions(9, true, false));
+        var overrides = RepoViewOverrides.None.WithOptions(new DiffOptions(9, true));
 
         var prefs = overrides.Over(Defaults);
 
-        Assert.Equal(new DiffOptions(9, true, false), prefs.Options);
+        Assert.Equal(new DiffOptions(9, true), prefs.Options);
         Assert.True(prefs.Wrap);
     }
 }

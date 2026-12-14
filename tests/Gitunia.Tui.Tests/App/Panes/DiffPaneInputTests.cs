@@ -484,8 +484,8 @@ public class DiffPaneInputTests
     [Fact]
     public async Task GivenWrapToggledInARepository_WhenItsTabLoadsAgain_ThenItWrapsAndAnotherRepositoryFollowsTheDefaults()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"gitunia-view-{Guid.NewGuid():N}");
-        using var store = new RepoViewStore(directory);
+        using var state = new TempStateDirectory();
+        using var store = new RepoViewStore(state.Path);
         try
         {
             using var repository = DiffHarness.CreateDefaultRepository();
@@ -512,7 +512,8 @@ public class DiffPaneInputTests
     [Fact]
     public async Task GivenAConfiguredDefault_WhenATabLoads_ThenItsDiffStartsWithThatDefaultAndTheOptionsReachTheStore()
     {
-        using var store = new RepoViewStore(Path.Combine(Path.GetTempPath(), $"gitunia-view-{Guid.NewGuid():N}"),
+        using var state = new TempStateDirectory();
+        using var store = new RepoViewStore(state.Path,
             new DiffViewPrefs(new DiffOptions(6, false, true), Wrap: true, ShowWhitespace: true));
 
         using var harness = await DiffHarness.LoadAsync(repoViews: store);
@@ -528,7 +529,8 @@ public class DiffPaneInputTests
     [Fact]
     public async Task GivenOptionKeysAndToggles_WhenPressed_ThenTheRepositoryRemembersEachOfThem()
     {
-        using var store = new RepoViewStore(Path.Combine(Path.GetTempPath(), $"gitunia-view-{Guid.NewGuid():N}"));
+        using var state = new TempStateDirectory();
+        using var store = new RepoViewStore(state.Path);
         using var harness = await DiffHarness.LoadAsync(repoViews: store);
         await harness.OpenAsync("a.txt");
 
@@ -548,7 +550,8 @@ public class DiffPaneInputTests
     [Fact]
     public async Task GivenRememberedChoices_WhenResettingTheView_ThenTheDefaultsReturnInThePaneTheStoreAndTheMemory()
     {
-        using var store = new RepoViewStore(Path.Combine(Path.GetTempPath(), $"gitunia-view-{Guid.NewGuid():N}"));
+        using var state = new TempStateDirectory();
+        using var store = new RepoViewStore(state.Path);
         using var harness = await DiffHarness.LoadAsync(repoViews: store);
         await harness.OpenAsync("a.txt");
         harness.Execute(ActionIds.DiffToggleWrap);

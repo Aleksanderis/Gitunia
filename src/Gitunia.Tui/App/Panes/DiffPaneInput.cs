@@ -250,7 +250,17 @@ public sealed class DiffPaneInput : IActionHandler, ITextKeyHandler, IActionNoti
 
     private void ResetView(RepositoryState tab, DiffSession diff, DiffOptions options)
     {
-        if (_actions.ResetView(diff) is { } defaults && !tab.View.DiffPane.ShowsFilesPane)
+        if (_actions.ResetView(diff) is not { } defaults)
+        {
+            return;
+        }
+
+        if (tab.View.DiffPane.ShowsFilesPane)
+        {
+            // The reducer takes no option change beside the file content, but the memory says "defaults" now.
+            diff.Store.SetOptions(defaults);
+        }
+        else
         {
             _host.Dispatch(new DiffOptionsRequested(tab.Id, ActionIds.DiffResetView, options, CurrentFilePath(diff), defaults));
         }

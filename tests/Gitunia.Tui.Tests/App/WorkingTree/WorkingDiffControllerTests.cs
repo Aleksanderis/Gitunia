@@ -217,7 +217,8 @@ public class WorkingDiffControllerTests
     [Fact]
     public async Task GivenChangesInTheChangesViewDiff_WhenTheRepositoryOpensAgainAndIsReset_ThenTheyComeBackAndGo()
     {
-        using var store = new RepoViewStore(Path.Combine(Path.GetTempPath(), $"gitunia-view-{Guid.NewGuid():N}"));
+        using var state = new TempStateDirectory();
+        using var store = new RepoViewStore(state.Path);
         using var repository = DefaultRepository();
         using var first = await Harness.OpenAsync(repository, store);
         await first.ExecuteAsync(ActionIds.WorkingTreeOpenDiff);
