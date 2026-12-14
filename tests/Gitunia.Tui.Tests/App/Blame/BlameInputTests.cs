@@ -721,6 +721,66 @@ public sealed class BlameInputTests
     }
 
     [Fact]
+    public async Task GivenACodeScrolledSideways_WhenStartingACharacterSelection_ThenTheCaretColumnIsShown()
+    {
+        var text = string.Concat(Enumerable.Range(0, 30).Select(index => $"w{index:00}_"));
+        using var repository = TestRepository.Create().Commit("long", new TestFile("a.txt", $"short\n{text}\n"));
+        using var harness = await Harness.LoadAsync(repository, new FixedTargets("a.txt", repository.Head));
+        await harness.OpenAsync();
+        harness.Input.TryExecute(ActionIds.ListDown, null);
+        harness.Input.TryExecute(ActionIds.BlameScrollRight, 5);
+        Assert.True(harness.View.HorizontalScroll > 0);
+
+        harness.Input.TryExecute(ActionIds.VisualToggleChars, null);
+
+        Assert.Equal(0, harness.View.Selection!.CursorColumn);
+        Assert.Equal(0, harness.View.HorizontalScroll);
+    }
+
+    [Fact]
+    public async Task GivenACaretFarRight_WhenMovingToAShortLineWithJAndK_ThenTheCaretStaysInView()
+    {
+        var text = string.Concat(Enumerable.Range(0, 30).Select(index => $"w{index:00}_"));
+        using var repository = TestRepository.Create().Commit("long", new TestFile("a.txt", $"short\n{text}\n"));
+        using var harness = await Harness.LoadAsync(repository, new FixedTargets("a.txt", repository.Head));
+        await harness.OpenAsync();
+        var columns = BlameFrameBuilder.CodeColumns(Width);
+        harness.Input.TryExecute(ActionIds.ListDown, null);
+        harness.Input.TryExecute(ActionIds.VisualToggleChars, null);
+        harness.Input.TryExecute(ActionIds.VisualCharRight, 100);
+        Assert.Equal(101 - columns, harness.View.HorizontalScroll);
+
+        harness.Input.TryExecute(ActionIds.ListUp, null);
+
+        Assert.Equal(0, harness.View.Cursor);
+        Assert.Equal(5, harness.View.HorizontalScroll);
+
+        harness.Input.TryExecute(ActionIds.ListDown, null);
+
+        Assert.Equal(1, harness.View.Cursor);
+        Assert.InRange(harness.View.Selection!.CursorColumn - harness.View.HorizontalScroll, 0, columns);
+    }
+
+    [Fact]
+    public async Task GivenACodeScrolledSideways_WhenADragEndsLeftOfTheCode_ThenTheCaretColumnIsShown()
+    {
+        var text = string.Concat(Enumerable.Range(0, 30).Select(index => $"w{index:00}_"));
+        using var repository = TestRepository.Create().Commit("long", new TestFile("a.txt", $"short\n{text}\n"));
+        using var harness = await Harness.LoadAsync(repository, new FixedTargets("a.txt", repository.Head));
+        await harness.OpenAsync();
+        harness.Input.TryExecute(ActionIds.BlameScrollRight, 5);
+        var scrolled = harness.View.HorizontalScroll;
+        var code = BlameFrameBuilder.CodeStart(Width);
+
+        harness.Input.OnDragStarted(2, code + 10);
+        Assert.Equal(scrolled, harness.View.HorizontalScroll);
+        harness.Input.OnDragged(2, 0);
+
+        Assert.Equal(0, harness.View.Selection!.CursorColumn);
+        Assert.Equal(0, harness.View.HorizontalScroll);
+    }
+
+    [Fact]
     public async Task GivenALongLine_WhenScrollingSideways_ThenTheCodeMovesByTheStepStopsAtTheEndAndZeroReturns()
     {
         var text = string.Concat(Enumerable.Range(0, 30).Select(index => $"w{index:00}_"));
