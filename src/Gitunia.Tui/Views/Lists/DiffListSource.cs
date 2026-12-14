@@ -427,8 +427,8 @@ public sealed class DiffListSource(GraphGlyphSet glyphs)
     // The same file or content again (a refresh, another set of context lines), so the place in its lines is kept.
     private static bool ShowsSameFile(DiffDocument previous, DiffDocument next) =>
         previous.ContentPath == next.ContentPath
-        && (previous.FilePaths.Count > 0) == (next.FilePaths.Count > 0)
-        && (previous.FilePaths.Count == 0 || previous.FilePaths[0].SequenceEqual(next.FilePaths[0]));
+        && previous.FilePaths.Count == next.FilePaths.Count
+        && previous.FilePaths.Zip(next.FilePaths).All(pair => pair.First[0] == pair.Second[0]);
 
     // The line with the selected characters of a character-wise selection in the selection tint.
     private StyledLine MarkText(StyledLine line, int item, int width)

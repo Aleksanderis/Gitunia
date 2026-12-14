@@ -331,6 +331,7 @@ public static partial class DiffRowRenderer
         JumpLabel? jump,
         int scroll)
     {
+        // A search match that straddles the left edge is not highlighted: only the text in view is searched.
         var skip = TextWidth.SkipColumns(shown.Text, scroll);
         var visible = skip.Index == 0 ? shown.Text : shown.Text[skip.Index..];
         builder.Append(new string(' ', skip.Overshoot), role);
