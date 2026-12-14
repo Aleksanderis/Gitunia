@@ -341,6 +341,7 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `diff.toggle-ignore-whitespace` | Toggle ignoring whitespace changes in the diff | `<space>vi` | same | Everyday |  |
 | `diff.toggle-side-by-side` | Toggle the side-by-side diff | `<space>vs` | same | Everyday |  |
 | `diff.toggle-whitespace` | Toggle whitespace marks in the diff | `<space>vc` | same | Everyday |  |
+| `diff.reset-view` | Reset the diff view to the defaults for this repository | `<space>vr` | same | Advanced |  |
 | `diff.toggle-whole-file` | Toggle showing whole files in the diff | `<space>vf` | same | Everyday |  |
 | `diff.toggle-wrap` | Toggle word wrap in the diff | `<space>vw` | same | Everyday |  |
 | `files.open-view-options` | Open the view options menu of the file list | `<space>vv` | same | Everyday |  |

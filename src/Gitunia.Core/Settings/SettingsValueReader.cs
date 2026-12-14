@@ -54,7 +54,12 @@ public static class SettingsValueReader
         values[SettingsRegistry.UpdateCheckId] = SettingValue.OfFlag(options.UpdateCheck);
         values[SettingsRegistry.AutoFetchId] = SettingValue.OfFlag(options.AutoFetch);
         values[SettingsRegistry.AutoFetchMinutesId] = SettingValue.OfNumber(options.AutoFetchMinutes);
-        values[SettingsRegistry.ShowBranchId] = SettingValue.OfFlag(options.ShowBranchInTab);
+        values[SettingsRegistry.DiffWrapId] = SettingValue.OfFlag(options.DiffView.Wrap);
+        values[SettingsRegistry.DiffSplitId] = SettingValue.OfFlag(options.DiffView.Split);
+        values[SettingsRegistry.DiffIgnoreWhitespaceId] = SettingValue.OfFlag(options.DiffView.Options.IgnoreWhitespace);
+        values[SettingsRegistry.DiffShowWhitespaceId] = SettingValue.OfFlag(options.DiffView.ShowWhitespace);
+        values[SettingsRegistry.DiffContextId] = SettingValue.OfNumber(options.DiffView.Options.ContextLines);
+        values[SettingsRegistry.ShowBranchId] =SettingValue.OfFlag(options.ShowBranchInTab);
         values[SettingsRegistry.ScanRootsId] = ReadScanRoots(document.ScanRoots);
 
         return new SettingsLoad(values.ToImmutable(), WarningsOf(problems), banner, options, theme);

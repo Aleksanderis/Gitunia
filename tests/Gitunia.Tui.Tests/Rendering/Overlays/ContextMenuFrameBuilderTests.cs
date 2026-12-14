@@ -264,7 +264,8 @@ public class ContextMenuFrameBuilderTests
         Assert.Equal(RowActions.ViewOptions.Count, frame.Lines.Count - 2);
         Assert.True(frame.Column + frame.Width <= width);
         Assert.True(frame.Row + frame.Height <= height);
-        Assert.Contains("<space>vc", frame.Lines[^3].Text, StringComparison.Ordinal);
+        Assert.Contains("<space>vc", frame.Lines[^4].Text, StringComparison.Ordinal);
+        Assert.Contains("<space>vr", frame.Lines[^3].Text, StringComparison.Ordinal);
         Assert.Contains("<space>z", frame.Lines[^2].Text, StringComparison.Ordinal);
         if (isAscii)
         {

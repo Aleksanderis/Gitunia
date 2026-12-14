@@ -31,7 +31,7 @@ Mouse: the `settings.open` entry of the command palette, reached by the ` : comm
 ╰──────────────────────────────────────────────────────────────────╯
 ```
 
-**Layout.** Categories on the left (Appearance, Keys, Key mapping, Repositories, Git, Tabs, Updates, Config file; a category with no setting yet is hidden), the settings of the selected category on the right, a help line under the list (what the setting does, its config key, its default) and a hint row.
+**Layout.** Categories on the left (Appearance, Keys, Key mapping, Repositories, Git, Tabs, Diff, Updates, Config file; a category with no setting yet is hidden), the settings of the selected category on the right, a help line under the list (what the setting does, its config key, its default) and a hint row.
 Under 80 columns the categories collapse into one list with category headings; under 40x12 the overlay shows a "terminal too small" line and no layout (Esc still closes it).
 The set of categories and settings is the table below; the screen is generated from it (a registry of setting id, category, control, config key, default, validation), so docs, screen and config reader cannot drift.
 
@@ -48,6 +48,11 @@ The set of categories and settings is the table below; the screen is generated f
 | Keys | Copy on select | toggle | `copyOnSelect` | #1188 |
 | Git | Fetch in the background | toggle | `autoFetch` | #1509 |
 | Git | Background fetch interval (minutes) | number (1 to 120) | `autoFetchMinutes` | #1509 |
+| Diff | Word wrap | toggle | `diff.wrap` | #1527 |
+| Diff | Side by side | toggle | `diff.split` | #1527 |
+| Diff | Ignore whitespace changes | toggle | `diff.ignoreWhitespace` | #1527 |
+| Diff | Show whitespace marks | toggle | `diff.showWhitespace` | #1527 |
+| Diff | Context lines | number (0 to 999, step 3) | `diff.context` | #1527 |
 | Updates | Check for updates | toggle | `updateCheck` | #1292 |
 | Key mapping | Key reference | read-only list from the keymap | none | #50 |
 | Config file | Open config.json in $EDITOR | action | none | #523 |
@@ -106,3 +111,4 @@ Every mouse gesture maps to the action id a key produces (`DefaultMouseMap` rows
   Editing the file by hand while the screen is open is therefore safe; the app does not watch the file otherwise.
 - Settings that hold a value the file cannot (read-only key reference) are not editable and show no control.
 
+**Diff view memory (#1527).** The Diff settings are defaults only: a new tab's diffs start from them (word wrap, side by side, ignore whitespace, whitespace marks, context lines; whole file has no default). A change made in a diff (`<space>vw`, `vs`, `vc`, `vi`, `vf`, `+`/`-`) is remembered for that repository on top of the defaults and wins over them there, until `<space>vr` (`diff.reset-view`, also in the `view ▾` dropdown) forgets the repository's choices. The memory is `repo-view.json` in the state folder next to `session.json`, keyed by the common git directory (all worktrees of a repository share one entry), holding only what was changed, so what was never touched keeps following the defaults. It is never written to `config.json` or the repository; a missing, unreadable or damaged file means nothing is remembered. It is read when the first tab loads and written in the background on each change. The history diff and the Changes view diff share the repository's choices; a diff already open in another tab keeps what it shows until its tab is loaded again. Changing a default applies to tabs loaded afterwards.

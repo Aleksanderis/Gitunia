@@ -133,7 +133,7 @@ Views inherit like in the keymap: `Lists` covers Graph, Detail, Sidebar, Diff, t
 | DiffButton.NextHunk | Click | `diff.next-hunk` | Button `hunk ›`, same as `]c` |
 | DiffButton.Wrap | Click | `diff.toggle-wrap` | Button `wrap` (a file's content only; the diff has it in the `view ▾` dropdown), same as `<space>vw` |
 | DiffButton.Zoom | Click | `pane.zoom` | Button `zoom` of a file's content (the diff has the entry in the `view ▾` dropdown instead, #758), same as `<space>z` |
-| DiffButton.View | Click | `diff.open-view-options` | Button `view ▾`, same as `<space>vv`: opens the dropdown of context, whole file, ignore space, split, wrap, whitespace marks and zoom |
+| DiffButton.View | Click | `diff.open-view-options` | Button `view ▾`, same as `<space>vv`: opens the dropdown of context, whole file, ignore space, split, wrap, whitespace marks, reset to the defaults and zoom |
 | DiffButton.Stage | Click | `working-tree.stage` | Changes view diff, Unstaged side: button `stage`, same as `<space>a` (the change group under the cursor, or the Visual range); also a chip at the right end of the group's first line (same view, same action) |
 | DiffButton.Unstage | Click | `working-tree.unstage` | Changes view diff, Staged side: button `unstage`, same as `<space>u`; also a chip on the group's first line |
 | DiffButton.Discard | Click | `working-tree.discard` | Changes view diff, Unstaged side: button `discard`, same as `<space>d`; opens the Confirm dialog, nothing is discarded before `y`; also a chip on the group's first line |

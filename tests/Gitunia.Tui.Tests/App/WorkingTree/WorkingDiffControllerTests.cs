@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Drawing;
 using Gitunia.App;
+using Gitunia.App.DiffPane;
 using Gitunia.App.Loading.Commits;
 using Gitunia.App.Loading.Diff;
 using Gitunia.App.Status;
@@ -14,6 +15,7 @@ using Gitunia.Core.Overlays;
 using Gitunia.Core.Workspaces;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Repositories;
+using Gitunia.Git.Diff.Models;
 using Gitunia.Git.Discard;
 using Gitunia.Git.Staging;
 using Gitunia.Git.Status.Models;
@@ -210,6 +212,28 @@ public class WorkingDiffControllerTests
         Assert.True(harness.Session.WorkingDiff!.Source.IsWrapped);
         Assert.True(harness.Session.WorkingDiff.Source.IsSideBySide);
         Assert.Contains("[wrap]", harness.Controller.TitleText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GivenChangesInTheChangesViewDiff_WhenTheRepositoryOpensAgainAndIsReset_ThenTheyComeBackAndGo()
+    {
+        using var store = new RepoViewStore(Path.Combine(Path.GetTempPath(), $"gitunia-view-{Guid.NewGuid():N}"));
+        using var repository = DefaultRepository();
+        using var first = await Harness.OpenAsync(repository, store);
+        await first.ExecuteAsync(ActionIds.WorkingTreeOpenDiff);
+        await first.ExecuteAsync(ActionIds.DiffToggleWrap);
+        await first.ExecuteAsync(ActionIds.DiffToggleIgnoreWhitespace);
+
+        using var second = await Harness.OpenAsync(repository, store);
+
+        Assert.True(second.Session.WorkingDiff!.Source.IsWrapped);
+        Assert.True(second.Session.WorkingDiff.Store.Options.IgnoreWhitespace);
+        await second.ExecuteAsync(ActionIds.WorkingTreeOpenDiff);
+        await second.ExecuteAsync(ActionIds.DiffResetView);
+        Assert.False(second.Session.WorkingDiff.Source.IsWrapped);
+        Assert.Equal(DiffOptions.Default, second.Session.WorkingDiff.Store.Options);
+        Assert.True(store.OverridesOf(second.Tab.Location.CommonDirectory).IsEmpty);
+        store.WaitForWrites(TimeSpan.FromSeconds(10));
     }
 
     [Fact]
@@ -830,17 +854,25 @@ public class WorkingDiffControllerTests
 
         public RepositoryState Tab => Host.Workspace.ActiveTab!;
 
-        public static async Task<Harness> OpenAsync(TestRepository repository)
+        public static async Task<Harness> OpenAsync(TestRepository repository, RepoViewStore? repoViews = null)
         {
             var location = await TestGit.Services.Discovery.DiscoverAsync(repository.WorkingTreePath, Token);
             var host = new Dispatcher(AppState.Empty);
             host.Dispatch(new OpenRepositoryCommand(location));
             var pump = new UiPump(Token);
+            var workingStore = new WorkingDiffStore(TestGit.Services.Diff, location, pump);
+            var memory = repoViews is null ? null : new DiffViewMemory(repoViews, location.CommonDirectory);
+            if (memory is not null)
+            {
+                workingStore.SetOptions(memory.Current.Options);
+            }
+
             var session = new TerminalTabSession(
                 new TabSessionParts(
                     host.Workspace.ActiveTabId!.Value,
                     new CommitDetailsStore(TestGit.Services.CommitDetails, location, pump, TimeSpan.Zero),
-                    WorkingDiffStore: new WorkingDiffStore(TestGit.Services.Diff, location, pump)),
+                    WorkingDiffStore: workingStore,
+                    DiffView: memory),
                 GraphGlyphSet.Unicode);
             var harness = new Harness(repository, host, session, pump);
             await harness.LoadStatusAsync();

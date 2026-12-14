@@ -363,6 +363,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vi` | Normal | `diff.toggle-ignore-whitespace` | Toggle ignoring whitespace changes in the diff |
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
+| `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
 | `/` | Normal | `diff.search-open` | Search in the diff |
 | `n` | Normal | `diff.search-next` | Next diff search match |
 | `N` | Normal | `diff.search-previous` | Previous diff search match |
@@ -390,6 +391,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vi` | Normal | `diff.toggle-ignore-whitespace` | Toggle ignoring whitespace changes in the diff |
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
+| `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
 | `/` | Normal | `diff.search-open` | Search in the diff |
 | `n` | Normal | `diff.search-next` | Next diff search match |
 | `N` | Normal | `diff.search-previous` | Previous diff search match |
@@ -429,6 +431,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vi` | Normal | `diff.toggle-ignore-whitespace` | Toggle ignoring whitespace changes in the diff |
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
+| `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
 | `/` | Normal | `diff.search-open` | Search in the diff |
 | `n` | Normal | `diff.search-next` | Next diff search match |
 | `N` | Normal | `diff.search-previous` | Previous diff search match |

@@ -93,6 +93,7 @@ public sealed partial class EffectRunner<TSession> : IDisposable, ITabSessions, 
     private readonly Dispatcher _host;
     private readonly ShellRoles _shell;
     private readonly KeyBindingTable? _keymap;
+    private readonly RepoViewStore? _repoViews;
     private readonly TabCancellation _cancellation = new();
     private readonly BackgroundWork _background = new();
     private readonly CreationEffectHandler _creation;
@@ -150,6 +151,7 @@ public sealed partial class EffectRunner<TSession> : IDisposable, ITabSessions, 
         var pickerServices = options.Picker ?? PickerServices.Default;
         var settings = options.Settings;
         _keymap = options.Keymap;
+        _repoViews = options.RepoViews;
         _shell = options.ShellParts ?? (options.Shell is { } shell ? ShellRoles.From(shell) : ShellRoles.None);
         _branches = new BranchEffectHandler(services.Branches, host);
         _commits = new CommitEffectHandler(services.CommitWriter, host, options.Keymap, _loads);

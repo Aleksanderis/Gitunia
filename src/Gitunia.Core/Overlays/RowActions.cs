@@ -38,6 +38,7 @@ public static class RowActions
         ActionIds.DiffToggleSideBySide,
         ActionIds.DiffToggleWrap,
         ActionIds.DiffToggleWhitespace,
+        ActionIds.DiffResetView,
         ActionIds.PaneZoom,
     ];
 

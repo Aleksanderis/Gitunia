@@ -1,3 +1,4 @@
+using Gitunia.App.DiffPane;
 using Gitunia.App.Picker;
 using Gitunia.App.Settings;
 using Gitunia.App.Status;
@@ -46,6 +47,9 @@ public sealed record EffectRunnerOptions<TSession>
 
     /// <summary>The update hint's check (#1292); a check finds nothing when null.</summary>
     public UpdateChecker? UpdateChecker { get; init; }
+
+    /// <summary>The diff view choices remembered per repository (#1527); diffs start with the defaults when null.</summary>
+    public RepoViewStore? RepoViews { get; init; }
 
     /// <summary>The registry the sessions are kept in, when the caller reads it too.</summary>
     public TabSessionRegistry<TSession>? Sessions { get; init; }

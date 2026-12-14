@@ -98,12 +98,14 @@ public sealed class DiffListActions
         else if (action == ActionIds.DiffToggleWrap)
         {
             diff.Source.SetWrapped(!diff.Source.IsWrapped);
+            diff.Memory?.RememberWrap(diff.Source.IsWrapped);
             Select(diff, row, atTop: true);
             Notice = diff.Source.IsWrapped ? "Word wrap on" : "Word wrap off";
         }
         else if (action == ActionIds.DiffToggleWhitespace)
         {
             diff.Source.SetWhitespace(!diff.Source.ShowsWhitespace);
+            diff.Memory?.RememberWhitespaceMarks(diff.Source.ShowsWhitespace);
             Notice = diff.Source.ShowsWhitespace ? "Whitespace characters shown" : "Whitespace characters hidden";
         }
         else if (action == ActionIds.DiffToggleSideBySide)
@@ -406,9 +408,32 @@ public sealed class DiffListActions
         }
     }
 
+    /// <summary>
+    /// Forgets what the repository remembered for its diffs: wrap, whitespace marks and side by side go back to the
+    /// defaults of the config file here, and the caller puts the returned git-side options in place.
+    /// </summary>
+    /// <param name="diff">The diff the key was pressed in.</param>
+    /// <returns>The options the diff reads with now, null when there is no memory to reset.</returns>
+    public DiffOptions? ResetView(IDiffViewState diff)
+    {
+        if (diff.Memory is not { } memory)
+        {
+            return null;
+        }
+
+        var row = CursorRow(diff);
+        memory.Reset();
+        DiffViewPrefsApplier.Apply(diff.Source, memory.Current);
+        Select(diff, row, atTop: true);
+        Notice = "Diff view reset to the defaults";
+
+        return memory.Current.Options;
+    }
+
     private void ToggleSideBySide(IDiffViewState diff, int row)
     {
         diff.Source.SetSideBySide(!diff.Source.IsSideBySide);
+        diff.Memory?.RememberSplit(diff.Source.IsSideBySide);
         Select(diff, row, atTop: true);
         if (!diff.Source.IsSideBySide)
         {

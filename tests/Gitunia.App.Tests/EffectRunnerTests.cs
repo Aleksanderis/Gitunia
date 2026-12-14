@@ -1,3 +1,4 @@
+using Gitunia.App.DiffPane;
 using Gitunia.App.Status;
 using Gitunia.Core;
 using Gitunia.App.Tabs;
@@ -9,6 +10,8 @@ using Gitunia.Core.Shell;
 using Gitunia.Core.Workspaces;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Tabs;
+using Gitunia.Core.DiffPane;
+using Gitunia.Git.Diff.Models;
 using Gitunia.Git.Execution.Exceptions;
 using Gitunia.Git.Tests.Fixtures;
 using Xunit;
@@ -59,6 +62,45 @@ public class EffectRunnerTests
         Assert.False(effects.SessionOf(secondId)!.IsPending);
         await pump.RunUntilAsync(() => !effects.SessionOf(secondId)!.IsLoading);
         Assert.Equal(1, effects.SessionOf(secondId)!.Graph.Count);
+    }
+
+    [Fact]
+    public void GivenARememberedChoiceForOneRepository_WhenTabsLoad_ThenOnlyThatTabsDiffStoresReadWithIt()
+    {
+        var fakes = new FakeGitServices();
+        var pump = new UiPump(TestContext.Current.CancellationToken);
+        var scratch = Workspace.Empty;
+        foreach (var name in new[] { "first", "second" })
+        {
+            scratch = WorkspaceReducer.Reduce(scratch, new OpenRepositoryCommand(FakeStatusReader.LocationOf(name))).Workspace;
+        }
+
+        using var views = new RepoViewStore(Path.Combine(Path.GetTempPath(), $"gitunia-view-{Guid.NewGuid():N}"), new DiffViewPrefs(new DiffOptions(5)));
+        new DiffViewMemory(views, scratch.Tabs[0].Location.CommonDirectory).RememberOptions(new DiffOptions(9, false, true));
+        var host = new Dispatcher(AppState.Empty);
+        using var effects = new EffectRunner<TabSession>(
+            fakes.Services,
+            host,
+            pump,
+            new TabSessionFactory(),
+            new EffectRunnerOptions<TabSession>
+            {
+                Statuses = new StatusReporter(host),
+                Watcher = TestGit.QuietWatcherOptions,
+                RepoViews = views,
+            });
+
+        host.Restore(new WorkspaceUpdate(
+            scratch with { ActiveTabId = scratch.Tabs[0].Id },
+            [.. scratch.Tabs.Select(tab => new LoadRepositoryEffect(tab.Id, tab.CommandPath))]));
+
+        var remembered = effects.SessionOf(scratch.Tabs[0].Id)!;
+        var followsDefaults = effects.SessionOf(scratch.Tabs[1].Id)!;
+        Assert.Equal(new DiffOptions(9, false, true), remembered.DiffStore!.Options);
+        Assert.Equal(new DiffOptions(9, false, true), remembered.WorkingDiffStore!.Options);
+        Assert.Equal(new DiffOptions(5), followsDefaults.DiffStore!.Options);
+        Assert.Equal(new DiffOptions(5), followsDefaults.WorkingDiffStore!.Options);
+        views.WaitForWrites(TimeSpan.FromSeconds(10));
     }
 
     [Fact]

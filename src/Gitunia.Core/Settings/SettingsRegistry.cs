@@ -2,6 +2,7 @@ using Gitunia.Core.Config.Models;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Settings.Models;
 using Gitunia.Core.Themes;
+using Gitunia.Git.Diff.Models;
 
 namespace Gitunia.Core.Settings;
 
@@ -40,6 +41,21 @@ public static class SettingsRegistry
 
     /// <summary>The id of the background fetch interval setting (#1509).</summary>
     public const string AutoFetchMinutesId = "auto-fetch-minutes";
+
+    /// <summary>The id of the diff word wrap default (#1527).</summary>
+    public const string DiffWrapId = "diff-wrap";
+
+    /// <summary>The id of the diff side by side default (#1527).</summary>
+    public const string DiffSplitId = "diff-split";
+
+    /// <summary>The id of the diff ignore whitespace default (#1527).</summary>
+    public const string DiffIgnoreWhitespaceId = "diff-ignore-whitespace";
+
+    /// <summary>The id of the diff whitespace marks default (#1527).</summary>
+    public const string DiffShowWhitespaceId = "diff-show-whitespace";
+
+    /// <summary>The id of the diff context lines default (#1527).</summary>
+    public const string DiffContextId = "diff-context";
 
     /// <summary>The id of the tab branch setting.</summary>
     public const string ShowBranchId = "tabs-show-branch";
@@ -117,6 +133,56 @@ public static class SettingsRegistry
             [],
             ConfigOptions.MinimumAutoFetchMinutes,
             ConfigOptions.MaximumAutoFetchMinutes),
+        new SettingDefinition(
+            DiffWrapId,
+            SettingCategory.Diff,
+            "Word wrap",
+            SettingControl.Toggle,
+            ["diff", "wrap"],
+            "A diff starts with long lines wrapped over several screen lines. A change made in a diff is remembered "
+                + "for that repository and wins over this default there (<space>vr resets it).",
+            "off",
+            []),
+        new SettingDefinition(
+            DiffSplitId,
+            SettingCategory.Diff,
+            "Side by side",
+            SettingControl.Toggle,
+            ["diff", "split"],
+            "A diff starts as old and new side by side (only where the pane is wide enough). A repository's own "
+                + "choice wins.",
+            "off",
+            []),
+        new SettingDefinition(
+            DiffIgnoreWhitespaceId,
+            SettingCategory.Diff,
+            "Ignore whitespace changes",
+            SettingControl.Toggle,
+            ["diff", "ignoreWhitespace"],
+            "A diff starts without the changes that only differ in whitespace (git -w). A repository's own choice wins.",
+            "off",
+            []),
+        new SettingDefinition(
+            DiffShowWhitespaceId,
+            SettingCategory.Diff,
+            "Show whitespace marks",
+            SettingControl.Toggle,
+            ["diff", "showWhitespace"],
+            "A diff starts with tabs, spaces and carriage returns drawn as marks. A repository's own choice wins.",
+            "off",
+            []),
+        new SettingDefinition(
+            DiffContextId,
+            SettingCategory.Diff,
+            "Context lines",
+            SettingControl.Number,
+            ["diff", "context"],
+            "The lines of context a diff starts with around each change (0 to 999). A repository's own choice wins.",
+            "3",
+            [],
+            0,
+            DiffOptions.MaximumContextLines,
+            DiffOptions.ContextStep),
         new SettingDefinition(
             ShowBranchId,
             SettingCategory.Tabs,
@@ -218,6 +284,7 @@ public static class SettingsRegistry
         SettingCategory.Repositories => "Repositories",
         SettingCategory.Git => "Git",
         SettingCategory.Tabs => "Tabs",
+        SettingCategory.Diff => "Diff",
         SettingCategory.Updates => "Updates",
         _ => "Config file",
     };

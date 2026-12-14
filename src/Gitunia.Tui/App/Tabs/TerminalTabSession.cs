@@ -1,4 +1,5 @@
 using Gitunia.App.Tabs;
+using Gitunia.Core.DiffPane;
 using Gitunia.Tui.App.Panes;
 using Gitunia.Tui.App.WorkingTree;
 using Gitunia.Tui.Rendering.Graph;
@@ -16,10 +17,16 @@ public sealed class TerminalTabSession : TabSession
     public TerminalTabSession(TabSessionParts parts, GraphGlyphSet glyphs, IGroupButtonSource? workingButtons = null)
         : base(parts)
     {
-        Diff = parts.DiffStore is null ? null : new DiffSession(parts.DiffStore, glyphs, parts.ContentStore);
-        WorkingDiff = parts.WorkingDiffStore is null ? null : new WorkingDiffSession(parts.WorkingDiffStore, glyphs, workingButtons);
+        Diff = parts.DiffStore is null ? null : new DiffSession(parts.DiffStore, glyphs, parts.ContentStore, parts.DiffView);
+        WorkingDiff = parts.WorkingDiffStore is null
+            ? null
+            : new WorkingDiffSession(parts.WorkingDiffStore, glyphs, workingButtons, parts.DiffView);
         DetailSource = new DetailListSource(glyphs);
         Source = new GraphListSource(Graph, glyphs);
+        if (parts.DiffView?.Current is { } prefs)
+        {
+            StartViewsFrom(prefs);
+        }
     }
 
     public GraphListSource Source { get; }
@@ -50,5 +57,18 @@ public sealed class TerminalTabSession : TabSession
         }
 
         base.Dispose(disposing);
+    }
+
+    private void StartViewsFrom(DiffViewPrefs prefs)
+    {
+        if (Diff is not null)
+        {
+            DiffViewPrefsApplier.Apply(Diff.Source, prefs);
+        }
+
+        if (WorkingDiff is not null)
+        {
+            DiffViewPrefsApplier.Apply(WorkingDiff.Source, prefs);
+        }
     }
 }

@@ -55,8 +55,13 @@ public sealed record DiffRefreshed(TabId TabId, DiffDocument Full, bool IsLoaded
 /// <param name="Action">The key.</param>
 /// <param name="Current">The options the store reads with.</param>
 /// <param name="CurrentFile">The file under the diff's cursor, shown again after the reload.</param>
-public sealed record DiffOptionsRequested(TabId TabId, ActionId Action, DiffOptions Current, string? CurrentFile)
-    : DiffPaneCommand(TabId);
+/// <param name="Target">The options to switch to as they are (the reset to the defaults); null lets the key decide.</param>
+public sealed record DiffOptionsRequested(
+    TabId TabId,
+    ActionId Action,
+    DiffOptions Current,
+    string? CurrentFile,
+    DiffOptions? Target = null) : DiffPaneCommand(TabId);
 
 /// <summary>Load the whole diff after it was cut short.</summary>
 /// <param name="TabId">The tab.</param>

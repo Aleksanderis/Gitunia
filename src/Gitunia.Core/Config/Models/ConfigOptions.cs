@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Gitunia.Core.DiffPane;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 
@@ -33,6 +34,9 @@ public sealed record ConfigOptions(bool ShowBranchInTab, ImmutableArray<string>?
 
     /// <summary>The most minutes between background fetches.</summary>
     public const int MaximumAutoFetchMinutes = 120;
+
+    /// <summary>What a diff starts with (<c>diff</c> object); a tab takes it unless the repository remembers its own.</summary>
+    public DiffViewPrefs DiffView { get; init; } = DiffViewPrefs.Default;
 
     /// <summary>What applies when the file sets nothing.</summary>
     public static ConfigOptions Default { get; } = new(false, null);

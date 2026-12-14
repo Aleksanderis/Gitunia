@@ -84,6 +84,7 @@ internal static class ActionLevels
             ["diff.toggle-ignore-whitespace"] = CommandLevel.Everyday,
             ["diff.toggle-side-by-side"] = CommandLevel.Everyday,
             ["diff.toggle-whitespace"] = CommandLevel.Everyday,
+            ["diff.reset-view"] = CommandLevel.Advanced,
             ["diff.toggle-whole-file"] = CommandLevel.Everyday,
             ["diff.toggle-wrap"] = CommandLevel.Everyday,
             ["files.open-view-options"] = CommandLevel.Everyday,

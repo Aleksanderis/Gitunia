@@ -1,3 +1,4 @@
+using Gitunia.App.DiffPane;
 using Gitunia.App.Loading.Commits;
 using Gitunia.App.Loading.Diff;
 using Gitunia.App.Loading.Stash;
@@ -14,6 +15,7 @@ namespace Gitunia.App.Tabs;
 /// <param name="Tree">The Files tab, null in sessions built without it (tests).</param>
 /// <param name="ContentStore">The blob reader of the Files tab, null in sessions built without it (tests).</param>
 /// <param name="StashView">The stash view, a new one when null.</param>
+/// <param name="DiffView">What the repository's diffs start with and where changes are remembered, null without a store (tests).</param>
 public sealed record TabSessionParts(
     TabId TabId,
     CommitDetailsStore Details,
@@ -21,4 +23,5 @@ public sealed record TabSessionParts(
     WorkingDiffStore? WorkingDiffStore = null,
     FileTreeSession? Tree = null,
     FileContentStore? ContentStore = null,
-    StashViewSession? StashView = null);
+    StashViewSession? StashView = null,
+    DiffViewMemory? DiffView = null);
