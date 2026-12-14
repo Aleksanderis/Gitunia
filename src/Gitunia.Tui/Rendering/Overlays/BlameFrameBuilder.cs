@@ -188,10 +188,12 @@ public static class BlameFrameBuilder
                 .Append(Pad(AgeText(owner, now), AgeWidth, glyphs), SegmentRole.Faint);
         }
 
+        var text = Printable(data.Lines[line]);
+        var skip = TextWidth.SkipColumns(text, state.HorizontalScroll);
         var number = (line + 1).ToString(CultureInfo.InvariantCulture).PadLeft(NumberPadding);
         builder
             .Append($"{number}{Separator}{Divider}{Separator}", SegmentRole.Faint)
-            .Append(Printable(data.Lines[line]), SegmentRole.Plain);
+            .Append(new string(' ', skip.Overshoot) + text[skip.Index..], SegmentRole.Plain);
 
         return OverlayBox.Wrap(Marked(state, data, line, builder.Build(), width), glyphs, line == state.Cursor);
     }
@@ -225,11 +227,13 @@ public static class BlameFrameBuilder
         }
 
         var start = CodeStart(width) - BorderColumns;
-        var from = start + ShownColumns.OfIndex(raw, span.First, TabWidth);
+        var scroll = state.HorizontalScroll;
+        var from = start + Math.Max(0, ShownColumns.OfIndex(raw, span.First, TabWidth) - scroll);
         var to = start + ShownColumns.OfIndex(raw, span.Last, TabWidth)
-            + ShownColumns.WidthAt(raw, span.Last, TabWidth);
+            + ShownColumns.WidthAt(raw, span.Last, TabWidth) - scroll;
 
-        return SelectionMarker.Mark(inner, from, to);
+        // A selection scrolled out of sight leaves nothing to mark.
+        return to <= start ? inner : SelectionMarker.Mark(inner, from, to);
     }
 
     /// <summary>The frame column where the code of a line starts at a screen width.</summary>
@@ -246,11 +250,25 @@ public static class BlameFrameBuilder
     /// <param name="text">The text of the line.</param>
     /// <param name="frameColumn">The frame column.</param>
     /// <param name="screenWidth">The screen width.</param>
-    public static int? CharacterAt(string text, int frameColumn, int screenWidth)
+    /// <param name="scroll">The columns the code is scrolled sideways.</param>
+    public static int? CharacterAt(string text, int frameColumn, int screenWidth, int scroll = 0)
     {
         var shown = frameColumn - CodeStart(screenWidth);
 
-        return shown < 0 ? null : ShownColumns.IndexAt(text, shown, TabWidth);
+        return shown < 0 ? null : ShownColumns.IndexAt(text, shown + scroll, TabWidth);
+    }
+
+    /// <summary>The columns of the widest line as the view draws it: where sideways scrolling stops.</summary>
+    /// <param name="data">The lines.</param>
+    public static int WidestColumns(BlameData data)
+    {
+        var widest = 0;
+        foreach (var line in data.Lines)
+        {
+            widest = Math.Max(widest, TextWidth.Of(Printable(line)));
+        }
+
+        return widest;
     }
 
     /// <summary>The file line shown on a frame line, the first or last shown one for a line above or below them;

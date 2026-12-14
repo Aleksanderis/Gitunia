@@ -1,5 +1,7 @@
 using Gitunia.App;
+using Gitunia.Core.Diff;
 using Gitunia.Core.FileHistory;
+using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Shell;
 using Gitunia.Git.History.Models;
@@ -20,6 +22,9 @@ namespace Gitunia.Tui.App.FileHistory;
 /// <param name="keys">The keymap lookup for the key of the action row; null uses the default keymap.</param>
 public sealed class FileHistoryInput(Dispatcher host, GraphGlyphSet glyphs, ChipKeys? keys = null) : IActionHandler
 {
+    private DiffDocument? _widestDiff;
+    private int _widest;
+
     private FileHistorySession Session => host.State.Shell.FileHistory;
 
     private ScreenExtent Screen => host.State.Shell.Screen ?? new ScreenExtent(0, 0);
@@ -52,9 +57,30 @@ public sealed class FileHistoryInput(Dispatcher host, GraphGlyphSet glyphs, Chip
         // A history whose tab was closed meanwhile closes and lets the action pass on.
         var tabIsOpen = host.Workspace.FindTab(history.TabId) is not null;
         var rows = FileHistoryFrameBuilder.VisibleRows(Screen.Height);
-        host.Dispatch(new FileHistoryActionPressed(action, count, rows));
+        var widest = IsSideways(action) ? WidestColumnsFor(history) : 0;
+        host.Dispatch(new FileHistoryActionPressed(action, count, rows, widest));
 
         return tabIsOpen;
+    }
+
+    private static bool IsSideways(ActionId action) =>
+        action == ActionIds.DiffScrollLeft || action == ActionIds.DiffScrollRight || action == ActionIds.DiffScrollHome;
+
+    // Measured once per diff, and only for the keys that scroll sideways.
+    private int WidestColumnsFor(FileHistoryState history)
+    {
+        if (history.Diff is not { } diff)
+        {
+            return 0;
+        }
+
+        if (!ReferenceEquals(_widestDiff, diff))
+        {
+            _widestDiff = diff;
+            _widest = FileHistoryFrameBuilder.WidestColumns(diff);
+        }
+
+        return _widest;
     }
 
     /// <summary>

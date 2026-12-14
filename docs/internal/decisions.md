@@ -335,3 +335,7 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 **Stack:** Terminal.Gui 2.6.0 (#1218): `System.Text.Json` is pinned to 11.0.1 through central transitive pinning because 2.6.0 pulls 11.0.0 (GHSA-jhxf-6qff-p2jg, GHSA-mr7c-36pq-2g89); drop the pin when Terminal.Gui depends on a fixed version.
 
 **UI:** The idle main-loop rate is 25/s on Linux and macOS, 8/s on Windows (#1218; supersedes #1209 and the Linux/macOS part of #1379). Why: Terminal.Gui 2.6.0 skips unchanged cursor writes, so idle output no longer depends on the rate (the reason for 5/s); a higher rate only costs idle CPU (~1% from the 2.5.0 measurement, not repeated on 2.6.0) and buys first-key latency (~+30 ms against +71 ms at 5/s). Not the active 100/s, to keep idle wakeups low. Windows stays at 8/s (the #1379 latency evidence) until measured higher.
+
+## 2026-12-14
+
+**UI:** `h`/`l` scroll text sideways and `0` returns in every view of file contents (diffs, file content, Blame, File history, the conflict editor's version panes), like in Vim; `Esc` is the only back there (#1531, owner; supersedes the "`h` steps back" of #834 for these screens). Views where `h`/`l` mean something else (graph, sidebar, trees, pickers, reflog, rebase todo, settings) keep them; the conflict result keeps `h`/`l` as its text cursor, and Visual selection keeps them as character moves. `zh`/`zl` stay as aliases.

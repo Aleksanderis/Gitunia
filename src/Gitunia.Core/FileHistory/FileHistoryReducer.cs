@@ -1,3 +1,4 @@
+using Gitunia.Core.DiffPane;
 using Gitunia.Core.Effects;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Lists;
@@ -136,6 +137,19 @@ public static class FileHistoryReducer
             rows = -half * steps;
         }
 
+        if (action == ActionIds.DiffScrollHome)
+        {
+            return With(session, history.ScrollSideways(-history.DiffColumn, pressed.WidestColumns));
+        }
+
+        if (action == ActionIds.DiffScrollLeft || action == ActionIds.DiffScrollRight)
+        {
+            var columns = steps * DiffPaneRules.SidewaysStep;
+            var shift = action == ActionIds.DiffScrollRight ? columns : -columns;
+
+            return With(session, history.ScrollSideways(shift, pressed.WidestColumns));
+        }
+
         return rows is { } scrolled ? With(session, history.ScrollBy(scrolled)) : null;
     }
 
@@ -258,7 +272,13 @@ public static class FileHistoryReducer
             return Done(session);
         }
 
-        return With(session, history with { Diff = loaded.Document, DiffFailure = string.Empty, DiffScroll = 0 });
+        return With(session, history with
+        {
+            Diff = loaded.Document,
+            DiffFailure = string.Empty,
+            DiffScroll = 0,
+            DiffColumn = 0,
+        });
     }
 
     private static FileHistoryUpdate DiffFailed(FileHistorySession session, FileHistoryDiffFailed failed)

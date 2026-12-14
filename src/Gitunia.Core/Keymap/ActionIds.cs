@@ -342,6 +342,8 @@ public static class ActionIds
 
     public static ActionId ConflictEditorScrollRight { get; } = new("conflict-editor.scroll-right");
 
+    public static ActionId ConflictEditorScrollHome { get; } = new("conflict-editor.scroll-home");
+
     public static ActionId RebaseFixup { get; } = new("rebase.fixup");
 
     public static ActionId RebaseReword { get; } = new("rebase.reword");
@@ -363,6 +365,12 @@ public static class ActionIds
     public static ActionId BlameIgnoreWhitespace { get; } = new("blame.toggle-whitespace");
 
     public static ActionId BlameParent { get; } = new("blame.parent");
+
+    public static ActionId BlameScrollLeft { get; } = new("blame.scroll-left");
+
+    public static ActionId BlameScrollRight { get; } = new("blame.scroll-right");
+
+    public static ActionId BlameScrollHome { get; } = new("blame.scroll-home");
 
     public static ActionId BlameShowCommit { get; } = new("blame.show-commit");
 

@@ -18,6 +18,7 @@ namespace Gitunia.Core.FileHistory;
 /// <param name="Diff">The diff of the highlighted commit, null while it is read or when there is no commit.</param>
 /// <param name="DiffFailure">Why the diff could not be read, empty when it could.</param>
 /// <param name="DiffScroll">The first diff row shown.</param>
+/// <param name="DiffColumn">The first diff text column shown (sideways scroll); 0 shows the lines from their start.</param>
 /// <param name="Range">The lines the history follows, null for the whole file.</param>
 public sealed record FileHistoryState(
     TabId TabId,
@@ -28,7 +29,8 @@ public sealed record FileHistoryState(
     DiffDocument? Diff = null,
     string DiffFailure = "",
     int DiffScroll = 0,
-    LineRange? Range = null)
+    LineRange? Range = null,
+    int DiffColumn = 0)
 {
     /// <summary>The highlighted commit, null when the history is empty.</summary>
     public FileHistoryEntry? Selected =>
@@ -42,7 +44,15 @@ public sealed record FileHistoryState(
             Diff = null,
             DiffFailure = string.Empty,
             DiffScroll = 0,
+            DiffColumn = 0,
         };
+
+    /// <summary>The diff text scrolled sideways by <paramref name="columns"/>, kept between the first column and the
+    /// last column of the widest line (<paramref name="widest"/> columns).</summary>
+    /// <param name="columns">The columns to move; negative scrolls left.</param>
+    /// <param name="widest">The columns of the widest diff line.</param>
+    public FileHistoryState ScrollSideways(int columns, int widest) =>
+        this with { DiffColumn = Math.Clamp(DiffColumn + columns, 0, Math.Max(0, widest - 1)) };
 
     /// <summary>The diff scrolled by <paramref name="rows"/>, kept inside the document.</summary>
     public FileHistoryState ScrollBy(int rows)

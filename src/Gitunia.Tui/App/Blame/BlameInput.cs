@@ -34,6 +34,8 @@ public sealed class BlameInput(
 {
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private BlamePoint? _dragAnchor;
+    private BlameData? _widestData;
+    private int _widest;
 
     private BlameSession Session => host.State.Shell.Blame;
 
@@ -106,7 +108,8 @@ public sealed class BlameInput(
             owner?.Path,
             TextOfLine(data, view.Cursor),
             lines,
-            !isRange || IsOneCommit(data, line, lines)));
+            !isRange || IsOneCommit(data, line, lines),
+            data is not null && IsSideways(action) ? WidestColumnsOf(data) : 0));
 
         return tabIsOpen;
     }
@@ -256,9 +259,24 @@ public sealed class BlameInput(
             return null;
         }
 
-        var column = BlameFrameBuilder.CharacterAt(data.TextOf(found), frameColumn, Screen.Width);
+        var column = BlameFrameBuilder.CharacterAt(data.TextOf(found), frameColumn, Screen.Width, view.HorizontalScroll);
 
         return new BlamePoint(found, column ?? 0, column is not null);
+    }
+
+    private static bool IsSideways(ActionId action) =>
+        action == ActionIds.BlameScrollLeft || action == ActionIds.BlameScrollRight || action == ActionIds.BlameScrollHome;
+
+    // Measured once per read of the file, when a key needs it.
+    private int WidestColumnsOf(BlameData data)
+    {
+        if (!ReferenceEquals(_widestData, data))
+        {
+            _widestData = data;
+            _widest = BlameFrameBuilder.WidestColumns(data);
+        }
+
+        return _widest;
     }
 
     private static string TextOfLine(BlameData? data, int line) =>

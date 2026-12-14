@@ -323,7 +323,10 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `Alt-w` | Normal | `blame.toggle-whitespace` | Blame: ignore whitespace changes (-w) |
 | `Alt-m` | Normal | `blame.toggle-moves` | Blame: detect lines moved inside the file (-M) |
 | `Alt-c` | Normal | `blame.toggle-copies` | Blame: detect lines copied from other files (-C) |
-| `h` `Esc` | Normal | `navigate.back` | Go back |
+| `Esc` | Normal | `navigate.back` | Go back |
+| `h` `zh` | Normal | `blame.scroll-left` | Blame: scroll the code sideways to the left |
+| `l` `zl` | Normal | `blame.scroll-right` | Blame: scroll the code sideways to the right |
+| `0` | Normal | `blame.scroll-home` | Blame: scroll the code back to its first column |
 | `/` | Normal | `search.open` | Search |
 | `n` | Normal | `search.next` | Next search match |
 | `N` | Normal | `search.previous` | Previous search match |
@@ -364,8 +367,8 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
 | `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
-| `zh` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
-| `zl` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
+| `h` `zh` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
+| `l` `zl` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
 | `0` | Normal | `diff.scroll-home` | Scroll the diff text back to its first column (word wrap off) |
 | `/` | Normal | `diff.search-open` | Search in the diff |
 | `n` | Normal | `diff.search-next` | Next diff search match |
@@ -395,8 +398,8 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
 | `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
-| `zh` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
-| `zl` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
+| `h` `zh` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
+| `l` `zl` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
 | `0` | Normal | `diff.scroll-home` | Scroll the diff text back to its first column (word wrap off) |
 | `/` | Normal | `diff.search-open` | Search in the diff |
 | `n` | Normal | `diff.search-next` | Next diff search match |
@@ -438,8 +441,8 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
 | `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
-| `zh` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
-| `zl` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
+| `h` `zh` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
+| `l` `zl` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
 | `0` | Normal | `diff.scroll-home` | Scroll the diff text back to its first column (word wrap off) |
 | `/` | Normal | `diff.search-open` | Search in the diff |
 | `n` | Normal | `diff.search-next` | Next diff search match |
@@ -463,7 +466,10 @@ Every default key binding, one table per view. The design rules, notation and mo
 | Keys | Modes | Action | What |
 |---|---|---|---|
 | `Enter` | Normal | `file-history.select-commit` | Select the file history commit in the graph |
-| `h` `Esc` | Normal | `navigate.back` | Go back |
+| `Esc` | Normal | `navigate.back` | Go back |
+| `h` `zh` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
+| `l` `zl` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
+| `0` | Normal | `diff.scroll-home` | Scroll the diff text back to its first column (word wrap off) |
 | `<space>or` | Normal | `repo.refresh` | Refresh the repository |
 | `J` | Normal | `diff.scroll-down` | Scroll the diff down without focusing it |
 | `K` | Normal | `diff.scroll-up` | Scroll the diff up without focusing it |
@@ -497,6 +503,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>u` | Normal, Visual | `conflict-editor.untake` | Conflict editor: untake, make the conflict unresolved again (a Visual selection: remove only its lines) |
 | `zh` | Normal, Visual | `conflict-editor.scroll-left` | Conflict editor: scroll the base, ours and theirs panes sideways to the left |
 | `zl` | Normal, Visual | `conflict-editor.scroll-right` | Conflict editor: scroll the base, ours and theirs panes sideways to the right |
+| `z0` | Normal | `conflict-editor.scroll-home` | Conflict editor: scroll the base, ours and theirs panes back to their first column |
 | `Ctrl-x` | Normal | `conflict-editor.recreate` | Conflict editor: re-create the conflict of the file (asks first) |
 | `Ctrl-s` | Normal | `conflict-editor.save` | Conflict editor: save the file and stage it when resolved |
 | `Esc` | Normal | `navigate.back` | Go back |
@@ -539,7 +546,9 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `O` | Normal | `conflict-editor.all-ours` | Conflict editor: take our side for every unresolved conflict of the file |
 | `T` | Normal | `conflict-editor.all-theirs` | Conflict editor: take their side for every unresolved conflict of the file |
 | `e` | Normal | `conflict-editor.edit` | Conflict editor: move into the result at this conflict and start typing (Insert mode) |
-| `h` | Normal | `navigate.back` | Go back |
+| `h` | Normal | `conflict-editor.scroll-left` | Conflict editor: scroll the base, ours and theirs panes sideways to the left |
+| `l` | Normal | `conflict-editor.scroll-right` | Conflict editor: scroll the base, ours and theirs panes sideways to the right |
+| `0` | Normal | `conflict-editor.scroll-home` | Conflict editor: scroll the base, ours and theirs panes back to their first column |
 | `yy` | Normal | `conflict-editor.yank-line` | Conflict editor: copy the line under the cursor (also kept for p and P) |
 
 ## Settings

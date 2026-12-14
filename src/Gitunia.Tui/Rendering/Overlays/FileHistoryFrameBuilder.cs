@@ -6,6 +6,7 @@ using Gitunia.Core.Keymap;
 using Gitunia.Core.Lists;
 using Gitunia.Core.Mouse;
 using Gitunia.Core.Text;
+using Gitunia.Tui.Rendering.Diff;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Styling;
 
@@ -174,7 +175,31 @@ public static class FileHistoryFrameBuilder
         var diffRow = diff.Rows[index];
         var (marker, rowRole) = StyleOf(diffRow.Kind);
 
-        return builder.Append($" {marker}{Printable(diffRow.Text)}", rowRole).Build();
+        var code = Printable(diffRow.Text);
+        if (state.DiffColumn > 0 && DiffRowRenderer.IsScrollable(diffRow.Kind))
+        {
+            var skip = TextWidth.SkipColumns(code, state.DiffColumn);
+            code = new string(' ', skip.Overshoot) + code[skip.Index..];
+        }
+
+        return builder.Append($" {marker}{code}", rowRole).Build();
+    }
+
+    /// <summary>The columns of the widest code line of a diff as the history draws it: where sideways scrolling
+    /// stops.</summary>
+    /// <param name="diff">The diff.</param>
+    public static int WidestColumns(DiffDocument diff)
+    {
+        var widest = 0;
+        foreach (var row in diff.Rows)
+        {
+            if (DiffRowRenderer.IsScrollable(row.Kind))
+            {
+                widest = Math.Max(widest, TextWidth.Of(Printable(row.Text)));
+            }
+        }
+
+        return widest;
     }
 
     private static StyledLine Body(StyledLine list, StyledLine diff, int inner, GraphGlyphSet glyphs)

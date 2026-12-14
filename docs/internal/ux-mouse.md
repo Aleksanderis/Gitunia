@@ -111,8 +111,8 @@ Views inherit like in the keymap: `Lists` covers Graph, Detail, Sidebar, Diff, t
 | ConflictButton.AllOurs | Click | `conflict-editor.all-ours` | Chip `O all ours` |
 | ConflictButton.AllTheirs | Click | `conflict-editor.all-theirs` | Chip `T all theirs` |
 | ConflictButton.Select | Click | `visual.toggle` | Chip `v select lines` (`end selection` while one is open) |
-| ConflictButton.ScrollLeft | Click | `conflict-editor.scroll-left` | Chip `zh scroll left`: the version panes 8 columns to the left (#862) |
-| ConflictButton.ScrollRight | Click | `conflict-editor.scroll-right` | Chip `zl scroll right` |
+| ConflictButton.ScrollLeft | Click | `conflict-editor.scroll-left` | Chip `h scroll left`: the version panes 8 columns to the left (#862) |
+| ConflictButton.ScrollRight | Click | `conflict-editor.scroll-right` | Chip `l scroll right` |
 | ConflictButton.Pane | Click | `pane.next` | Chip `Tab next pane`: base, ours, theirs, result; on a narrow terminal it also changes the version panes shown |
 | ConflictButton.Undo | Click | `conflict-editor.undo` | Chip `u undo` |
 | ConflictButton.Redo | Click | `conflict-editor.redo` | Chip `Ctrl-r redo` |

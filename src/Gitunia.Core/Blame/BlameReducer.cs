@@ -1,3 +1,4 @@
+using Gitunia.Core.DiffPane;
 using Gitunia.Core.Editing;
 using Gitunia.Core.Effects;
 using Gitunia.Core.Keymap;
@@ -19,6 +20,9 @@ namespace Gitunia.Core.Blame;
 /// </summary>
 public static partial class BlameReducer
 {
+    /// <summary>Columns one sideways scroll key press moves the code (as in the diff and the conflict editor).</summary>
+    public const int SidewaysStep = DiffPaneRules.SidewaysStep;
+
     /// <summary>The warning when the highlighted line has no commit yet.</summary>
     public const string NoCommitYetNotice = "Git has not found this line's commit yet: try again in a moment";
 
@@ -131,6 +135,13 @@ public static partial class BlameReducer
         if (action == ActionIds.SearchNext || action == ActionIds.SearchPrevious)
         {
             return StepMatch(session, view, action == ActionIds.SearchNext, pressed.Count);
+        }
+
+        if (action == ActionIds.BlameScrollLeft
+            || action == ActionIds.BlameScrollRight
+            || action == ActionIds.BlameScrollHome)
+        {
+            return ScrollSideways(session, view, pressed);
         }
 
         if (action == ActionIds.BlameShowCommit)
@@ -306,6 +317,7 @@ public static partial class BlameReducer
             Search = new TextField(),
             IsEditingSearch = false,
             Selection = null,
+            HorizontalScroll = 0,
         };
         var effect = new StartBlameEffect(
             view.TabId,
@@ -354,6 +366,20 @@ public static partial class BlameReducer
             out var target);
 
         return moved ? With(session, view.MoveTo(target)) : Done(session);
+    }
+
+    private static BlameUpdate ScrollSideways(BlameSession session, BlameState view, BlameActionPressed pressed)
+    {
+        var action = pressed.Action;
+        var columns = Math.Max(1, pressed.Count ?? 1) * SidewaysStep;
+        if (action == ActionIds.BlameScrollHome)
+        {
+            return With(session, view.ScrollSideways(-view.HorizontalScroll, pressed.WidestColumns));
+        }
+
+        var shift = action == ActionIds.BlameScrollRight ? columns : -columns;
+
+        return With(session, view.ScrollSideways(shift, pressed.WidestColumns));
     }
 
     private static BlameUpdate InSearchBox(BlameSession session, BlameState view, ActionId action)

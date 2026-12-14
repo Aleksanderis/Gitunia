@@ -24,6 +24,7 @@ namespace Gitunia.Core.Blame;
 /// <param name="IgnoreRevsFile">The value of <c>blame.ignoreRevsFile</c> when git uses one, else null.</param>
 /// <param name="Back">The earlier blames; the last one is where Esc goes back to.</param>
 /// <param name="Selection">The selected lines or characters, null when none; the cursor is its moving end.</param>
+/// <param name="HorizontalScroll">The first code column shown (sideways scroll); 0 shows the lines from their start.</param>
 /// <param name="PinnedTop">The first shown line while the mouse drives the view, so the lines do not scroll under the
 /// pointer; null lets the view centre the cursor (any key or search clears it).</param>
 public sealed record BlameState(
@@ -41,7 +42,8 @@ public sealed record BlameState(
     string? IgnoreRevsFile = null,
     ImmutableArray<BlameStep> Back = default,
     BlameSelection? Selection = null,
-    int? PinnedTop = null)
+    int? PinnedTop = null,
+    int HorizontalScroll = 0)
 {
     /// <summary>The search text and its caret.</summary>
     public TextField Search { get; init; } = Search ?? new TextField();
@@ -61,6 +63,13 @@ public sealed record BlameState(
     /// <summary>Moves the cursor to <paramref name="index"/>, clamped to the lines.</summary>
     public BlameState MoveTo(int index) =>
         this with { Cursor = LineCount == 0 ? 0 : Math.Clamp(index, 0, LineCount - 1) };
+
+    /// <summary>The code scrolled sideways by <paramref name="columns"/>, kept between the first column and the last
+    /// column of the widest line (<paramref name="widest"/> columns).</summary>
+    /// <param name="columns">The columns to move; negative scrolls left.</param>
+    /// <param name="widest">The columns of the widest line.</param>
+    public BlameState ScrollSideways(int columns, int widest) =>
+        this with { HorizontalScroll = Math.Clamp(HorizontalScroll + columns, 0, Math.Max(0, widest - 1)) };
 
     /// <summary>Starts a fresh search in the box.</summary>
     public BlameState OpenSearch() => this with { Search = new TextField(), IsEditingSearch = true };

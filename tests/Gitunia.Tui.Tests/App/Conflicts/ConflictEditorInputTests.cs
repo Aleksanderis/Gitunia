@@ -1283,6 +1283,21 @@ public class ConflictEditorInputTests
     }
 
     [Fact]
+    public async Task GivenAScrolledEditor_WhenPressingScrollHome_ThenThePanesReturnToTheFirstColumn()
+    {
+        using var repository = TestRepositories.Conflicted();
+        repository.WriteFile(ConflictPath, LongLines);
+        using var harness = await Harness.CreateAsync(repository);
+        await harness.OpenAsync();
+        Assert.True(harness.Controller.TryExecute(ActionIds.ConflictEditorScrollRight, 3));
+        Assert.True(harness.Controller.State!.HorizontalScroll > 0);
+
+        harness.Run(ActionIds.ConflictEditorScrollHome);
+
+        Assert.Equal(0, harness.Controller.State!.HorizontalScroll);
+    }
+
+    [Fact]
     public async Task GivenTheCursorInTheResult_WhenScrollingSideways_ThenTheVersionPanesScrollAndTheModeStays()
     {
         using var repository = TestRepositories.Conflicted();

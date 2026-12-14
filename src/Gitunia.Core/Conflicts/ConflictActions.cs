@@ -178,6 +178,11 @@ internal static class ConflictActions
                 editor.ScrollSideways(action == ActionIds.ConflictEditorScrollRight ? columns : -columns));
         }
 
+        if (action == ActionIds.ConflictEditorScrollHome)
+        {
+            return ConflictFlow.Show(session, editor.ScrollSideways(-editor.HorizontalScroll));
+        }
+
         if (action == ActionIds.ConflictEditorNext)
         {
             return ConflictFlow.ShowCentered(session, editor.NextConflict());
