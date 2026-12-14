@@ -711,7 +711,9 @@ public sealed class BlameInputTests
 
         harness.Input.TryExecute(ActionIds.VisualCharRight, 100);
         Assert.Equal(106 - columns, harness.View.HorizontalScroll);
-        Assert.Contains(harness.Input.CurrentFrame()!.Lines, line => line.Text.Contains("w25_"));
+        var shown = harness.Input.CurrentFrame()!.Lines.Single(line => line.IsSelected).Text;
+        var code = shown[BlameFrameBuilder.CodeStart(Width)..];
+        Assert.StartsWith(text[(106 - columns)..][..8], code);
 
         harness.Input.TryExecute(ActionIds.VisualCharLeft, 100);
         Assert.Equal(5, harness.View.Selection!.CursorColumn);
