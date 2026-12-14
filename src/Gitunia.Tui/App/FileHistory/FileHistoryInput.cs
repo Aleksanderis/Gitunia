@@ -57,7 +57,8 @@ public sealed class FileHistoryInput(Dispatcher host, GraphGlyphSet glyphs, Chip
         // A history whose tab was closed meanwhile closes and lets the action pass on.
         var tabIsOpen = host.Workspace.FindTab(history.TabId) is not null;
         var rows = FileHistoryFrameBuilder.VisibleRows(Screen.Height);
-        host.Dispatch(new FileHistoryActionPressed(action, count, rows, IsSideways(action) ? WidestColumnsFor(history) : 0));
+        var widest = IsSideways(action) ? WidestColumnsFor(history) : 0;
+        host.Dispatch(new FileHistoryActionPressed(action, count, rows, widest));
 
         return tabIsOpen;
     }

@@ -272,7 +272,13 @@ public static class FileHistoryReducer
             return Done(session);
         }
 
-        return With(session, history with { Diff = loaded.Document, DiffFailure = string.Empty, DiffScroll = 0, DiffColumn = 0 });
+        return With(session, history with
+        {
+            Diff = loaded.Document,
+            DiffFailure = string.Empty,
+            DiffScroll = 0,
+            DiffColumn = 0,
+        });
     }
 
     private static FileHistoryUpdate DiffFailed(FileHistorySession session, FileHistoryDiffFailed failed)

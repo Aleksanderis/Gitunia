@@ -1,5 +1,5 @@
-using Gitunia.Core.Editing;
 using Gitunia.Core.DiffPane;
+using Gitunia.Core.Editing;
 using Gitunia.Core.Effects;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
@@ -372,8 +372,12 @@ public static partial class BlameReducer
     {
         var action = pressed.Action;
         var columns = Math.Max(1, pressed.Count ?? 1) * SidewaysStep;
-        var shift = action == ActionIds.BlameScrollHome ? -view.HorizontalScroll
-            : action == ActionIds.BlameScrollRight ? columns : -columns;
+        if (action == ActionIds.BlameScrollHome)
+        {
+            return With(session, view.ScrollSideways(-view.HorizontalScroll, pressed.WidestColumns));
+        }
+
+        var shift = action == ActionIds.BlameScrollRight ? columns : -columns;
 
         return With(session, view.ScrollSideways(shift, pressed.WidestColumns));
     }

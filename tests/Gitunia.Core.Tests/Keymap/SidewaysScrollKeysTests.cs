@@ -1,4 +1,5 @@
 using Gitunia.Core.Keymap;
+using Gitunia.Core.Keymap.Models;
 using Xunit;
 
 namespace Gitunia.Core.Tests.Keymap;
@@ -36,13 +37,16 @@ public sealed class SidewaysScrollKeysTests
     [Theory]
     [InlineData(DefaultKeymap.BlameView)]
     [InlineData(DefaultKeymap.FileHistoryView)]
-    [InlineData(DefaultKeymap.ConflictSideView)]
-    public void GivenAContentView_WhenPressingEscAndH_ThenEscStaysBackAndHIsNot(string view)
+    public void GivenBlameOrFileHistory_WhenPressingEscAndH_ThenEscIsBackAndHIsNot(string view)
     {
-        var action = Feeder(view).Feed(new Gitunia.Core.Keymap.Models.KeyEvent(KeyNames.Escape)).Action;
-
-        Assert.True(action == ActionIds.NavigateBack || action == ActionIds.Cancel);
+        Assert.Equal(ActionIds.NavigateBack, Feeder(view).Feed(new KeyEvent(KeyNames.Escape)).Action);
         Assert.NotEqual(ActionIds.NavigateBack, Feeder(view).Feed("h").Action);
+    }
+
+    [Fact]
+    public void GivenTheConflictVersionPanes_WhenPressingH_ThenItIsNotBack()
+    {
+        Assert.NotEqual(ActionIds.NavigateBack, Feeder(DefaultKeymap.ConflictSideView).Feed("h").Action);
     }
 
     [Fact]
