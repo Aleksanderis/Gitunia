@@ -695,6 +695,53 @@ public sealed class BlameInputTests
         Assert.True(harness.Input.IsOpen);
     }
 
+    [Fact]
+    public async Task GivenALongLine_WhenScrollingSideways_ThenTheCodeMovesByTheStepStopsAtTheEndAndZeroReturns()
+    {
+        var text = string.Concat(Enumerable.Range(0, 30).Select(index => $"w{index:00}_"));
+        using var repository = TestRepository.Create().Commit("long", new TestFile("a.txt", $"short\n{text}\n"));
+        using var harness = await Harness.LoadAsync(repository, new FixedTargets("a.txt", repository.Head));
+        await harness.OpenAsync();
+        Assert.Contains(harness.Input.CurrentFrame()!.Lines, line => line.Text.Contains("w00_"));
+
+        harness.Input.TryExecute(ActionIds.BlameScrollRight, null);
+
+        Assert.Equal(BlameReducer.SidewaysStep, harness.View.HorizontalScroll);
+        var frame = harness.Input.CurrentFrame()!;
+        Assert.DoesNotContain(frame.Lines, line => line.Text.Contains("w00_"));
+        Assert.Contains(frame.Lines, line => line.Text.Contains("w02_"));
+
+        harness.Input.TryExecute(ActionIds.BlameScrollRight, 2);
+        Assert.Equal(3 * BlameReducer.SidewaysStep, harness.View.HorizontalScroll);
+
+        harness.Input.TryExecute(ActionIds.BlameScrollLeft, null);
+        Assert.Equal(2 * BlameReducer.SidewaysStep, harness.View.HorizontalScroll);
+
+        harness.Input.TryExecute(ActionIds.BlameScrollRight, 99);
+        Assert.Equal(text.Length - 1, harness.View.HorizontalScroll);
+
+        harness.Input.TryExecute(ActionIds.BlameScrollHome, null);
+        Assert.Equal(0, harness.View.HorizontalScroll);
+        Assert.Contains(harness.Input.CurrentFrame()!.Lines, line => line.Text.Contains("w00_"));
+
+        harness.Input.TryExecute(ActionIds.BlameScrollLeft, null);
+        Assert.Equal(0, harness.View.HorizontalScroll);
+        Assert.True(harness.Input.IsOpen);
+
+        harness.Input.TryExecute(ActionIds.BlameScrollRight, null);
+        harness.Input.TryExecute(ActionIds.NavigateBack, null);
+        Assert.False(harness.Input.IsOpen);
+    }
+
+    [Fact]
+    public void GivenAScrolledView_WhenAskingForTheCharacterAtAColumn_ThenTheScrollIsAdded()
+    {
+        var start = BlameFrameBuilder.CodeStart(Width);
+
+        Assert.Equal(3, BlameFrameBuilder.CharacterAt("abcdefghij", start + 3, Width));
+        Assert.Equal(7, BlameFrameBuilder.CharacterAt("abcdefghij", start + 3, Width, 4));
+    }
+
     // Built with git once per process and copied (TestRepository.FromTemplate, #1409).
     private static TestRepository TwoCommits() => TestRepository.FromTemplate(
         "blame-input-two-commits",

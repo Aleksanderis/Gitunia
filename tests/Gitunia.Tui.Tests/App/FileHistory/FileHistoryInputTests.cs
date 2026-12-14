@@ -1,6 +1,7 @@
 using Gitunia.App;
 using Gitunia.Core;
 using Gitunia.Core.Diff;
+using Gitunia.Core.DiffPane;
 using Gitunia.Core.FileHistory;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Mouse;
@@ -166,6 +167,54 @@ public sealed class FileHistoryInputTests : IDisposable
         Assert.False(taken);
         Assert.False(input.IsOpen);
     }
+
+    [Fact]
+    public void GivenALongDiffLine_WhenScrollingSideways_ThenTheTextMovesByTheStepStopsAtTheEndAndZeroReturns()
+    {
+        var input = Open(2);
+        var read = Assert.IsType<ReadFileHistoryDiffEffect>(_effects.Last());
+        var text = string.Concat(Enumerable.Range(0, 30).Select(index => $"w{index:00}_"));
+        var document = new DiffDocument(
+            [new DiffRow(DiffRowKind.Added, text, null, 1, 0)],
+            [],
+            [],
+            [],
+            1);
+        _host.Dispatch(new FileHistoryDiffLoaded(read.Generation, document));
+
+        Assert.Contains("w00_", DiffLine(input), StringComparison.Ordinal);
+
+        Assert.True(input.TryExecute(ActionIds.DiffScrollRight, null));
+        Assert.Equal(DiffPaneRules.SidewaysStep, Column());
+        Assert.DoesNotContain("w00_", DiffLine(input), StringComparison.Ordinal);
+        Assert.Contains("w02_", DiffLine(input), StringComparison.Ordinal);
+
+        input.TryExecute(ActionIds.DiffScrollRight, 2);
+        Assert.Equal(3 * DiffPaneRules.SidewaysStep, Column());
+
+        input.TryExecute(ActionIds.DiffScrollLeft, null);
+        Assert.Equal(2 * DiffPaneRules.SidewaysStep, Column());
+
+        input.TryExecute(ActionIds.DiffScrollRight, 99);
+        Assert.Equal(text.Length - 1, Column());
+
+        input.TryExecute(ActionIds.DiffScrollHome, null);
+        Assert.Equal(0, Column());
+        Assert.Contains("w00_", DiffLine(input), StringComparison.Ordinal);
+
+        input.TryExecute(ActionIds.DiffScrollLeft, null);
+        Assert.Equal(0, Column());
+        Assert.True(input.IsOpen);
+
+        input.TryExecute(ActionIds.DiffScrollRight, null);
+        input.TryExecute(ActionIds.ListDown, null);
+        Assert.Equal(0, Column());
+    }
+
+    private int Column() => _host.State.Shell.FileHistory.History!.DiffColumn;
+
+    private static string DiffLine(FileHistoryInput input) =>
+        input.CurrentFrame()!.Lines.Select(line => line.Text).First(line => line.Contains('+'));
 
     private int FileHistoryFrameLines() =>
         new FileHistoryInput(_host, GraphGlyphSet.Unicode).CurrentFrame()!.Lines.Count;

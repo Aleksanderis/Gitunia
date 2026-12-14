@@ -177,8 +177,12 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `conflict-editor.recreate` | Conflict editor: re-create the conflict of the file (asks first) | `R` | `Ctrl-x` | Advanced |  |
 | `conflict-editor.redo` | Conflict editor: redo the undone pick or edit | `Ctrl-r` | same | Advanced |  |
 | `conflict-editor.save` | Conflict editor: save the file and stage it when resolved | `Ctrl-s` | same | Everyday |  |
-| `conflict-editor.scroll-left` | Conflict editor: scroll the base, ours and theirs panes sideways to the left | `zh` | same | Advanced | not in the approved list (#862 came after it) |
-| `conflict-editor.scroll-right` | Conflict editor: scroll the base, ours and theirs panes sideways to the right | `zl` | same | Advanced | not in the approved list (#862 came after it) |
+| `conflict-editor.scroll-left` | Conflict editor: scroll the base, ours and theirs panes sideways to the left | `h` (version panes), `zh` | same | Advanced | not in the approved list (#862 came after it); `h` #1531 |
+| `conflict-editor.scroll-right` | Conflict editor: scroll the base, ours and theirs panes sideways to the right | `l` (version panes), `zl` | same | Advanced | `l` #1531 |
+| `conflict-editor.scroll-home` | Conflict editor: scroll the base, ours and theirs panes back to their first column | `0` (version panes), `z0` | same | Advanced | #1531 |
+| `blame.scroll-left` | Blame: scroll the code sideways to the left | `h` `zh` | same | Advanced | #1531 |
+| `blame.scroll-right` | Blame: scroll the code sideways to the right | `l` `zl` | same | Advanced | #1531 |
+| `blame.scroll-home` | Blame: scroll the code back to its first column | `0` | same | Advanced | #1531 |
 | `conflict-editor.take` | Conflict editor: take this pane's version for the conflict (a Visual selection: only its lines) | `<space>a` | same | Everyday | not in the approved list (#862 came after it) |
 | `conflict-editor.theirs` | Conflict editor: take their side for the hunk | `t` | same | Everyday |  |
 | `conflict-editor.untake` | Conflict editor: untake, make the conflict unresolved again (a Visual selection: remove only its lines) | `<space>u` | same | Everyday | not in the approved list (#862 came after it) |
@@ -343,8 +347,8 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `diff.toggle-whitespace` | Toggle whitespace marks in the diff | `<space>vc` | same | Everyday |  |
 | `diff.reset-view` | Reset the diff view to the defaults for this repository | `<space>vr` | same | Everyday |  |
 | `diff.scroll-home` | Scroll the diff text back to its first column (word wrap off) | `0` | same | Advanced |  |
-| `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) | `zh` | same | Advanced |  |
-| `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) | `zl` | same | Advanced |  |
+| `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) | `h` `zh` | same | Advanced | `h` #1531, also in File history |
+| `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) | `l` `zl` | same | Advanced | `l` #1531, also in File history |
 | `diff.toggle-whole-file` | Toggle showing whole files in the diff | `<space>vf` | same | Everyday |  |
 | `diff.toggle-wrap` | Toggle word wrap in the diff | `<space>vw` | same | Everyday |  |
 | `files.open-view-options` | Open the view options menu of the file list | `<space>vv` | same | Everyday |  |
@@ -393,7 +397,7 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `list.half-page-up` | Half page up | `Ctrl-u` `PageUp` | same | Everyday |  |
 | `list.top` | Go to the top | `gg` | same | Everyday |  |
 | `list.up` | Move up | `k` `Up` | same | Everyday |  |
-| `navigate.back` | Go back | `h` `Esc` | same | Everyday |  |
+| `navigate.back` | Go back | `Esc` (`h` in the reflog, rebase todo and settings only) | same | Everyday |  |
 | `file-history.open` | Open the history of the selected file, renames followed | `<space>H` | same | Everyday |  |
 | `line-history.open` | Open the history of the selected diff lines (the Visual range, else the cursor line) | `<space>L` | same | Everyday |  |
 | `file-history.select-commit` | Select the file history commit in the graph | `Enter` | same | Advanced |  |
