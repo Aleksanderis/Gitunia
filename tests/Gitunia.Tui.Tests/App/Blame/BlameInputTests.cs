@@ -781,6 +781,22 @@ public sealed class BlameInputTests
     }
 
     [Fact]
+    public async Task GivenACodeScrolledSideways_WhenDoubleClickingAWordNearTheRightEdge_ThenTheWordEndIsShown()
+    {
+        var text = string.Concat(Enumerable.Range(0, 30).Select(index => $"w{index:00}_"));
+        using var repository = TestRepository.Create().Commit("long", new TestFile("a.txt", $"short\n{text}\n"));
+        using var harness = await Harness.LoadAsync(repository, new FixedTargets("a.txt", repository.Head));
+        await harness.OpenAsync();
+        var columns = BlameFrameBuilder.CodeColumns(Width);
+        var edge = BlameFrameBuilder.CodeStart(Width) + columns - 2;
+
+        Assert.True(harness.Input.OnTextClicked(2, edge, true));
+
+        var last = harness.View.Selection!.CursorColumn;
+        Assert.InRange(last - harness.View.HorizontalScroll, 0, columns);
+    }
+
+    [Fact]
     public async Task GivenALongLine_WhenScrollingSideways_ThenTheCodeMovesByTheStepStopsAtTheEndAndZeroReturns()
     {
         var text = string.Concat(Enumerable.Range(0, 30).Select(index => $"w{index:00}_"));

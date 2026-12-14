@@ -275,11 +275,16 @@ public sealed class BlameInput(
     // scrolls the least that shows it.
     private void RevealCaret()
     {
-        if (Session.View is { Selection.Kind: VisualKind.Chars } view)
+        if (Session.View is not { Selection: { Kind: VisualKind.Chars } selection } view)
         {
-            host.Dispatch(new BlameCaretRevealRequested(
-                TextOfLine(DataOf(Session), view.Cursor),
-                BlameFrameBuilder.CodeColumns(Screen.Width)));
+            return;
+        }
+
+        var text = TextOfLine(DataOf(Session), view.Cursor);
+        var columns = BlameFrameBuilder.CodeColumns(Screen.Width);
+        if (view.KeepCaretInView(text, selection.CursorColumn, columns).HorizontalScroll != view.HorizontalScroll)
+        {
+            host.Dispatch(new BlameCaretRevealRequested(text, columns));
         }
     }
 
