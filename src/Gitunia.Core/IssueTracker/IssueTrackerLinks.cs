@@ -113,7 +113,7 @@ public sealed class IssueTrackerLinks
         // One match on the loading thread, so the first real line is not the cold one on the render path.
         try
         {
-            pattern.IsMatch(string.Empty);
+            _ = pattern.IsMatch(string.Empty);
         }
         catch (RegexMatchTimeoutException)
         {

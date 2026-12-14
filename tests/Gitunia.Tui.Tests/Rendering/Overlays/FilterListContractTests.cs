@@ -159,7 +159,7 @@ public class FilterListContractTests
         var jump = RefJumpResolver.Resolve(TextField.Of(Query), [RefNamed("main")], RefJumpGraph());
 
         Assert.Equal(MatcherKind.Fuzzy, jump.List.Kind);
-        Assert.Equal(MatcherKind.Contains, SettingsWithFilter(Query).Matches.Kind);
+        Assert.Equal(MatcherKind.Contains, SettingsWithFilter().Matches.Kind);
     }
 
     [Fact]
