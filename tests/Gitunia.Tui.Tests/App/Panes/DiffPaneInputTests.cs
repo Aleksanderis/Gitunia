@@ -566,6 +566,57 @@ public class DiffPaneInputTests
     }
 
     [Fact]
+    public async Task GivenALongLineAndWrapOff_WhenScrollingSideways_ThenTheTextMovesByEightColumnsAndHomeReturns()
+    {
+        using var testRepository = LongLineRepository();
+        using var harness = await DiffHarness.LoadAsync(testRepository);
+        await harness.OpenAsync("a.txt");
+        var source = harness.Session.Diff!.Source;
+
+        harness.Execute(ActionIds.DiffScrollRight);
+        Assert.Equal(8, source.HorizontalScroll);
+        harness.Execute(ActionIds.DiffScrollRight, 2);
+        Assert.Equal(24, source.HorizontalScroll);
+        harness.Execute(ActionIds.DiffScrollLeft);
+        Assert.Equal(16, source.HorizontalScroll);
+        harness.Execute(ActionIds.DiffScrollHome);
+        Assert.Equal(0, source.HorizontalScroll);
+        harness.Execute(ActionIds.DiffScrollLeft);
+
+        Assert.Equal(0, source.HorizontalScroll);
+        Assert.Equal(string.Empty, harness.Controller.Notice);
+    }
+
+    [Fact]
+    public async Task GivenWrapOn_WhenScrollingSideways_ThenNothingMovesAndTheNoticeSaysWhy()
+    {
+        using var testRepository = LongLineRepository();
+        using var harness = await DiffHarness.LoadAsync(testRepository);
+        await harness.OpenAsync("a.txt");
+        var source = harness.Session.Diff!.Source;
+        harness.Execute(ActionIds.DiffToggleWrap);
+
+        harness.Execute(ActionIds.DiffScrollRight);
+
+        Assert.Equal(0, source.HorizontalScroll);
+        Assert.Equal("Word wrap is on: turn it off to scroll sideways (<space>vw)", harness.Controller.Notice);
+    }
+
+    [Fact]
+    public async Task GivenAScrolledDiff_WhenAnotherFileIsChosen_ThenTheScrollStartsAtZero()
+    {
+        using var harness = await DiffHarness.LoadAsync(LongLineAndOtherFileRepository());
+        await harness.OpenAsync("a.txt");
+        var source = harness.Session.Diff!.Source;
+        harness.Execute(ActionIds.DiffScrollRight);
+        Assert.Equal(8, source.HorizontalScroll);
+
+        harness.Execute(ActionIds.DiffNextFile);
+
+        Assert.Equal(0, source.HorizontalScroll);
+    }
+
+    [Fact]
     public async Task GivenWrapOn_WhenThePaneWidthChangesWithoutAKey_ThenTheCursorStaysOnItsRow()
     {
         using var testRepository = LongLineAndShortRepository();
@@ -1189,6 +1240,11 @@ public class DiffPaneInputTests
     // The repositories below are built once per process and copied (TestRepository.FromTemplate, #1409).
     private static TestRepository LongLineAndShortRepository() =>
         TestRepository.CreateCommitted("long", new TestFile("a.txt", $"{new string('x', 150)}\nshort\n"));
+
+    private static TestRepository LongLineAndOtherFileRepository() => TestRepository.CreateCommitted(
+        "long-and-other",
+        new TestFile("a.txt", $"{new string('x', 150)}\n"),
+        new TestFile("b.txt", "other\n"));
 
     private static TestRepository LongLineRepository() =>
         TestRepository.CreateCommitted("long", new TestFile("a.txt", $"{new string('x', 150)}\n"));

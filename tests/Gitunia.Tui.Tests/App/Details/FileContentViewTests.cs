@@ -5,6 +5,7 @@ using Gitunia.App.Tabs;
 using System.Drawing;
 using System.Text;
 using Gitunia.App;
+using Gitunia.App.DiffPane;
 using Gitunia.App.Loading.Commits;
 using Gitunia.App.Loading.Diff;
 using Gitunia.App.Loading.Trees;
@@ -20,6 +21,7 @@ using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git;
 using Gitunia.Git.Blobs;
+using Gitunia.Git.Diff.Models;
 using Gitunia.Git.Tests.Fixtures;
 using Gitunia.Tui.App.Clipboard;
 using Gitunia.Tui.App.Details;
@@ -228,6 +230,59 @@ public class FileContentViewTests
 
         Assert.Equal("The file content has no diff options", Assert.Single(harness.Notices));
         Assert.Same(document, harness.Session.Diff.Source.Document);
+    }
+
+    [Fact]
+    public async Task GivenAWideFile_WhenScrollingSideways_ThenTheContentMovesAndANewFileStartsAtZero()
+    {
+        using var harness = await Harness.LoadAsync(wide: true);
+        await harness.OpenAsync("wide.txt");
+        var source = harness.Session.Diff!.Source;
+
+        harness.Execute(ActionIds.DiffScrollRight);
+        harness.Execute(ActionIds.DiffScrollRight);
+        Assert.Equal(16, source.HorizontalScroll);
+        harness.Execute(ActionIds.DiffScrollLeft);
+        Assert.Equal(8, source.HorizontalScroll);
+
+        harness.Send(new FocusPaneCommand(PaneKind.Detail));
+        harness.SelectFile("a.txt");
+        harness.Enter();
+        await harness.WaitForContentAsync("a.txt");
+        Assert.Equal(0, source.HorizontalScroll);
+    }
+
+    [Fact]
+    public async Task GivenAWideFileWithWrapOn_WhenScrollingSideways_ThenTheNoticeSaysWrapIsOn()
+    {
+        using var harness = await Harness.LoadAsync(wide: true);
+        await harness.OpenAsync("wide.txt");
+        harness.Execute(ActionIds.DiffToggleWrap);
+
+        harness.Execute(ActionIds.DiffScrollRight);
+
+        Assert.Equal(0, harness.Session.Diff!.Source.HorizontalScroll);
+        Assert.Equal("Word wrap is on: turn it off to scroll sideways (<space>vw)", harness.Controller.Notice);
+    }
+
+    [Fact]
+    public async Task GivenARememberedWrap_WhenResettingTheViewInTheContent_ThenWrapReturnsToTheDefaultAndTheMemoryIsEmpty()
+    {
+        using var state = new TempStateDirectory();
+        using var store = new RepoViewStore(state.Path);
+        using var harness = await Harness.LoadAsync(repoViews: store);
+        await harness.OpenAsync("a.txt");
+        harness.Execute(ActionIds.DiffToggleWrap);
+        Assert.True(harness.Session.Diff!.Source.IsWrapped);
+        Assert.False(store.OverridesOf(harness.Tab.Location.CommonDirectory).IsEmpty);
+
+        harness.Execute(ActionIds.DiffResetView);
+
+        Assert.False(harness.Session.Diff.Source.IsWrapped);
+        Assert.Equal(DiffOptions.Default, harness.Session.Diff.Store.Options);
+        Assert.True(store.OverridesOf(harness.Tab.Location.CommonDirectory).IsEmpty);
+        Assert.Equal("Diff view reset to the defaults", harness.Controller.Notice);
+        store.WaitForWrites(TimeSpan.FromSeconds(10));
     }
 
     [Fact]
@@ -535,9 +590,11 @@ public class FileContentViewTests
 
         public RepositoryState Tab => Host.Workspace.ActiveTab!;
 
-                public static async Task<Harness> LoadAsync(int width = 60)
+        public static async Task<Harness> LoadAsync(int width = 60, bool wide = false, RepoViewStore? repoViews = null)
         {
-            var repository = TestRepository.FromTemplate("file-content-view", BuildRepository);
+            var repository = wide
+                ? TestRepository.FromTemplate("file-content-view-wide", BuildWideRepository)
+                : TestRepository.FromTemplate("file-content-view", BuildRepository);
             var location = await TestGit.Services.Discovery.DiscoverAsync(repository.WorkingTreePath, Token);
             var host = new Dispatcher(AppState.Empty);
             host.Dispatch(new OpenRepositoryCommand(location));
@@ -550,7 +607,8 @@ public class FileContentViewTests
                     new DiffStore(TestGit.Services.Diff, location, pump),
                     Tree: new FileTreeSession(
                     new CommitTreeStore(TestGit.Services.CommitTree, location, pump, TimeSpan.Zero)),
-                    ContentStore: new FileContentStore(TestGit.Services.Blob, location, pump)),
+                    ContentStore: new FileContentStore(TestGit.Services.Blob, location, pump),
+                    DiffView: repoViews is null ? null : new DiffViewMemory(repoViews, location.CommonDirectory)),
                 GraphGlyphSet.Unicode);
             await TestGit.Services.RepositoryLoader.RunAsync(
                 location,
@@ -660,6 +718,10 @@ public class FileContentViewTests
                 new TestFile("data.bin", "ab\0cd"),
                 new TestFile("big.txt", new string('x', BlobReader.MaximumBytes + 1)),
                 new TestFile("empty.txt", string.Empty));
+
+        private static TestRepository BuildWideRepository() => TestRepository.Create()
+            .Commit("root", new TestFile("a.txt", "one\ntwo\n"))
+            .Commit("wide", new TestFile("wide.txt", $"{new string('x', 150)}\nshort\n"));
 
         private void OnEffect(AppEffect effect)
         {

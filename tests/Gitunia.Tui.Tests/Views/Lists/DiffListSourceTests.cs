@@ -3,6 +3,7 @@ using System.Drawing;
 using Gitunia.Core.Diff;
 using Gitunia.Core.Lists;
 using Gitunia.Core.Mouse;
+using Gitunia.Core.Text;
 using Gitunia.Tui.Rendering.Diff;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Views.Lists;
@@ -236,6 +237,89 @@ public class DiffListSourceTests
         source.Update(new DiffDocument([.. Rows], [0, 4], [], [["g"]], 5));
 
         Assert.Equal(1, raised);
+    }
+
+    [Fact]
+    public void GivenALongLine_WhenScrollingSideways_ThenItStopsAtItsLastColumnAndAtColumnZero()
+    {
+        var source = LongSource();
+
+        Assert.True(source.ScrollSideways(8));
+        Assert.Equal(8, source.HorizontalScroll);
+        Assert.True(source.ScrollSideways(1000));
+        Assert.Equal(source.MaxHorizontalScroll, source.HorizontalScroll);
+        Assert.Equal(109, source.HorizontalScroll);
+        Assert.False(source.ScrollSideways(8));
+        Assert.True(source.ScrollSideways(-1000));
+        Assert.Equal(0, source.HorizontalScroll);
+        Assert.False(source.ScrollSideways(-8));
+    }
+
+    [Fact]
+    public void GivenAScrolledDiff_WhenWrapIsTurnedOn_ThenTheScrollResetsAndStaysZero()
+    {
+        var source = LongSource();
+        source.ScrollSideways(24);
+
+        source.SetWrapped(true);
+
+        Assert.Equal(0, source.HorizontalScroll);
+        Assert.False(source.ScrollSideways(8));
+        Assert.Equal(0, source.MaxHorizontalScroll);
+    }
+
+    [Fact]
+    public void GivenAScrolledDiff_WhenAnotherFileShows_ThenTheScrollResetsButARefreshOfTheSameFileKeepsIt()
+    {
+        var source = LongSource();
+        source.ScrollSideways(24);
+
+        source.Update(new DiffDocument([.. LongRows], [], [], [["a.txt"]], 5));
+        Assert.Equal(24, source.HorizontalScroll);
+
+        source.Update(new DiffDocument([.. LongRows], [], [], [["b.txt"]], 5));
+        Assert.Equal(0, source.HorizontalScroll);
+    }
+
+    [Fact]
+    public void GivenAScrolledDiff_WhenTheCursorColumnLeavesThePane_ThenRevealScrollsJustFarEnough()
+    {
+        var source = LongSource();
+        Sized(source, 40);
+        source.Width = 38;
+        var position = new TextPosition(0, 60);
+
+        Assert.True(source.Reveal(position, false));
+        var columns = source.Width - DiffRowRenderer.PrefixWidth(LongRows[0], DiffRowRenderer.GutterDigits(5));
+        Assert.Equal(60 + 1 - columns, source.HorizontalScroll);
+        Assert.False(source.Reveal(position, false));
+        Assert.True(source.Reveal(new TextPosition(0, 2), false));
+        Assert.Equal(2, source.HorizontalScroll);
+    }
+
+    [Fact]
+    public void GivenWrappedText_WhenRevealingAColumn_ThenNothingScrolls()
+    {
+        var source = LongSource();
+        source.Width = 38;
+        source.SetWrapped(true);
+
+        Assert.False(source.Reveal(new TextPosition(0, 60), false));
+        Assert.Equal(0, source.HorizontalScroll);
+    }
+
+    private static readonly DiffRow[] LongRows =
+    [
+        new(DiffRowKind.Context, $"{string.Concat(Enumerable.Repeat("abcdefghij", 10))}0123456789", 1, 1, 0),
+        new(DiffRowKind.Added, "short", null, 2, 0),
+    ];
+
+    private static DiffListSource LongSource()
+    {
+        var source = new DiffListSource(GraphGlyphSet.Unicode);
+        source.Update(new DiffDocument([.. LongRows], [], [], [["a.txt"]], 5));
+
+        return source;
     }
 
     private static List<int> Marked(DiffListSource source, ListView list) =>

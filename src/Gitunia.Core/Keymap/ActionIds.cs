@@ -94,6 +94,15 @@ public static class ActionIds
 
     public static ActionId DiffToggleWrap { get; } = new("diff.toggle-wrap");
 
+    /// <summary>Scrolls the diff's text sideways to the left, with word wrap off (#1528).</summary>
+    public static ActionId DiffScrollLeft { get; } = new("diff.scroll-left");
+
+    /// <summary>Scrolls the diff's text sideways to the right, with word wrap off (#1528).</summary>
+    public static ActionId DiffScrollRight { get; } = new("diff.scroll-right");
+
+    /// <summary>Scrolls the diff's text back to its first column (#1528).</summary>
+    public static ActionId DiffScrollHome { get; } = new("diff.scroll-home");
+
     /// <summary>Forgets the repository's remembered diff view choices (#1527).</summary>
     public static ActionId DiffResetView { get; } = new("diff.reset-view");
 

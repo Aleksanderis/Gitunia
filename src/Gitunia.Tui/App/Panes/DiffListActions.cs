@@ -3,6 +3,7 @@ using Gitunia.App;
 using Gitunia.App.Loading.Trees;
 using Gitunia.App.Shell;
 using Gitunia.Core.Diff;
+using Gitunia.Core.DiffPane;
 using Gitunia.Core.Editing;
 using Gitunia.Core.Jump.Models;
 using Gitunia.Core.Keymap;
@@ -101,6 +102,12 @@ public sealed class DiffListActions
             diff.Memory?.RememberWrap(diff.Source.IsWrapped);
             Select(diff, row, atTop: true);
             Notice = diff.Source.IsWrapped ? "Word wrap on" : "Word wrap off";
+        }
+        else if (action == ActionIds.DiffScrollLeft
+            || action == ActionIds.DiffScrollRight
+            || action == ActionIds.DiffScrollHome)
+        {
+            ScrollSideways(diff, action, count);
         }
         else if (action == ActionIds.DiffToggleWhitespace)
         {
@@ -428,6 +435,27 @@ public sealed class DiffListActions
         Notice = "Diff view reset to the defaults";
 
         return memory.Current.Options;
+    }
+
+    // Sideways scrolling needs word wrap off (wrapped text has no line to scroll): with it on the keys say so.
+    private void ScrollSideways(IDiffViewState diff, ActionId action, int? count)
+    {
+        if (diff.Source.IsWrapped)
+        {
+            Notice = "Word wrap is on: turn it off to scroll sideways (<space>vw)";
+
+            return;
+        }
+
+        if (action == ActionIds.DiffScrollHome)
+        {
+            diff.Source.ScrollTo(0);
+
+            return;
+        }
+
+        var columns = (count ?? 1) * DiffPaneRules.SidewaysStep;
+        diff.Source.ScrollSideways(action == ActionIds.DiffScrollRight ? columns : -columns);
     }
 
     private void ToggleSideBySide(IDiffViewState diff, int row)

@@ -364,6 +364,9 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
 | `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
+| `zh` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
+| `zl` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
+| `0` | Normal | `diff.scroll-home` | Scroll the diff text back to its first column (word wrap off) |
 | `/` | Normal | `diff.search-open` | Search in the diff |
 | `n` | Normal | `diff.search-next` | Next diff search match |
 | `N` | Normal | `diff.search-previous` | Previous diff search match |
@@ -392,6 +395,9 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
 | `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
+| `zh` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
+| `zl` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
+| `0` | Normal | `diff.scroll-home` | Scroll the diff text back to its first column (word wrap off) |
 | `/` | Normal | `diff.search-open` | Search in the diff |
 | `n` | Normal | `diff.search-next` | Next diff search match |
 | `N` | Normal | `diff.search-previous` | Previous diff search match |
@@ -432,6 +438,9 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
 | `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
+| `zh` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
+| `zl` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
+| `0` | Normal | `diff.scroll-home` | Scroll the diff text back to its first column (word wrap off) |
 | `/` | Normal | `diff.search-open` | Search in the diff |
 | `n` | Normal | `diff.search-next` | Next diff search match |
 | `N` | Normal | `diff.search-previous` | Previous diff search match |

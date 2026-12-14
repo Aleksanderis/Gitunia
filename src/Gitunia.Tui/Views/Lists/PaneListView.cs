@@ -107,6 +107,14 @@ public sealed class PaneListView : ListView
             return HandleDrag(phase, mouse);
         }
 
+        if (Source is DiffListSource && MouseFlagTranslator.TryTranslateSideways(mouse.Flags, out var sideways))
+        {
+            FocusPane();
+            GestureRaised?.Invoke(sideways, null);
+
+            return true;
+        }
+
         if (!MouseFlagTranslator.TryTranslate(mouse.Flags, out var gesture))
         {
             return base.OnMouseEvent(mouse);

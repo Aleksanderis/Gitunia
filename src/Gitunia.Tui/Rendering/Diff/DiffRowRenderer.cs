@@ -31,6 +31,7 @@ public static partial class DiffRowRenderer
     /// <param name="jump">The quick-jump label of the row, null for none.</param>
     /// <param name="showWhitespace">Draw tabs, spaces and carriage returns as marks (same width).</param>
     /// <param name="changes">The stretches of the text that differ from the paired line, null for none.</param>
+    /// <param name="scroll">Columns of the text of a changed or context row scrolled out to the left.</param>
     public static StyledLine Render(
         DiffRow row,
         int width,
@@ -40,7 +41,8 @@ public static partial class DiffRowRenderer
         GraphGlyphSet glyphs,
         JumpLabel? jump = null,
         bool showWhitespace = false,
-        IReadOnlyList<ChangedSpan>? changes = null)
+        IReadOnlyList<ChangedSpan>? changes = null,
+        int scroll = 0)
     {
         var builder = new LineBuilder(width, glyphs.Ellipsis);
         switch (row.Kind)
@@ -66,7 +68,8 @@ public static partial class DiffRowRenderer
                     highlight,
                     jump,
                     showWhitespace ? glyphs : null,
-                    changes);
+                    changes,
+                    scroll);
                 break;
         }
 
@@ -82,6 +85,10 @@ public static partial class DiffRowRenderer
         _ when IsContent(row) => gutterDigits + 2,
         _ => (2 * gutterDigits) + 3,
     };
+
+    /// <summary>Whether the text of a row of this kind scrolls sideways (code lines; headers and notes stay put).</summary>
+    public static bool IsScrollable(DiffRowKind kind) =>
+        kind is DiffRowKind.Context or DiffRowKind.Content or DiffRowKind.Added or DiffRowKind.Removed;
 
     /// <summary>A file content line: one number column, no marker.</summary>
     private static bool IsContent(DiffRow row) => row.Kind == DiffRowKind.Content;
@@ -275,7 +282,8 @@ public static partial class DiffRowRenderer
         string? highlight,
         JumpLabel? jump,
         GraphGlyphSet? marks,
-        IReadOnlyList<ChangedSpan>? changes)
+        IReadOnlyList<ChangedSpan>? changes,
+        int scroll)
     {
         var style = row.Kind switch
         {
@@ -290,7 +298,7 @@ public static partial class DiffRowRenderer
             builder.Append(style.Marker.ToString(), role == SegmentRole.Plain ? SegmentRole.Faint : role);
         }
 
-        AppendText(builder, row.Text, role, highlight, width, jump: jump, marks: marks, changes: changes);
+        AppendText(builder, row.Text, role, highlight, width, jump: jump, marks: marks, changes: changes, scroll: scroll);
     }
 
     private static void AppendText(
@@ -302,18 +310,38 @@ public static partial class DiffRowRenderer
         string prefix = "",
         JumpLabel? jump = null,
         GraphGlyphSet? marks = null,
-        IReadOnlyList<ChangedSpan>? changes = null)
+        IReadOnlyList<ChangedSpan>? changes = null,
+        int scroll = 0)
     {
         builder.Append(prefix, role);
-        var cut = CutToWidth(text, width);
+        var cut = CutToWidth(text, width + scroll);
         var shown = Expand(cut, marks, cut.Length != text.Length, changes);
+        AppendScrolled(builder, shown, role, highlight, jump, scroll);
+    }
+
+    /// <summary>
+    /// Appends the shown text without its first <paramref name="scroll"/> columns (a wide character cut by the edge
+    /// leaves a blank column), with its search highlight, marks and changed words, or with the quick-jump label.
+    /// </summary>
+    internal static void AppendScrolled(
+        LineBuilder builder,
+        ShownText shown,
+        SegmentRole role,
+        string? highlight,
+        JumpLabel? jump,
+        int scroll)
+    {
+        // A search match that straddles the left edge is not highlighted: only the text in view is searched.
+        var skip = TextWidth.SkipColumns(shown.Text, scroll);
+        var visible = skip.Index == 0 ? shown.Text : shown.Text[skip.Index..];
+        builder.Append(new string(' ', skip.Overshoot), role);
         if (jump is { } target)
         {
-            JumpOverlay.Append(builder, shown.Text, role, target);
+            JumpOverlay.Append(builder, visible, role, target);
         }
         else
         {
-            AppendHighlighted(builder, shown.Text, role, highlight, shown.Cells);
+            AppendHighlighted(builder, visible, role, highlight, shown.Cells, skip.Index);
         }
     }
 
