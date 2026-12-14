@@ -29,7 +29,7 @@ public static class BlameFrameBuilder
     private const int AgeWidth = 10;
     private const int NumberPadding = 5;
     private const int WideGutterMinimum = 72;
-    private const int TabWidth = 4;
+    private const int TabWidth = BlameState.TabWidth;
     private const int BorderColumns = 1;
     private const int CodeLeadWidth = 3;
     private const char Tab = '\t';
@@ -244,6 +244,10 @@ public static class BlameFrameBuilder
 
         return BorderColumns + Separator.Length + gutter + NumberPadding + CodeLeadWidth;
     }
+
+    /// <summary>The columns of code a line shows at a screen width.</summary>
+    /// <param name="screenWidth">The screen width.</param>
+    public static int CodeColumns(int screenWidth) => Math.Max(0, screenWidth - BorderColumns - CodeStart(screenWidth));
 
     /// <summary>The index of the character of a line drawn at a frame column, 0 for an empty line and the last one
     /// past the end; null in the gutter.</summary>

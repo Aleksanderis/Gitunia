@@ -696,6 +696,29 @@ public sealed class BlameInputTests
     }
 
     [Fact]
+    public async Task GivenACharacterSelectionOnALongLine_WhenTheCaretLeavesTheViewAndComesBack_ThenTheCodeFollowsIt()
+    {
+        var text = string.Concat(Enumerable.Range(0, 30).Select(index => $"w{index:00}_"));
+        using var repository = TestRepository.Create().Commit("long", new TestFile("a.txt", $"short\n{text}\n"));
+        using var harness = await Harness.LoadAsync(repository, new FixedTargets("a.txt", repository.Head));
+        await harness.OpenAsync();
+        var columns = BlameFrameBuilder.CodeColumns(Width);
+        harness.Input.TryExecute(ActionIds.ListDown, null);
+        harness.Input.TryExecute(ActionIds.VisualToggleChars, null);
+
+        harness.Input.TryExecute(ActionIds.VisualCharRight, 5);
+        Assert.Equal(0, harness.View.HorizontalScroll);
+
+        harness.Input.TryExecute(ActionIds.VisualCharRight, 100);
+        Assert.Equal(106 - columns, harness.View.HorizontalScroll);
+        Assert.Contains(harness.Input.CurrentFrame()!.Lines, line => line.Text.Contains("w25_"));
+
+        harness.Input.TryExecute(ActionIds.VisualCharLeft, 100);
+        Assert.Equal(5, harness.View.Selection!.CursorColumn);
+        Assert.Equal(5, harness.View.HorizontalScroll);
+    }
+
+    [Fact]
     public async Task GivenALongLine_WhenScrollingSideways_ThenTheCodeMovesByTheStepStopsAtTheEndAndZeroReturns()
     {
         var text = string.Concat(Enumerable.Range(0, 30).Select(index => $"w{index:00}_"));
