@@ -9,6 +9,7 @@ public enum SettingCategory
     Repositories,
     Git,
     Tabs,
+    Diff,
     Updates,
     ConfigFile,
 }

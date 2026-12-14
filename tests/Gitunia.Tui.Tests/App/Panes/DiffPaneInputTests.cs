@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Text;
 using Gitunia.App;
+using Gitunia.App.DiffPane;
 using Gitunia.App.Loading;
 using Gitunia.App.Loading.Commits;
 using Gitunia.App.Loading.Diff;
@@ -9,6 +10,7 @@ using Gitunia.App.Tabs;
 using Gitunia.Core;
 using Gitunia.Core.Clipboard;
 using Gitunia.Core.Diff;
+using Gitunia.Core.DiffPane;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Workspaces;
@@ -477,6 +479,90 @@ public class DiffPaneInputTests
         harness.Execute(ActionIds.DiffToggleWhitespace);
         Assert.False(source.ShowsWhitespace);
         Assert.Equal("Whitespace characters hidden", harness.Controller.Notice);
+    }
+
+    [Fact]
+    public async Task GivenWrapToggledInARepository_WhenItsTabLoadsAgain_ThenItWrapsAndAnotherRepositoryFollowsTheDefaults()
+    {
+        using var state = new TempStateDirectory();
+        using var store = new RepoViewStore(state.Path);
+        try
+        {
+            using var repository = DiffHarness.CreateDefaultRepository();
+            using (var first = await DiffHarness.LoadAsync(repository, repoViews: store))
+            {
+                await first.OpenAsync("a.txt");
+                first.Execute(ActionIds.DiffToggleWrap);
+                Assert.True(first.Session.Diff!.Source.IsWrapped);
+            }
+
+            using var second = await DiffHarness.LoadAsync(repository, repoViews: store);
+            using var other = await DiffHarness.LoadAsync(repoViews: store);
+
+            Assert.True(second.Session.Diff!.Source.IsWrapped);
+            Assert.NotEqual(second.Tab.Location.CommonDirectory, other.Tab.Location.CommonDirectory);
+            Assert.False(other.Session.Diff!.Source.IsWrapped);
+        }
+        finally
+        {
+            store.WaitForWrites(TimeSpan.FromSeconds(10));
+        }
+    }
+
+    [Fact]
+    public async Task GivenAConfiguredDefault_WhenATabLoads_ThenItsDiffStartsWithThatDefaultAndTheOptionsReachTheStore()
+    {
+        using var state = new TempStateDirectory();
+        using var store = new RepoViewStore(state.Path,
+            new DiffViewPrefs(new DiffOptions(6, false, true), Wrap: true, ShowWhitespace: true));
+
+        using var harness = await DiffHarness.LoadAsync(repoViews: store);
+
+        var source = harness.Session.Diff!.Source;
+        Assert.True(source.IsWrapped);
+        Assert.True(source.ShowsWhitespace);
+        Assert.False(source.IsSideBySide);
+        Assert.Equal(new DiffOptions(6, false, true), harness.Session.Diff.Store.Options);
+        Assert.True(store.OverridesOf(harness.Tab.Location.CommonDirectory).IsEmpty);
+    }
+
+    [Fact]
+    public async Task GivenOptionKeysAndToggles_WhenPressed_ThenTheRepositoryRemembersEachOfThem()
+    {
+        using var state = new TempStateDirectory();
+        using var store = new RepoViewStore(state.Path);
+        using var harness = await DiffHarness.LoadAsync(repoViews: store);
+        await harness.OpenAsync("a.txt");
+
+        harness.Execute(ActionIds.DiffToggleIgnoreWhitespace);
+        harness.Execute(ActionIds.DiffMoreContext);
+        harness.Execute(ActionIds.DiffToggleWhitespace);
+        harness.Execute(ActionIds.DiffToggleSideBySide);
+
+        var remembered = store.Resolve(harness.Tab.Location.CommonDirectory);
+        Assert.Equal(new DiffOptions(6, false, true), remembered.Options);
+        Assert.True(remembered.ShowWhitespace);
+        Assert.True(remembered.Split);
+        Assert.False(remembered.Wrap);
+        store.WaitForWrites(TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
+    public async Task GivenRememberedChoices_WhenResettingTheView_ThenTheDefaultsReturnInThePaneTheStoreAndTheMemory()
+    {
+        using var state = new TempStateDirectory();
+        using var store = new RepoViewStore(state.Path);
+        using var harness = await DiffHarness.LoadAsync(repoViews: store);
+        await harness.OpenAsync("a.txt");
+        harness.Execute(ActionIds.DiffToggleWrap);
+        harness.Execute(ActionIds.DiffToggleIgnoreWhitespace);
+
+        harness.Execute(ActionIds.DiffResetView);
+
+        Assert.False(harness.Session.Diff!.Source.IsWrapped);
+        Assert.Equal(DiffOptions.Default, harness.Session.Diff.Store.Options);
+        Assert.True(store.OverridesOf(harness.Tab.Location.CommonDirectory).IsEmpty);
+        store.WaitForWrites(TimeSpan.FromSeconds(10));
     }
 
     [Fact]
@@ -1179,7 +1265,7 @@ public class DiffPaneInputTests
 
         public RepositoryState Tab => Host.Workspace.ActiveTab!;
 
-        public static async Task<DiffHarness> LoadAsync(TestRepository? testRepository = null, int rowLimit = DiffStore.DefaultRowLimit, int screenHeight = 40, int screenWidth = 60)
+        public static async Task<DiffHarness> LoadAsync(TestRepository? testRepository = null, int rowLimit = DiffStore.DefaultRowLimit, int screenHeight = 40, int screenWidth = 60, RepoViewStore? repoViews = null)
         {
             var owned = testRepository is null ? CreateDefaultRepository() : null;
             var path = (testRepository ?? owned)!.WorkingTreePath;
@@ -1188,11 +1274,19 @@ public class DiffPaneInputTests
             host.Dispatch(new OpenRepositoryCommand(location));
             var tabId = host.Workspace.ActiveTabId!.Value;
             var pump = new UiPump(Token);
+            var diffStore = new DiffStore(TestGit.Services.Diff, location, pump, new DiffStoreOptions(rowLimit));
+            var memory = repoViews is null ? null : new DiffViewMemory(repoViews, location.CommonDirectory);
+            if (memory is not null)
+            {
+                diffStore.SetOptions(memory.Current.Options);
+            }
+
             var session = new TerminalTabSession(
                 new TabSessionParts(
                     tabId,
                     new CommitDetailsStore(TestGit.Services.CommitDetails, location, pump, TimeSpan.Zero),
-                    new DiffStore(TestGit.Services.Diff, location, pump, new DiffStoreOptions(rowLimit))),
+                    diffStore,
+                    DiffView: memory),
                 GraphGlyphSet.Unicode);
             await TestGit.Services.RepositoryLoader.RunAsync(location, session, host, new StatusReporter(new Dispatcher(AppState.Empty)), InlineUi.Instance, session.Cancellation.Token);
             var harness = new DiffHarness(host, session, pump, owned, screenHeight, screenWidth);
@@ -1333,7 +1427,7 @@ public class DiffPaneInputTests
             _ownedRepository?.Dispose();
         }
 
-        private static TestRepository CreateDefaultRepository() => TestRepository.FromTemplate(
+        public static TestRepository CreateDefaultRepository() => TestRepository.FromTemplate(
             "diff-pane-default",
             () => TestRepository.Create()
                 .Commit(

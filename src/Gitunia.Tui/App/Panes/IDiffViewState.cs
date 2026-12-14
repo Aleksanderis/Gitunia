@@ -1,3 +1,4 @@
+using Gitunia.App.DiffPane;
 using Gitunia.Core.Diff;
 using Gitunia.Tui.Views.Lists;
 
@@ -11,6 +12,9 @@ public interface IDiffViewState
 {
     /// <summary>The list source of the diff pane.</summary>
     DiffListSource Source { get; }
+
+    /// <summary>Where the repository's diff view choices are remembered; null without a store.</summary>
+    DiffViewMemory? Memory { get; }
 
     DiffSearchState Search { get; set; }
 

@@ -13,6 +13,7 @@ using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git;
 using Gitunia.Git.Commits.Models;
+using Gitunia.Git.Diff.Models;
 using Gitunia.Tui.App.Tabs;
 using Gitunia.Tui.Input;
 using Gitunia.Tui.Search;
@@ -213,9 +214,14 @@ public sealed class DiffPaneInput : IActionHandler, ITextKeyHandler, IActionNoti
             var isCut = diff.Store.IsCut && diff.Store.Status == DiffStatus.Loaded && diff.Store.Commit is not null;
             _host.Dispatch(new DiffLoadAnywayRequested(tab.Id, isCut, CurrentFilePath(diff)));
         }
-        else if (DiffOptionKeys.TryResolve(options, action, out _))
+        else if (action == ActionIds.DiffResetView)
+        {
+            ResetView(tab, diff, options);
+        }
+        else if (DiffOptionKeys.TryResolve(options, action, out var changed))
         {
             _host.Dispatch(new DiffOptionsRequested(tab.Id, action, options, CurrentFilePath(diff)));
+            RememberOptions(tab, diff, changed, options);
         }
         else if (action == ActionIds.DiffNextFile || action == ActionIds.DiffPreviousFile)
         {
@@ -231,6 +237,33 @@ public sealed class DiffPaneInput : IActionHandler, ITextKeyHandler, IActionNoti
         }
 
         return true;
+    }
+
+    // The file content beside the Files tree has no options, and a key at the context limit changes nothing: neither is remembered.
+    private static void RememberOptions(RepositoryState tab, DiffSession diff, DiffOptions changed, DiffOptions options)
+    {
+        if (changed != options && !tab.View.DiffPane.ShowsFilesPane)
+        {
+            diff.Memory?.RememberOptions(changed);
+        }
+    }
+
+    private void ResetView(RepositoryState tab, DiffSession diff, DiffOptions options)
+    {
+        if (_actions.ResetView(diff) is not { } defaults)
+        {
+            return;
+        }
+
+        if (tab.View.DiffPane.ShowsFilesPane)
+        {
+            // The reducer takes no option change beside the file content, but the memory says "defaults" now.
+            diff.Store.SetOptions(defaults);
+        }
+        else
+        {
+            _host.Dispatch(new DiffOptionsRequested(tab.Id, ActionIds.DiffResetView, options, CurrentFilePath(diff), defaults));
+        }
     }
 
     private void Back(RepositoryState tab, DiffSession diff)

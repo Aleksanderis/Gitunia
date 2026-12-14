@@ -1,3 +1,4 @@
+using Gitunia.App.DiffPane;
 using Gitunia.App.Loading.Diff;
 using Gitunia.App.Loading.Trees;
 using Gitunia.Core.Diff;
@@ -8,13 +9,20 @@ using Gitunia.Tui.Views.Lists;
 namespace Gitunia.Tui.App.Panes;
 
 /// <summary>The runtime side of one tab's diff pane: the loaded diff, what the list shows, the search and the pane layout choices. UI thread only.</summary>
-public sealed class DiffSession(DiffStore store, GraphGlyphSet glyphs, FileContentStore? contentStore = null)
+public sealed class DiffSession(
+    DiffStore store,
+    GraphGlyphSet glyphs,
+    FileContentStore? contentStore = null,
+    DiffViewMemory? memory = null)
     : IDiffViewState, IDisposable
 {
     public DiffStore Store { get; } = store;
 
     /// <summary>Reads the file the Files tab opened; null in sessions built without one (tests).</summary>
     public FileContentStore? ContentStore { get; } = contentStore;
+
+    /// <summary>Where the repository's diff view choices are remembered; null in sessions built without it (tests).</summary>
+    public DiffViewMemory? Memory { get; } = memory;
 
     /// <summary>The list source of the diff pane.</summary>
     public DiffListSource Source { get; } = new(glyphs);

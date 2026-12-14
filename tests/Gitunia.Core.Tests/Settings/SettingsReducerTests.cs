@@ -62,6 +62,7 @@ public class SettingsReducerTests
                 SettingCategory.Repositories,
                 SettingCategory.Git,
                 SettingCategory.Tabs,
+                SettingCategory.Diff,
                 SettingCategory.Updates,
                 SettingCategory.ConfigFile,
             ],
@@ -555,7 +556,7 @@ public class SettingsReducerTests
         var collapsed = state.WithLayout(collapsed: true);
         var expanded = collapsed.WithLayout(collapsed: false);
 
-        Assert.Equal(14, collapsed.Rows.Count);
+        Assert.Equal(19, collapsed.Rows.Count);
         Assert.Equal(SettingsRegistry.ShowBranchId, collapsed.Selected?.Definition.Id);
         Assert.Equal(SettingsRegistry.ShowBranchId, expanded.Selected?.Definition.Id);
         Assert.Equal(SettingCategory.Tabs, expanded.CurrentCategory);

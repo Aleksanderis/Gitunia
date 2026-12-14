@@ -6,6 +6,7 @@ using Gitunia.Core.Workspaces;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Tabs;
+using Gitunia.Git.Diff.Models;
 
 namespace Gitunia.Core.DiffPane;
 
@@ -264,14 +265,14 @@ public static class DiffPaneReducer
             return Notice(pane, ContentHasNoOptionsNotice);
         }
 
-        if (!DiffOptionKeys.TryResolve(request.Current, request.Action, out var changed))
+        if (OptionsAfter(request) is not { } changed)
         {
             return pane.Unchanged;
         }
 
         if (changed == request.Current)
         {
-            return Notice(pane, ContextLimitNotice);
+            return request.Target is null ? Notice(pane, ContextLimitNotice) : pane.Unchanged;
         }
 
         // The diff loads again with the new options; the cursor returns to the same file.
@@ -279,6 +280,17 @@ public static class DiffPaneReducer
         var update = Set(pane, next, new SetDiffOptionsEffect(pane.Tab.Id, changed));
 
         return Add(update, Info(DiffOptionKeys.Describe(changed)));
+    }
+
+    // The options a request asks for: the target as it is, or what the key makes of the current ones; null for a key that is no option key.
+    private static DiffOptions? OptionsAfter(DiffOptionsRequested request)
+    {
+        if (request.Target is { } target)
+        {
+            return target;
+        }
+
+        return DiffOptionKeys.TryResolve(request.Current, request.Action, out var changed) ? changed : null;
     }
 
     private static AppUpdate LoadAnyway(Pane pane, DiffLoadAnywayRequested request)

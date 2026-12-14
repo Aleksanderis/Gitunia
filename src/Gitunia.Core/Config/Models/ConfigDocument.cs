@@ -70,4 +70,10 @@ public sealed record ConfigDocument
     /// The minutes between two background fetches (default 5, 1 to 120), read by <c>OptionsConfigurator</c>.
     /// </summary>
     public JsonElement? AutoFetchMinutes { get; init; }
+
+    /// <summary>
+    /// The <c>diff</c> object (<c>wrap</c>, <c>split</c>, <c>ignoreWhitespace</c>, <c>showWhitespace</c>, <c>context</c>):
+    /// what a diff starts with, read by <c>OptionsConfigurator</c>.
+    /// </summary>
+    public JsonElement? Diff { get; init; }
 }

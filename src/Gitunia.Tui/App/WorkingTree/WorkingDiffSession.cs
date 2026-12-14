@@ -1,3 +1,4 @@
+using Gitunia.App.DiffPane;
 using Gitunia.App.Loading.Diff;
 using Gitunia.Core.Diff;
 using Gitunia.Git.Status.Models;
@@ -8,10 +9,17 @@ using Gitunia.Tui.Views.Lists;
 namespace Gitunia.Tui.App.WorkingTree;
 
 /// <summary>The runtime side of one tab's Changes view diff: the loaded diff, what the list shows and the search. UI thread only.</summary>
-public sealed class WorkingDiffSession(WorkingDiffStore store, GraphGlyphSet glyphs, IGroupButtonSource? buttons = null)
+public sealed class WorkingDiffSession(
+    WorkingDiffStore store,
+    GraphGlyphSet glyphs,
+    IGroupButtonSource? buttons = null,
+    DiffViewMemory? memory = null)
     : IDiffViewState, IDisposable
 {
     public WorkingDiffStore Store { get; } = store;
+
+    /// <summary>Where the repository's diff view choices are remembered; null in sessions built without it (tests).</summary>
+    public DiffViewMemory? Memory { get; } = memory;
 
     /// <summary>The list source of the diff pane.</summary>
     public DiffListSource Source { get; } = new(glyphs)

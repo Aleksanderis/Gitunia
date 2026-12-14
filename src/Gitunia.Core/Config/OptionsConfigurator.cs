@@ -1,8 +1,10 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using Gitunia.Core.Config.Models;
+using Gitunia.Core.DiffPane;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
+using Gitunia.Git.Diff.Models;
 
 namespace Gitunia.Core.Config;
 
@@ -29,6 +31,21 @@ public static class OptionsConfigurator
     private const string WhichKeyProperty = "whichKey";
     private const string StatusBarProperty = "statusBar";
     private const string ShowBranchProperty = "showBranch";
+    private const string DiffKey = "diff";
+    private const string DiffWrapProperty = "wrap";
+    private const string DiffSplitProperty = "split";
+    private const string DiffIgnoreWhitespaceProperty = "ignorewhitespace";
+    private const string DiffShowWhitespaceProperty = "showwhitespace";
+    private const string DiffContextProperty = "context";
+
+    private static readonly HashSet<string> DiffFlagProperties =
+    [
+        DiffWrapProperty,
+        DiffSplitProperty,
+        DiffIgnoreWhitespaceProperty,
+        DiffShowWhitespaceProperty,
+    ];
+
     private const char HomeMarker = '~';
 
     /// <summary>Validates the options.</summary>
@@ -55,7 +72,10 @@ public static class OptionsConfigurator
             ParseUpdateCheck(document.UpdateCheck, problems),
             ParseLaneStyle(document.LaneStyle, problems),
             ParseAutoFetch(document.AutoFetch, problems),
-            ParseAutoFetchMinutes(document.AutoFetchMinutes, problems));
+            ParseAutoFetchMinutes(document.AutoFetchMinutes, problems))
+        {
+            DiffView = ParseDiff(document.Diff, problems),
+        };
 
     /// <summary>
     /// The <c>commandLevel</c> option (#839): everyday (default), advanced or advanced+, any case; anything else is
@@ -297,6 +317,86 @@ public static class OptionsConfigurator
                 + $"{ConfigOptions.MaximumAutoFetchMinutes}, using {ConfigOptions.DefaultAutoFetchMinutes}"));
 
         return ConfigOptions.DefaultAutoFetchMinutes;
+    }
+
+    /// <summary>
+    /// The <c>diff</c> object: <c>wrap</c>, <c>split</c>, <c>ignoreWhitespace</c> and <c>showWhitespace</c> are true or
+    /// false, <c>context</c> a whole number from 0 to 999. A member of another type is reported and keeps its default.
+    /// </summary>
+    public static DiffViewPrefs ParseDiff(JsonElement? diff, ICollection<ConfigProblem> problems)
+    {
+        if (diff is null or { ValueKind: JsonValueKind.Null })
+        {
+            return DiffViewPrefs.Default;
+        }
+
+        if (diff.Value.ValueKind != JsonValueKind.Object)
+        {
+            problems.Add(new ConfigProblem(DiffKey, "diff must be an object, using the defaults"));
+
+            return DiffViewPrefs.Default;
+        }
+
+        var prefs = DiffViewPrefs.Default;
+        foreach (var member in diff.Value.EnumerateObject())
+        {
+            prefs = ReadDiffMember(prefs, member, problems);
+        }
+
+        return prefs;
+    }
+
+    private static DiffViewPrefs ReadDiffMember(DiffViewPrefs prefs, JsonProperty member, ICollection<ConfigProblem> problems)
+    {
+        if (member.Value.ValueKind == JsonValueKind.Null)
+        {
+            return prefs;
+        }
+
+        var name = member.Name.ToLowerInvariant();
+        if (name == DiffContextProperty)
+        {
+            return ReadDiffContext(prefs, member.Value, problems);
+        }
+
+        if (!DiffFlagProperties.Contains(name))
+        {
+            return prefs;
+        }
+
+        if (member.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+        {
+            problems.Add(new ConfigProblem($"{DiffKey}.{member.Name}", $"diff.{member.Name} must be true or false, using false"));
+
+            return prefs;
+        }
+
+        var flag = member.Value.GetBoolean();
+
+        return name switch
+        {
+            DiffWrapProperty => prefs with { Wrap = flag },
+            DiffSplitProperty => prefs with { Split = flag },
+            DiffShowWhitespaceProperty => prefs with { ShowWhitespace = flag },
+            _ => prefs with { Options = prefs.Options with { IgnoreWhitespace = flag } },
+        };
+    }
+
+    private static DiffViewPrefs ReadDiffContext(DiffViewPrefs prefs, JsonElement value, ICollection<ConfigProblem> problems)
+    {
+        if (value.ValueKind == JsonValueKind.Number
+            && value.TryGetInt32(out var lines)
+            && lines is >= 0 and <= DiffOptions.MaximumContextLines)
+        {
+            return prefs with { Options = prefs.Options with { ContextLines = lines } };
+        }
+
+        problems.Add(new ConfigProblem(
+            $"{DiffKey}.{DiffContextProperty}",
+            $"diff.context must be a whole number from 0 to {DiffOptions.MaximumContextLines}, "
+                + $"using {DiffOptions.DefaultContextLines}"));
+
+        return prefs;
     }
 
     /// <summary>The <c>watchFiles</c> flag; anything but true or false gives false.</summary>

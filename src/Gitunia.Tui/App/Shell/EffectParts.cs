@@ -4,6 +4,7 @@ using Gitunia.Core.Settings.Models;
 using Gitunia.Core.Config;
 using Gitunia.App.Worktrees;
 using Gitunia.App;
+using Gitunia.App.DiffPane;
 using Gitunia.App.Settings;
 using Gitunia.App.Sync;
 using Gitunia.App.Updates;
@@ -46,6 +47,7 @@ public sealed class EffectParts : IDisposable
         AutoFetch.Configure(
             foundation.Config.Options.AutoFetch,
             TimeSpan.FromMinutes(foundation.Config.Options.AutoFetchMinutes));
+        RepoViews = new RepoViewStore(foundation.Platform.StateDirectory, foundation.Config.Options.DiffView);
         var options = new OptionsApplier(
             foundation.Config,
             new OptionTargets(keys.Overlays, panes.Picker, terminal, screen.View),
@@ -53,7 +55,8 @@ public sealed class EffectParts : IDisposable
             foundation.Registry,
             foundation.Panes,
             UpdateChecks,
-            AutoFetch);
+            AutoFetch,
+            RepoViews);
         var shell = new ShellRoles
         {
             Cursor = new CursorEffects(host, panes.WorkingDiff, panes.QuickJump, panes.Graph, panes.Detail),
@@ -76,6 +79,7 @@ public sealed class EffectParts : IDisposable
                 ShellParts = shell,
                 Settings = CreateSettingsServices(foundation, configWriter),
                 Sessions = foundation.Registry,
+                RepoViews = RepoViews,
                 Keymap = foundation.Config.Startup.Keymap.Table,
                 UpdateChecker = CreateUpdateChecker(foundation),
             });
@@ -90,6 +94,9 @@ public sealed class EffectParts : IDisposable
 
     /// <summary>Asks for the update hint's check.</summary>
     public UpdateCheckStarter UpdateChecks { get; }
+
+    /// <summary>The diff view choices remembered per repository.</summary>
+    public RepoViewStore RepoViews { get; }
 
     /// <summary>Fetches the active tab in the background.</summary>
     public AutoFetchScheduler AutoFetch { get; }
@@ -119,6 +126,8 @@ public sealed class EffectParts : IDisposable
         StatusPoller.WaitForStop(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
         WorktreePoller.WaitForStop(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
         AutoFetch.WaitForStop(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
+        RepoViews.WaitForWrites(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
+        RepoViews.Dispose();
         Persistence.Dispose();
     }
 

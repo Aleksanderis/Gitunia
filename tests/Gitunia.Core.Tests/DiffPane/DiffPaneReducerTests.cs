@@ -438,6 +438,38 @@ public class DiffPaneReducerTests
     }
 
     [Fact]
+    public void GivenATargetOptionSet_WhenRequested_ThenTheDiffReadsWithTheTargetAndKeepsItsFile()
+    {
+        var state = OpenPane();
+        var current = DiffOptions.Default with { IgnoreWhitespace = true, ContextLines = 9 };
+
+        var update = Reduce(
+            state,
+            new DiffOptionsRequested(TabOf(state), ActionIds.DiffResetView, current, "b.txt", DiffOptions.Default));
+
+        Assert.Equal("b.txt", DiffOf(update).PendingFile);
+        Assert.Equal(DiffOptions.Default, Assert.IsType<SetDiffOptionsEffect>(update.Effects[0]).Options);
+    }
+
+    [Fact]
+    public void GivenATargetEqualToTheCurrentOptions_WhenRequested_ThenNothingReloadsAndNoLimitNoticeShows()
+    {
+        var state = OpenPane();
+
+        var update = Reduce(
+            state,
+            new DiffOptionsRequested(
+                TabOf(state),
+                ActionIds.DiffResetView,
+                DiffOptions.Default,
+                "b.txt",
+                DiffOptions.Default));
+
+        Assert.Same(state, update.State);
+        Assert.Empty(update.Effects);
+    }
+
+    [Fact]
     public void GivenAKeyThatIsNoOptionKey_WhenAskedAsOne_ThenNothingHappens()
     {
         var state = OpenPane();

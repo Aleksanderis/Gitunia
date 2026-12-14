@@ -323,12 +323,31 @@ public sealed partial class WorkingDiffController : IActionHandler, ITextKeyHand
 
     private bool TryChangeOptions(WorkingDiffSession diff, ActionId action)
     {
+        if (action == ActionIds.DiffResetView)
+        {
+            if (_actions.ResetView(diff) is { } defaults)
+            {
+                diff.Store.SetOptions(defaults);
+            }
+
+            return true;
+        }
+
         if (!DiffOptionKeys.TryResolve(diff.Store.Options, action, out var changed))
         {
             return false;
         }
 
-        Notice = diff.Store.SetOptions(changed) ? DiffOptionKeys.Describe(changed) : "Context is already at its limit";
+        if (diff.Store.SetOptions(changed))
+        {
+            diff.Memory?.RememberOptions(changed);
+            Notice = DiffOptionKeys.Describe(changed);
+        }
+        else
+        {
+            Notice = "Context is already at its limit";
+        }
+
         return true;
     }
 

@@ -1,3 +1,4 @@
+using Gitunia.App.DiffPane;
 using Gitunia.App.Loading;
 using Gitunia.App.Loading.Commits;
 using Gitunia.App.Loading.Diff;
@@ -50,6 +51,7 @@ public sealed partial class EffectRunner<TSession>
         }
 
         var stashView = new StashViewSession();
+        var diffView = _repoViews is null ? null : new DiffViewMemory(_repoViews, tab.Location.CommonDirectory);
         var session = _sessionFactory.Create(
             new TabSessionParts(
                 load.TabId,
@@ -71,7 +73,9 @@ public sealed partial class EffectRunner<TSession>
                 new FileTreeSession(
                     new CommitTreeStore(_services.CommitTree, tab.Location, _ui, _detailDebounce, new CommitTreeStoreOptions(Tasks: _loads))),
                 new FileContentStore(_services.Blob, tab.Location, _ui, _loads),
-                stashView));
+                stashView,
+                diffView));
+        StartDiffsFrom(session, diffView);
         _sessions[load.TabId] = session;
         var token = session.Cancellation.Token;
         var location = tab.Location;
@@ -87,6 +91,20 @@ public sealed partial class EffectRunner<TSession>
         {
             _pendingLoads[load.TabId] = () => StartSession(load.TabId, session, location, token);
         }
+    }
+
+    // The repository's remembered options (or the defaults) are what both diff stores read with from the first load;
+    // nothing is shown yet, so setting them starts no load.
+    private static void StartDiffsFrom(TSession session, DiffViewMemory? diffView)
+    {
+        if (diffView is null)
+        {
+            return;
+        }
+
+        var options = diffView.Current.Options;
+        session.DiffStore?.SetOptions(options);
+        session.WorkingDiffStore?.SetOptions(options);
     }
 
     private void StartSession(TabId tabId, TSession session, RepositoryLocation location, CancellationToken token)

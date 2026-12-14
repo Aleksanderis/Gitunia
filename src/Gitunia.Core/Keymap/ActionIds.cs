@@ -94,6 +94,9 @@ public static class ActionIds
 
     public static ActionId DiffToggleWrap { get; } = new("diff.toggle-wrap");
 
+    /// <summary>Forgets the repository's remembered diff view choices (#1527).</summary>
+    public static ActionId DiffResetView { get; } = new("diff.reset-view");
+
     public static ActionId GraphCopyHash { get; } = new("graph.copy-hash");
 
     public static ActionId GraphCompare { get; } = new("graph.compare");

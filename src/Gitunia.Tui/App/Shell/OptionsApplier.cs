@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Gitunia.App.DiffPane;
 using Gitunia.App.Sync;
 using Gitunia.App.Tabs;
 using Gitunia.Core.Config.Models;
@@ -16,6 +17,7 @@ namespace Gitunia.Tui.App.Shell;
 /// <param name="panes">The graph list and the screen to lay out again.</param>
 /// <param name="updateChecks">Starts or ends the update hint's check when its option changes.</param>
 /// <param name="autoFetch">Takes the background fetch options.</param>
+/// <param name="repoViews">Takes the diff defaults, which the next tabs start from.</param>
 public sealed class OptionsApplier(
     LiveConfig config,
     OptionTargets targets,
@@ -23,7 +25,8 @@ public sealed class OptionsApplier(
     TabSessionRegistry<TerminalTabSession> registry,
     PaneViews panes,
     UpdateCheckStarter updateChecks,
-    AutoFetchScheduler autoFetch)
+    AutoFetchScheduler autoFetch,
+    RepoViewStore repoViews)
 {
     /// <summary>The settings screen changed the file: the running app takes the new options at once.</summary>
     /// <param name="options">The options now in the file.</param>
@@ -36,6 +39,7 @@ public sealed class OptionsApplier(
             updateChecks.Request();
         }
 
+        repoViews.Defaults = options.DiffView;
         autoFetch.Configure(options.AutoFetch, TimeSpan.FromMinutes(options.AutoFetchMinutes));
         ApplyGlyphs(options);
         targets.Overlays.OnOptionsChanged();

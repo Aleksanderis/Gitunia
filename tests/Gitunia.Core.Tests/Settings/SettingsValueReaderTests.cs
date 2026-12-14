@@ -44,6 +44,18 @@ public class SettingsValueReaderTests
         Assert.Equal(style, load.Options.LaneStyle);
     }
 
+    [Fact]
+    public void GivenADiffObject_WhenReading_ThenTheDiffSettingsShowItsValues()
+    {
+        var load = Read(new ConfigSnapshot(true, "{ \"diff\": { \"wrap\": true, \"context\": 6, \"split\": 2 } }", string.Empty));
+
+        Assert.True(load.Values[SettingsRegistry.DiffWrapId].Flag);
+        Assert.False(load.Values[SettingsRegistry.DiffSplitId].Flag);
+        Assert.Equal(6, load.Values[SettingsRegistry.DiffContextId].Number);
+        Assert.True(load.Options.DiffView.Wrap);
+        Assert.Contains(SettingsRegistry.DiffSplitId, load.Warnings.Keys);
+    }
+
     [Theory]
     [InlineData("{}", "rounded", LabelCapStyle.Rounded)]
     [InlineData("{ \"labelCaps\": \"none\" }", "none", LabelCapStyle.None)]
