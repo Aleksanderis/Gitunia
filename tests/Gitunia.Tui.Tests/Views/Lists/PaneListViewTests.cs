@@ -152,6 +152,24 @@ public class PaneListViewTests
         Assert.Equal([TextPointerKind.DoubleClick], pointed.Select(found => found.Kind));
     }
 
+    [Theory]
+    [InlineData(MouseFlags.WheeledUp, MouseGesture.WheelHorizontalBack)]
+    [InlineData(MouseFlags.WheeledDown, MouseGesture.WheelHorizontalForward)]
+    public void GivenADiffPane_WhenTheWheelTurnsWithShiftOrCtrl_ThenASidewaysGestureIsRaised(
+        MouseFlags wheel,
+        MouseGesture expected)
+    {
+        using var source = TextSource();
+        using var view = TextView(source, selectsText: false);
+        var gestures = new List<MouseGesture>();
+        view.GestureRaised += (gesture, _) => gestures.Add(gesture);
+
+        view.NewMouseEvent(new Mouse { Flags = wheel | MouseFlags.Shift, Position = new Point(5, 0) });
+        view.NewMouseEvent(new Mouse { Flags = wheel | MouseFlags.Ctrl, Position = new Point(5, 0) });
+
+        Assert.Equal([expected, expected], gestures);
+    }
+
     private static DiffListSource LongTextSource()
     {
         var source = new DiffListSource(GraphGlyphSet.Unicode);

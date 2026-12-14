@@ -203,6 +203,9 @@ public sealed class VisualRangeInput : IActionHandler
         {
             list.SelectedItem = item;
         }
+
+        // Text scrolled sideways follows the cursor column.
+        source.Reveal(position, selection.IsOldSide);
     }
 
     // A double or triple click selects at the pointer; the keys and the palette select at the cursor (its column in a

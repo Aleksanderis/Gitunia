@@ -51,6 +51,7 @@ public static class DiffSplitRenderer
     /// <param name="leftJump">The quick-jump label of the old side's row (the whole line's when it spans both).</param>
     /// <param name="rightJump">The quick-jump label of the new side's row.</param>
     /// <param name="showWhitespace">Draw tabs, spaces and carriage returns as marks.</param>
+    /// <param name="scroll">Columns of the text scrolled out to the left on both sides (text that is not wrapped).</param>
     public static StyledLine Render(
         DiffDocument document,
         DiffSplitLine line,
@@ -63,7 +64,8 @@ public static class DiffSplitRenderer
         GraphGlyphSet glyphs,
         JumpLabel? leftJump = null,
         JumpLabel? rightJump = null,
-        bool showWhitespace = false)
+        bool showWhitespace = false,
+        int scroll = 0)
     {
         if (line.IsFull)
         {
@@ -75,7 +77,15 @@ public static class DiffSplitRenderer
             }
 
             return DiffRowRenderer.Render(
-                row, width, gutterDigits, highlight, isSelected, glyphs, leftJump, showWhitespace);
+                row,
+                width,
+                gutterDigits,
+                highlight,
+                isSelected,
+                glyphs,
+                leftJump,
+                showWhitespace,
+                scroll: scroll);
         }
 
         var leftWidth = LeftWidth(width);
@@ -91,7 +101,8 @@ public static class DiffSplitRenderer
             isWrapped,
             glyphs,
             leftJump,
-            showWhitespace);
+            showWhitespace,
+            scroll);
         var right = RenderSide(
             document,
             line.RightRow,
@@ -103,7 +114,8 @@ public static class DiffSplitRenderer
             isWrapped,
             glyphs,
             rightJump,
-            showWhitespace);
+            showWhitespace,
+            scroll);
         var rule = glyphs.For(LineDirections.Up | LineDirections.Down).ToString();
         return new LineBuilder(width, glyphs.Ellipsis)
             .Append(left)
@@ -126,7 +138,8 @@ public static class DiffSplitRenderer
         bool isWrapped,
         GraphGlyphSet glyphs,
         JumpLabel? jump,
-        bool showWhitespace)
+        bool showWhitespace,
+        int scroll)
     {
         var builder = new LineBuilder(width, glyphs.Ellipsis);
         if (rowIndex < 0)
@@ -171,13 +184,14 @@ public static class DiffSplitRenderer
         }
         else
         {
-            var cut = DiffRowRenderer.CutToWidth(row.Text, columns);
+            var offset = DiffRowRenderer.IsScrollable(row.Kind) ? scroll : 0;
+            var cut = DiffRowRenderer.CutToWidth(row.Text, columns + offset);
             var shown = DiffRowRenderer.Expand(
                 cut,
                 showWhitespace ? glyphs : null,
                 cut.Length != row.Text.Length,
                 changes);
-            AppendText(builder, shown.Text, role, highlight, jump, shown.Cells, 0);
+            DiffRowRenderer.AppendScrolled(builder, shown, role, highlight, jump, offset);
         }
 
         return builder.Build();

@@ -7,6 +7,9 @@ namespace Gitunia.Core.DiffPane;
 /// <summary>The layout rules of the diff pane that do not depend on drawing: where it is shown and how a zoom behaves.</summary>
 public static class DiffPaneRules
 {
+    /// <summary>Columns one sideways scroll key or wheel step moves the diff text (#1528, as the conflict editor).</summary>
+    public const int SidewaysStep = 8;
+
     /// <summary>
     /// The Changes tab always shows the diff beside its file list (the Files tab the content of a file), where the
     /// screen has room for both. False while the terminal layer has not reported the screen size.

@@ -342,6 +342,9 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `diff.toggle-side-by-side` | Toggle the side-by-side diff | `<space>vs` | same | Everyday |  |
 | `diff.toggle-whitespace` | Toggle whitespace marks in the diff | `<space>vc` | same | Everyday |  |
 | `diff.reset-view` | Reset the diff view to the defaults for this repository | `<space>vr` | same | Everyday |  |
+| `diff.scroll-home` | Scroll the diff text back to its first column (word wrap off) | `0` | same | Advanced |  |
+| `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) | `zh` | same | Advanced |  |
+| `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) | `zl` | same | Advanced |  |
 | `diff.toggle-whole-file` | Toggle showing whole files in the diff | `<space>vf` | same | Everyday |  |
 | `diff.toggle-wrap` | Toggle word wrap in the diff | `<space>vw` | same | Everyday |  |
 | `files.open-view-options` | Open the view options menu of the file list | `<space>vv` | same | Everyday |  |

@@ -54,6 +54,15 @@ public interface ITextSource
     /// <param name="isOldSide">The left side of the side-by-side diff.</param>
     int ItemShowing(TextPosition position, bool isOldSide);
 
+    /// <summary>
+    /// Scrolls the text sideways just far enough to show the character at <paramref name="position"/>, for a source
+    /// whose text can be wider than the pane; the default shows everything already.
+    /// </summary>
+    /// <param name="position">The position.</param>
+    /// <param name="isOldSide">The left side of the side-by-side diff.</param>
+    /// <returns>Whether the text moved.</returns>
+    bool Reveal(TextPosition position, bool isOldSide) => false;
+
     /// <summary>The characters a selection covers, as they are copied.</summary>
     /// <param name="selection">The selection.</param>
     /// <param name="isOldSide">The left side of the side-by-side diff.</param>

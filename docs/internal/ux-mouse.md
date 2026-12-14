@@ -18,6 +18,12 @@ Views inherit like in the keymap: `Lists` covers Graph, Detail, Sidebar, Diff, t
 | Lists | Drag start | `visual.toggle` | Pressing a row and moving the pointer starts Visual mode (range selection, like `v`) at the pressed row (in the diff, the file content, the Changes view diff and the Details tab it selects characters instead, see Drag to select); graph, detail, diff, the Changes view diff and the two Changes view file lists (to stage the files or lines, press `<space>a` / `<space>u`, or run the action from the palette, `:`) |
 | Diff | Double-click | `visual.select-word` | History diff and file content (the Changes view diff has its own row below, with no triple-click): select the word under the pointer by character, then `y` copies it |
 | Diff | Triple-click | `visual.select-line` | Select the text of the line under the pointer (no gutter or marker) |
+| Diff | Sideways wheel back | `diff.scroll-left` | Shift or Ctrl with the wheel up: the code lines scroll 8 columns to the left, with word wrap off (with wrap on the status line says so); the line numbers stay, and side by side both sides scroll together (#1528) |
+| Diff | Sideways wheel forward | `diff.scroll-right` | Shift or Ctrl with the wheel down: 8 columns to the right |
+| WorkingUnstagedDiff | Sideways wheel back | `diff.scroll-left` | Same in the Changes view diff |
+| WorkingUnstagedDiff | Sideways wheel forward | `diff.scroll-right` | Same, to the right |
+| WorkingStagedDiff | Sideways wheel back | `diff.scroll-left` | Same in the Changes view diff |
+| WorkingStagedDiff | Sideways wheel forward | `diff.scroll-right` | Same, to the right |
 | Detail | Triple-click | `visual.select-line` | Details tab only: select the text of the row under the pointer by character (the double-click keeps opening an issue link; on the Changes and Files tabs a notice says there is no character selection) |
 | Lists | Drag up | `list.up` | While dragging, the cursor follows the pointer: moves up by as many rows as the pointer is above it |
 | Lists | Drag down | `list.down` | The same downwards |

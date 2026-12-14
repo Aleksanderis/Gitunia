@@ -27,6 +27,8 @@ public sealed class DiffListSource(GraphGlyphSet glyphs)
     private int _groupCursor = -1;
     private RowRange? _group;
     private int _gutterDigits = DiffRowRenderer.GutterDigits(0);
+    private DiffDocument? _widestDocument;
+    private int _widest;
 
     public event NotifyCollectionChangedEventHandler? CollectionChanged;
 
@@ -72,6 +74,15 @@ public sealed class DiffListSource(GraphGlyphSet glyphs)
 
     /// <summary>Text wraps over several screen lines instead of being cut.</summary>
     public bool IsWrapped { get; private set; }
+
+    /// <summary>
+    /// Columns of the text of code lines scrolled out to the left; the line numbers and marker stay put. Always zero
+    /// while the text wraps.
+    /// </summary>
+    public int HorizontalScroll { get; private set; }
+
+    /// <summary>The farthest <see cref="HorizontalScroll"/>: the last column of the widest code line is still shown.</summary>
+    public int MaxHorizontalScroll => IsWrapped ? 0 : Math.Max(0, WidestLine() - 1);
 
     /// <summary>Tabs, spaces and carriage returns are drawn as marks (text and copy are unchanged).</summary>
     public bool ShowsWhitespace { get; private set; }
@@ -166,6 +177,11 @@ public sealed class DiffListSource(GraphGlyphSet glyphs)
     public void Update(DiffDocument document)
     {
         var isSame = Range is not null && HasSameRows(Document, document);
+        if (!ShowsSameFile(Document, document))
+        {
+            HorizontalScroll = 0;
+        }
+
         Document = document;
         _jump.Invalidate();
         if (Range is null || !isSame)
@@ -184,11 +200,73 @@ public sealed class DiffListSource(GraphGlyphSet glyphs)
     public void SetWrapped(bool isWrapped)
     {
         IsWrapped = isWrapped;
+        HorizontalScroll = 0;
         _jump.Invalidate();
         RangeInvalidated?.Invoke();
         _map = null;
         _splitMap = null;
         Notify();
+    }
+
+    /// <summary>
+    /// Scrolls the code lines sideways by <paramref name="columns"/> (negative to the left), kept between the first
+    /// column and <see cref="MaxHorizontalScroll"/>, and tells the list.
+    /// </summary>
+    /// <param name="columns">How far to scroll.</param>
+    /// <returns>Whether the text moved.</returns>
+    public bool ScrollSideways(int columns) => ScrollTo(HorizontalScroll + columns);
+
+    /// <summary>Scrolls to column <paramref name="column"/> of the text, kept as for <see cref="ScrollSideways"/>.</summary>
+    /// <param name="column">The first column to show.</param>
+    /// <returns>Whether the text moved.</returns>
+    public bool ScrollTo(int column)
+    {
+        var target = Math.Clamp(column, 0, MaxHorizontalScroll);
+        if (target == HorizontalScroll)
+        {
+            return false;
+        }
+
+        HorizontalScroll = target;
+        Notify();
+
+        return true;
+    }
+
+    /// <summary>
+    /// Scrolls sideways just far enough to show the character at <paramref name="position"/> (a character-wise
+    /// selection's cursor), when the text is not wrapped.
+    /// </summary>
+    /// <param name="position">The cursor: a screen line and a character index of its row's text.</param>
+    /// <param name="isOldSide">The left side of the side-by-side view.</param>
+    /// <returns>Whether the text moved.</returns>
+    public bool Reveal(TextPosition position, bool isOldSide)
+    {
+        var geometry = Geometry(Width);
+        if (IsWrapped
+            || geometry.RowOf(position.Line, isOldSide) is not { } row
+            || !DiffRowRenderer.IsScrollable(Document.Rows[row].Kind))
+        {
+            return false;
+        }
+
+        var text = geometry.TextOf(row);
+        var index = Math.Min(position.Column, text.Length);
+        var column = ShownColumns.OfIndex(text, index, DiffRowRenderer.TabWidth);
+        var columns = TextColumns(row, isOldSide);
+        if (columns <= 0)
+        {
+            return false;
+        }
+
+        if (column < HorizontalScroll)
+        {
+            return ScrollTo(column);
+        }
+
+        var last = column + ShownColumns.WidthAt(text, index, DiffRowRenderer.TabWidth);
+
+        return last > HorizontalScroll + columns && ScrollTo(last - columns);
     }
 
     /// <summary>Turns the whitespace marks on or off and tells the list (marks keep the layout as it is).</summary>
@@ -311,7 +389,46 @@ public sealed class DiffListSource(GraphGlyphSet glyphs)
         ShowsSideBySide ? null : Map(),
         ShowsSideBySide ? SplitMap() : null,
         width,
-        _gutterDigits);
+        _gutterDigits,
+        HorizontalScroll);
+
+    // Columns the text of a row has room for on its side.
+    private int TextColumns(int row, bool isOldSide)
+    {
+        if (!ShowsSideBySide)
+        {
+            return Width - DiffRowRenderer.PrefixWidth(Document.Rows[row], _gutterDigits);
+        }
+
+        var side = isOldSide ? DiffSplitRenderer.LeftWidth(Width) : DiffSplitRenderer.RightWidth(Width);
+
+        return side - DiffSplitRenderer.SidePrefixWidth(_gutterDigits);
+    }
+
+    // The columns of the widest code line of the document, measured once per document.
+    private int WidestLine()
+    {
+        if (!ReferenceEquals(_widestDocument, Document))
+        {
+            _widestDocument = Document;
+            _widest = 0;
+            foreach (var row in Document.Rows)
+            {
+                if (DiffRowRenderer.IsScrollable(row.Kind))
+                {
+                    _widest = Math.Max(_widest, TextWidth.Of(DiffRowRenderer.ExpandTabs(row.Text)));
+                }
+            }
+        }
+
+        return _widest;
+    }
+
+    // The same file or content again (a refresh, another set of context lines), so the place in its lines is kept.
+    private static bool ShowsSameFile(DiffDocument previous, DiffDocument next) =>
+        previous.ContentPath == next.ContentPath
+        && (previous.FilePaths.Count > 0) == (next.FilePaths.Count > 0)
+        && (previous.FilePaths.Count == 0 || previous.FilePaths[0].SequenceEqual(next.FilePaths[0]));
 
     // The line with the selected characters of a character-wise selection in the selection tint.
     private StyledLine MarkText(StyledLine line, int item, int width)
@@ -466,7 +583,8 @@ public sealed class DiffListSource(GraphGlyphSet glyphs)
                 glyphs,
                 jump,
                 ShowsWhitespace,
-                DiffWordHighlights.ChangesOf(Document, item));
+                DiffWordHighlights.ChangesOf(Document, item),
+                HorizontalScroll);
         }
 
         return new LineBuilder(width, glyphs.Ellipsis).Build();
@@ -505,7 +623,8 @@ public sealed class DiffListSource(GraphGlyphSet glyphs)
             glyphs,
             left,
             right,
-            ShowsWhitespace);
+            ShowsWhitespace,
+            HorizontalScroll);
     }
 
     private StyledLine WrappedLine(DiffWrapMap current, int item, int width, bool isSelected, JumpLabel? jump)

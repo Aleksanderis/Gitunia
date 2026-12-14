@@ -21,12 +21,14 @@ namespace Gitunia.Tui.Rendering.Diff;
 /// <param name="split">The side-by-side layout, null in the unified view.</param>
 /// <param name="width">Columns of the text area of the pane.</param>
 /// <param name="gutterDigits">Digits of a line number column.</param>
+/// <param name="scroll">Columns of the text scrolled out to the left (text that is not wrapped).</param>
 public sealed class DiffTextGeometry(
     DiffDocument document,
     DiffWrapMap? wrap,
     DiffSplitMap? split,
     int width,
-    int gutterDigits)
+    int gutterDigits,
+    int scroll = 0)
 {
     /// <summary>The side-by-side view is shown.</summary>
     public bool IsSplit => split is not null;
@@ -285,9 +287,10 @@ public sealed class DiffTextGeometry(
         if (!isWrapped)
         {
             // Side by side the text is cut to its half; in the unified view the line is as wide as the pane.
-            var end = split is null || lineStart == 0 && sideWidth == width ? int.MaxValue : columns;
+            var offset = DiffRowRenderer.IsScrollable(document.Rows[row].Kind) ? scroll : 0;
+            var end = split is null || lineStart == 0 && sideWidth == width ? int.MaxValue : offset + columns;
 
-            return new DiffTextCell(row, lineStart, prefix, 0, end, 0, 1);
+            return new DiffTextCell(row, lineStart, prefix, offset, end, 0, 1);
         }
 
         var chunks = DiffRowRenderer.Chunks(DiffRowRenderer.ExpandTabs(document.Rows[row].Text), columns);
