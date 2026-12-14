@@ -154,7 +154,9 @@ public static partial class BlameReducer
             selection.CursorColumn,
             pressed.Count ?? 1);
 
-        return With(session, view with { Selection = selection with { CursorColumn = column } });
+        var moved = view with { Selection = selection with { CursorColumn = column } };
+
+        return With(session, moved.KeepCaretInView(pressed.CursorText, column, pressed.CodeColumns));
     }
 
     // The word or the text of the cursor line, as the character selection (iw, il).
@@ -169,7 +171,9 @@ public static partial class BlameReducer
         var span = isWord ? TextMotions.WordAt(text, current) : new ColumnSpan(0, TextMotions.LineEnd(text));
         var selection = new BlameSelection(VisualKind.Chars, view.Cursor, span.First, span.Last);
 
-        return With(session, view with { Selection = selection });
+        var selected = view with { Selection = selection };
+
+        return With(session, selected.KeepCaretInView(text, span.Last, pressed.CodeColumns));
     }
 
     private static BlameUpdate Copy(BlameSession session, BlameState view)

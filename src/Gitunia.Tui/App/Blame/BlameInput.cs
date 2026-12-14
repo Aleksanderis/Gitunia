@@ -109,7 +109,8 @@ public sealed class BlameInput(
             TextOfLine(data, view.Cursor),
             lines,
             !isRange || IsOneCommit(data, line, lines),
-            data is not null && IsSideways(action) ? WidestColumnsOf(data) : 0));
+            data is not null && IsSideways(action) ? WidestColumnsOf(data) : 0,
+            BlameFrameBuilder.CodeColumns(Screen.Width)));
 
         return tabIsOpen;
     }

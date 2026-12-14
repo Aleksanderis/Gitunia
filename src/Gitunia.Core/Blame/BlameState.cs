@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Gitunia.Core.Editing;
+using Gitunia.Core.Text;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Blame.Models;
 
@@ -45,6 +46,9 @@ public sealed record BlameState(
     int? PinnedTop = null,
     int HorizontalScroll = 0)
 {
+    /// <summary>The width of a tab stop in the code column.</summary>
+    public const int TabWidth = 4;
+
     /// <summary>The search text and its caret.</summary>
     public TextField Search { get; init; } = Search ?? new TextField();
 
@@ -70,6 +74,29 @@ public sealed record BlameState(
     /// <param name="widest">The columns of the widest line.</param>
     public BlameState ScrollSideways(int columns, int widest) =>
         this with { HorizontalScroll = Math.Clamp(HorizontalScroll + columns, 0, Math.Max(0, widest - 1)) };
+
+    /// <summary>The code scrolled the least that shows the character at <paramref name="index"/> of
+    /// <paramref name="text"/>, when it is outside the <paramref name="viewColumns"/> shown columns.</summary>
+    /// <param name="text">The text of the line.</param>
+    /// <param name="index">The index of the caret character.</param>
+    /// <param name="viewColumns">The columns of code the view shows; 0 when unknown (nothing moves).</param>
+    public BlameState KeepCaretInView(string text, int index, int viewColumns)
+    {
+        if (viewColumns <= 0)
+        {
+            return this;
+        }
+
+        var clamped = Math.Min(index, text.Length);
+        var column = ShownColumns.OfIndex(text, clamped, TabWidth);
+        var last = column + ShownColumns.WidthAt(text, clamped, TabWidth);
+        if (column < HorizontalScroll)
+        {
+            return this with { HorizontalScroll = column };
+        }
+
+        return last > HorizontalScroll + viewColumns ? this with { HorizontalScroll = last - viewColumns } : this;
+    }
 
     /// <summary>Starts a fresh search in the box.</summary>
     public BlameState OpenSearch() => this with { Search = new TextField(), IsEditingSearch = true };

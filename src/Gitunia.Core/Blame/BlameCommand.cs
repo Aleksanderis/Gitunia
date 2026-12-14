@@ -35,6 +35,8 @@ public sealed record BlameOpenRefused(string Text) : BlameCommand;
 /// <param name="RangeIsOneCommit">For the line history of a selection: all its lines come from the same commit and are
 /// consecutive in it.</param>
 /// <param name="WidestColumns">The columns of the widest line, where sideways scrolling stops; 0 when unknown.</param>
+/// <param name="CodeColumns">The columns of code the view shows, for keeping a character caret in view; 0 when
+/// unknown.</param>
 public sealed record BlameActionPressed(
     ActionId Action,
     int? Count,
@@ -47,7 +49,8 @@ public sealed record BlameActionPressed(
     string CursorText = "",
     int RangeLines = 1,
     bool RangeIsOneCommit = true,
-    int WidestColumns = 0) : BlameCommand;
+    int WidestColumns = 0,
+    int CodeColumns = 0) : BlameCommand;
 
 /// <summary>The mouse selected characters of the code column (a drag, a double or triple click).</summary>
 /// <param name="Anchor">Where the selection starts.</param>
