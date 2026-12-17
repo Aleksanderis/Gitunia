@@ -34,7 +34,8 @@ internal static class BranchSwitches
             onlyBranches = here.Count > 1 ? here : null;
         }
 
-        var commitHash = target.RowKind is null ? target.CommitHash : null;
+        // With several branches here the picker lists just those: the detached entry is for a commit without any.
+        var commitHash = target.RowKind is null && onlyBranches is null ? target.CommitHash : null;
         var candidates = SwitchCandidates.Build(context.Refs, commitHash, string.Empty, onlyBranches);
         var request = new PromptRequest(
             "Switch branch",
