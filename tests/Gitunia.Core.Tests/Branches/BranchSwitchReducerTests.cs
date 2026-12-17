@@ -145,7 +145,8 @@ public class BranchSwitchReducerTests
             Local("main", Main, current: true),
             Local("topic", Topic),
             Local("old", Behind),
-            Local("older", Behind));
+            Local("older", Behind),
+            Remote("origin/old", Behind));
 
         var effects = Reduce(new BranchSwitchRequested(Tab, new BranchTarget(null, null, Behind)), refs);
 
