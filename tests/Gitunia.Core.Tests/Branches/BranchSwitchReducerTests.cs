@@ -139,7 +139,7 @@ public class BranchSwitchReducerTests
     }
 
     [Fact]
-    public void GivenAGraphCommitWithSeveralBranchLabels_WhenSwitching_ThenThePickerListsOnlyThoseAndDetached()
+    public void GivenAGraphCommitWithSeveralBranchLabels_WhenSwitching_ThenThePickerListsOnlyThoseBranches()
     {
         var refs = Refs(
             Local("main", Main, current: true),
@@ -150,8 +150,7 @@ public class BranchSwitchReducerTests
         var effects = Reduce(new BranchSwitchRequested(Tab, new BranchTarget(null, null, Behind)), refs);
 
         var request = Assert.IsType<ShowPromptEffect>(Assert.Single(effects)).Request;
-        Assert.Equal(["old", "older", "detached at 3333333"], request.Choices!.Value.Select(choice => choice.Text));
-        Assert.Equal(Behind, request.Choices.Value[2].Value);
+        Assert.Equal(["old", "older"], request.Choices!.Value.Select(choice => choice.Text));
     }
 
     [Fact]
