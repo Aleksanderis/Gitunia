@@ -117,6 +117,36 @@ public class BranchUpstreamReducerTests
     }
 
     [Fact]
+    public void GivenTheRemoteRowOfABehindBranch_WhenFastForwarding_ThenTheTrackingLocalBranchMoves()
+    {
+        var target = new BranchTarget(SidebarRowKind.RemoteBranch, "origin/topic", null);
+
+        var effects = Reduce(new BranchFastForwardRequested(Tab, target), BehindRefs());
+
+        var fastForward = Assert.IsType<FastForwardBranchEffect>(Assert.Single(effects));
+        Assert.Equal("topic", fastForward.Name);
+        Assert.Equal(Behind, fastForward.NewHash);
+    }
+
+    [Fact]
+    public void GivenAGraphCommitWithOnlyTheRemoteBranch_WhenFastForwarding_ThenTheTrackingLocalBranchMoves()
+    {
+        var effects = Reduce(new BranchFastForwardRequested(Tab, new BranchTarget(null, null, Behind)), BehindRefs());
+
+        Assert.Equal("topic", Assert.IsType<FastForwardBranchEffect>(Assert.Single(effects)).Name);
+    }
+
+    [Fact]
+    public void GivenARemoteRowNoLocalBranchTracks_WhenFastForwarding_ThenItIsRefused()
+    {
+        var refs = Refs(Local("main", Main, current: true), Remote("origin/other", Behind));
+
+        var effects = Reduce(new BranchFastForwardRequested(Tab, new BranchTarget(SidebarRowKind.RemoteBranch, "origin/other", null)), refs);
+
+        Assert.Equal("No local branch tracks origin/other", Warning(effects));
+    }
+
+    [Fact]
     public void GivenADivergedBranch_WhenFastForwarding_ThenItIsRefusedWithoutRunningGit()
     {
         var refs = Refs(

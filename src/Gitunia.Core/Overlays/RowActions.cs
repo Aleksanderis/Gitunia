@@ -134,6 +134,7 @@ public static class RowActions
             ActionIds.BranchSwitch,
             ActionIds.BranchCreate,
             ActionIds.BranchCreateOnly,
+            ActionIds.BranchFastForward,
             ActionIds.RemoteDeleteBranch,
             .. Integrate,
         ],
