@@ -10,7 +10,7 @@ public static class BranchResolver
 {
     private const string SelectNotice = "Select a local branch (sidebar) or a commit with one branch on it";
 
-    /// <summary>Finds the local branch a rename, upstream change or fast-forward acts on, or says why none.</summary>
+    /// <summary>Finds the local branch a rename or upstream change acts on, or says why none.</summary>
     public static string? ResolveLocal(BranchTarget target, ImmutableArray<GitRef> refs, out GitRef? branch)
     {
         branch = null;
@@ -39,6 +39,53 @@ public static class BranchResolver
         branch = here.FirstOrDefault();
 
         return branch is null ? SelectNotice : null;
+    }
+
+    /// <summary>Like <see cref="ResolveLocal"/>, but a remote branch (its sidebar row, or the only remote branch on a
+    /// graph commit that holds no local one) names the local branch that tracks it.</summary>
+    public static string? ResolveForFastForward(BranchTarget target, ImmutableArray<GitRef> refs, out GitRef? branch)
+    {
+        var remote = RemoteTarget(target, refs);
+        if (remote is null)
+        {
+            return ResolveLocal(target, refs, out branch);
+        }
+
+        var tracking = refs
+            .Where(reference => reference.Kind == RefKind.LocalBranch && reference.UpstreamFullName == remote.FullName)
+            .ToList();
+        branch = tracking.Count == 1 ? tracking[0] : null;
+
+        return tracking.Count switch
+        {
+            0 => $"No local branch tracks {remote.Name}",
+            1 => null,
+            _ => $"{tracking.Count} local branches track {remote.Name}: pick one in the sidebar",
+        };
+    }
+
+    private static GitRef? RemoteTarget(BranchTarget target, ImmutableArray<GitRef> refs)
+    {
+        if (target.RowKind == SidebarRowKind.RemoteBranch)
+        {
+            return refs.FirstOrDefault(reference => reference.Kind == RefKind.RemoteBranch && reference.Name == target.Name);
+        }
+
+        if (target.RowKind is not null || target.CommitHash is not { } hash)
+        {
+            return null;
+        }
+
+        if (refs.Any(reference => reference.Kind == RefKind.LocalBranch && reference.CommitHash == hash))
+        {
+            return null;
+        }
+
+        var remotes = refs
+            .Where(reference => reference is { Kind: RefKind.RemoteBranch, SymbolicTarget: null } && reference.CommitHash == hash)
+            .ToList();
+
+        return remotes.Count == 1 ? remotes[0] : null;
     }
 
     /// <summary>The local branches a folder row holds, or those on the selected graph commit.</summary>

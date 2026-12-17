@@ -297,7 +297,7 @@ Every action is also a palette entry and has a mouse path (a button in the sideb
    From the graph, `br` and `bd` act on the one local branch at the selected commit (several: `br` asks to pick one in the sidebar, `bd` opens the list).
 4. `bu` set the upstream of the selected local branch (type-to-filter picker of remote branches, nothing is fetched), `bU` unset it (the status line prints the `git branch --set-upstream-to=` command that restores it).
    Ahead/behind (`↑n↓m`) already shows in the sidebar and the tab bar; it is not new work.
-   `bf` (#572) fast-forwards the selected local branch (sidebar row, or the local branch at the graph commit) to its upstream as last fetched, without checking it out and without a Confirm (nothing is lost): fetch first with `<space>rf`.
+   `bf` (#572) fast-forwards the selected local branch (sidebar row, or the local branch at the graph commit; on a remote branch row or a graph commit holding only that remote branch (#1540), the local branch tracking it) to its upstream as last fetched, without checking it out and without a Confirm (nothing is lost): fetch first with `<space>rf`.
    Only a real fast-forward runs; the status line names the old and new short tip; the message history holds the undo (`git update-ref refs/heads/<b> <old>`).
    Refused with nothing changed: up to date, diverged (it has commits the upstream lacks), no upstream or a gone one, the branch checked out here (points to `<space>rl` pull) or in another worktree.
    Fast-forwarding to the commit under the graph cursor instead is not part of this.

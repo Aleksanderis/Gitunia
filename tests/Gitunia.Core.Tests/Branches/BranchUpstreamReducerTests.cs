@@ -117,6 +117,66 @@ public class BranchUpstreamReducerTests
     }
 
     [Fact]
+    public void GivenTheRemoteRowOfABehindBranch_WhenFastForwarding_ThenTheTrackingLocalBranchMoves()
+    {
+        var target = new BranchTarget(SidebarRowKind.RemoteBranch, "origin/topic", null);
+
+        var effects = Reduce(new BranchFastForwardRequested(Tab, target), BehindRefs());
+
+        var fastForward = Assert.IsType<FastForwardBranchEffect>(Assert.Single(effects));
+        Assert.Equal("topic", fastForward.Name);
+        Assert.Equal(Behind, fastForward.NewHash);
+    }
+
+    [Fact]
+    public void GivenAGraphCommitWithOnlyTheRemoteBranch_WhenFastForwarding_ThenTheTrackingLocalBranchMoves()
+    {
+        var effects = Reduce(new BranchFastForwardRequested(Tab, new BranchTarget(null, null, Behind)), BehindRefs());
+
+        Assert.Equal("topic", Assert.IsType<FastForwardBranchEffect>(Assert.Single(effects)).Name);
+    }
+
+    [Fact]
+    public void GivenTwoLocalBranchesTrackingARemoteRow_WhenFastForwarding_ThenItIsRefused()
+    {
+        var refs = Refs(
+            Local("main", Main, current: true),
+            Local("topic", Topic, upstream: TopicUpstream),
+            Local("topic2", Topic, upstream: TopicUpstream),
+            Remote("origin/topic", Behind));
+
+        var effects = Reduce(
+            new BranchFastForwardRequested(Tab, new BranchTarget(SidebarRowKind.RemoteBranch, "origin/topic", null)),
+            refs);
+
+        Assert.Equal("2 local branches track origin/topic: pick one in the sidebar", Warning(effects));
+    }
+
+    [Fact]
+    public void GivenAGraphCommitWithALocalAndARemoteBranch_WhenFastForwarding_ThenTheLocalOneIsUsed()
+    {
+        var refs = Refs(
+            Local("main", Main, current: true),
+            Local("topic", Topic, upstream: TopicUpstream),
+            Remote("origin/topic", Topic),
+            Remote("origin/other", Topic));
+
+        var effects = Reduce(new BranchFastForwardRequested(Tab, new BranchTarget(null, null, Topic)), refs);
+
+        Assert.Equal("topic is up to date with its upstream", Warning(effects));
+    }
+
+    [Fact]
+    public void GivenARemoteRowNoLocalBranchTracks_WhenFastForwarding_ThenItIsRefused()
+    {
+        var refs = Refs(Local("main", Main, current: true), Remote("origin/other", Behind));
+
+        var effects = Reduce(new BranchFastForwardRequested(Tab, new BranchTarget(SidebarRowKind.RemoteBranch, "origin/other", null)), refs);
+
+        Assert.Equal("No local branch tracks origin/other", Warning(effects));
+    }
+
+    [Fact]
     public void GivenADivergedBranch_WhenFastForwarding_ThenItIsRefusedWithoutRunningGit()
     {
         var refs = Refs(
