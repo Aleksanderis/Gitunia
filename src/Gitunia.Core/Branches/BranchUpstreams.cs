@@ -72,8 +72,8 @@ internal static class BranchUpstreams
         return [new UnsetUpstreamEffect(context.TabId, context.Location, branch.Name, shown)];
     }
 
-    // Moves a local branch (named by itself or by the remote branch it tracks) that is not checked out to its upstream as last fetched; git is the backstop for
-    // the same refusals the refs already tell.
+    // Moves a local branch (named by itself or by the remote branch it tracks) that is not checked out to its
+    // upstream as last fetched; git is the backstop for the same refusals the refs already tell.
     public static ImmutableArray<AppEffect> FastForward(BranchTarget target, BranchContext context)
     {
         if (context.IsBusy)

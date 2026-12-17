@@ -10,7 +10,7 @@ public static class BranchResolver
 {
     private const string SelectNotice = "Select a local branch (sidebar) or a commit with one branch on it";
 
-    /// <summary>Finds the local branch a rename, upstream change or fast-forward acts on, or says why none.</summary>
+    /// <summary>Finds the local branch a rename or upstream change acts on, or says why none.</summary>
     public static string? ResolveLocal(BranchTarget target, ImmutableArray<GitRef> refs, out GitRef? branch)
     {
         branch = null;
