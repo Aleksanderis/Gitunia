@@ -50,6 +50,17 @@ public class SwitchCandidatesTests
     }
 
     [Fact]
+    public void GivenARemoteHereWhoseLocalTwinIsElsewhere_WhenAskingForBranchesAt_ThenTheTwinNameIsReturned()
+    {
+        var elsewhere = Branch("topic", RefKind.LocalBranch) with { CommitHash = "fedcba9876543210" };
+        var refs = new[] { elsewhere, Branch("origin/topic", RefKind.RemoteBranch) };
+
+        var labels = SwitchCandidates.BranchesAt(refs, Hash);
+
+        Assert.Equal(new HashSet<string> { "topic" }, labels);
+    }
+
+    [Fact]
     public void GivenMixedRefs_WhenBuildingRemote_ThenOnlyMatchingRemoteBranchesAreListedBestFirst()
     {
         var refs = new[]

@@ -193,6 +193,46 @@ public class BranchSwitchReducerTests
     }
 
     [Fact]
+    public void GivenACommitWithOnlyARemoteLabelAndTwinElsewhere_WhenSwitching_ThenTheTwinIsCheckedOutAtOnce()
+    {
+        var refs = Refs(Local("main", Main, current: true), Local("topic", Behind), Remote("origin/topic", Topic));
+
+        var effects = Reduce(new BranchSwitchRequested(Tab, new BranchTarget(null, null, Topic)), refs);
+
+        var effect = Assert.IsType<SwitchBranchEffect>(Assert.Single(effects));
+        Assert.Equal(SwitchTargetKind.LocalBranch, effect.TargetKind);
+        Assert.Equal("topic", effect.Target);
+        Assert.Equal(Behind, effect.Follow);
+    }
+
+    [Fact]
+    public void GivenAGraphCommitWithLocalAndRemoteOfTheSameName_WhenSwitching_ThenTheLocalBranchIsCheckedOutAtOnce()
+    {
+        var refs = Refs(Local("main", Main, current: true), Local("topic", Topic), Remote("origin/topic", Topic));
+
+        var effects = Reduce(new BranchSwitchRequested(Tab, new BranchTarget(null, null, Topic)), refs);
+
+        var effect = Assert.IsType<SwitchBranchEffect>(Assert.Single(effects));
+        Assert.Equal(SwitchTargetKind.LocalBranch, effect.TargetKind);
+        Assert.Equal("topic", effect.Target);
+    }
+
+    [Fact]
+    public void GivenACommitWithATwinPairAndAnotherBranch_WhenSwitching_ThenThePickerListsTheDistinctBranches()
+    {
+        var refs = Refs(
+            Local("main", Main, current: true),
+            Local("topic", Topic),
+            Local("other", Topic),
+            Remote("origin/topic", Topic));
+
+        var effects = Reduce(new BranchSwitchRequested(Tab, new BranchTarget(null, null, Topic)), refs);
+
+        var request = Assert.IsType<ShowPromptEffect>(Assert.Single(effects)).Request;
+        Assert.Equal(["other", "topic"], request.Choices!.Value.Select(choice => choice.Text).Order());
+    }
+
+    [Fact]
     public void GivenARemoteBranchWithoutLocalTwin_WhenOpeningThePicker_ThenTheListShowsTheLocalName()
     {
         var refs = Refs(Local("main", Main, current: true), Remote("origin/topic", Topic));
