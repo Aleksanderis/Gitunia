@@ -85,9 +85,7 @@ public static class SwitchCandidates
             .ToHashSet(StringComparer.Ordinal);
         return all
             .Where(reference => reference.CommitHash == commitHash)
-            .Select(reference => reference.Kind == RefKind.RemoteBranch && localNames.Contains(LocalNameOf(reference.Name))
-                ? LocalNameOf(reference.Name)
-                : LabelOf(reference, localNames))
+            .Select(reference => SwitchLabelOf(reference, localNames))
             .OfType<string>()
             .ToHashSet(StringComparer.Ordinal);
     }
@@ -116,6 +114,12 @@ public static class SwitchCandidates
     }
 
     private static bool IsWanted(IReadOnlySet<string> only, string? label) => label is not null && only.Contains(label);
+
+    // The branch a checkout from this ref lands on: a remote branch with a local twin counts as the twin.
+    private static string? SwitchLabelOf(GitRef reference, HashSet<string> localNames) =>
+        reference.Kind == RefKind.RemoteBranch && localNames.Contains(LocalNameOf(reference.Name))
+            ? LocalNameOf(reference.Name)
+            : LabelOf(reference, localNames);
 
     // The label a branch has in the list, or null for a ref that is not listed (a remote branch with a local twin).
     private static string? LabelOf(GitRef reference, HashSet<string> localNames) => reference.Kind switch

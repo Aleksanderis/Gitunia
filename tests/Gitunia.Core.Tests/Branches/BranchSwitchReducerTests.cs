@@ -193,7 +193,7 @@ public class BranchSwitchReducerTests
     }
 
     [Fact]
-    public void GivenAGraphCommitWithOnlyARemoteLabelWhoseLocalTwinIsElsewhere_WhenSwitching_ThenTheLocalBranchIsCheckedOutAtOnce()
+    public void GivenACommitWithOnlyARemoteLabelAndTwinElsewhere_WhenSwitching_ThenTheTwinIsCheckedOutAtOnce()
     {
         var refs = Refs(Local("main", Main, current: true), Local("topic", Behind), Remote("origin/topic", Topic));
 
@@ -218,7 +218,7 @@ public class BranchSwitchReducerTests
     }
 
     [Fact]
-    public void GivenAGraphCommitWithRemoteAndLocalOfTheSameNameAndAnotherBranch_WhenSwitching_ThenThePickerListsTheDistinctBranches()
+    public void GivenACommitWithATwinPairAndAnotherBranch_WhenSwitching_ThenThePickerListsTheDistinctBranches()
     {
         var refs = Refs(
             Local("main", Main, current: true),
