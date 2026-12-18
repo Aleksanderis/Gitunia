@@ -74,8 +74,8 @@ public static class SwitchCandidates
     }
 
     /// <summary>
-    /// The labels of the branches a checkout can pick at <paramref name="commitHash"/>: the local branches there and
-    /// the remote branches there that have no local twin.
+    /// The labels of the branches a checkout can pick at <paramref name="commitHash"/>: the local branches there, the
+    /// remote branches there that have no local twin, and the local twin (wherever it is) of a remote branch there.
     /// </summary>
     public static IReadOnlySet<string> BranchesAt(IEnumerable<GitRef> refs, string commitHash)
     {
@@ -85,7 +85,9 @@ public static class SwitchCandidates
             .ToHashSet(StringComparer.Ordinal);
         return all
             .Where(reference => reference.CommitHash == commitHash)
-            .Select(reference => LabelOf(reference, localNames))
+            .Select(reference => reference.Kind == RefKind.RemoteBranch && localNames.Contains(LocalNameOf(reference.Name))
+                ? LocalNameOf(reference.Name)
+                : LabelOf(reference, localNames))
             .OfType<string>()
             .ToHashSet(StringComparer.Ordinal);
     }
