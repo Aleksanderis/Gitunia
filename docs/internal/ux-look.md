@@ -60,6 +60,7 @@ At 16 colours the six meaning colours (accent, good, bad, remote, warn, info) ar
 **Following the terminal (#1548).** `theme = auto` (the default) builds the 24-bit table from the terminal's answers to OSC 10 (text), OSC 11 (background) and OSC 4 (the 16 palette colours), read before the UI starts (one write, ended by the DA1 reply, 50 ms timeout; skipped when not interactive, at `NO_COLOR`, for `TERM` unset, `dumb` or `linux`, and on Windows, #1549). `PaletteTable.Terminal` does it:
 
 - The page and the body text stay the terminal's default; only if its text does not reach the ratio of the contrast level is it moved (at `readable` and `high` on the page and on tinted rows).
+- A branch label of the graph is filled with its lane colour; its text is whichever of the page, the text, black and white reads best on that fill (#1561). Its caps (role `LaneCap`) are the fill colour on every row state.
 - Accents, lanes and chips are the palette colours 1 to 6 (lanes also the bright ones that differ; the accents never take the bright ones, which several themes fill with greys), each moved towards white or black until it reaches the ratio of the contrast level.
 - Muted text, borders, the selection, range, group, bar and tab tints and the changed-word tints are blends of the foreground, the blue or the line colour with the background.
 - Contrast level (#1556, config `contrast`, Settings "Auto theme contrast", previewed live; other themes ignore it):

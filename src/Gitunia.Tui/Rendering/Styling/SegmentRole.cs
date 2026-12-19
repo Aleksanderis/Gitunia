@@ -14,6 +14,12 @@ public enum SegmentRole
     /// bold and inverse video where there are no colours.
     /// </summary>
     LaneLabel,
+
+    /// <summary>
+    /// The rounded or angled end of a <see cref="LaneLabel"/>: a glyph in the fill colour of the label over the row, so it is
+    /// never recoloured for contrast on a selected or range row (#1561).
+    /// </summary>
+    LaneCap,
     Hash,
     Punctuation,
     LocalBranch,

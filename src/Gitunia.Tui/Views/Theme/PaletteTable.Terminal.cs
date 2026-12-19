@@ -132,7 +132,7 @@ public sealed partial class PaletteTable
             BaseBackground = paintsBase ? page : Color.None,
             RangeBackground = range,
             Lanes = lanes,
-            LaneLabelForegrounds = ReadableOn(lanes, page, chipText),
+            LaneLabelForegrounds = [.. lanes.Select(lane => BestOn(lane, page, body, Rgb(0x000000), Rgb(0xffffff)))],
             SelectionFocusedStyle = TextStyle.Bold,
             TextContrast = targets.Text,
             MarkContrast = targets.Mark,

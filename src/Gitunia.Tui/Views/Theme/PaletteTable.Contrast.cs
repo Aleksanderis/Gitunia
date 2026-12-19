@@ -69,6 +69,10 @@ public sealed partial class PaletteTable
         return ContrastOf(black, background) >= ContrastOf(white, background) ? black : white;
     }
 
+    // The candidate that reads best on the background; the first of equals.
+    private static Color BestOn(Color background, params Color[] candidates) =>
+        candidates.MaxBy(candidate => ContrastOf(candidate, background));
+
     private static double ContrastOf(Color first, Color second)
     {
         var lighter = Math.Max(LuminanceOf(first), LuminanceOf(second));
