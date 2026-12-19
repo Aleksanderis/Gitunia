@@ -343,3 +343,7 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 **UI:** `theme = auto` takes the terminal's own colours (#1548, owner; supersedes the Catppuccin default of #216 for `auto` and the OSC 11-only query of #527): a 24-bit table computed from OSC 10, 11 and 4;0..15, asked before the UI starts (the terminal is queried because most terminals do not set `COLORFGBG`; 50 ms timeout; not when not interactive or on Windows; light or dark falls back to `COLORFGBG`, then dark), re-read on a mode 2031 report or focus-in, the 16 named colours unless all 18 answer. Catppuccin stays as the `dark`/`light` values and theme files. No palette indexes and no polling (spike #1547): indexes next to stale 24-bit tints give unreadable rows after a dark-to-light switch. Windows is not asked yet (#1549). Detail: `ux-look.md`, "Following the terminal".
 
 **UI:** Under tmux or screen, a theme re-read that leaves both foreground and background unchanged is dropped (#1550). Why: tmux over a terminal without mode 2031 answers the old pair with the new palette, and re-asking it does not help. The old page and text are then painted, not left to the terminal, whose own are already new. A palette-only change is picked up there only by a restart.
+
+## 2026-12-19
+
+**UI:** `theme = auto` draws the terminal's colours as they are by default (only below 2:1 moved); 4.5:1 (the #1548 behaviour) and 7:1 are the `contrast` levels `readable` and `high` (#1556, owner request: "similar dim as the terminal"). Supersedes "every text colour reaches 4.5" for `auto` only.

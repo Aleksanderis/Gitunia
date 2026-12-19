@@ -52,13 +52,13 @@ public sealed partial class PaletteTable
     private static Color Role(ThemeDefinition definition, string role) =>
         definition.Colors.TryGetValue(role, out var value) ? Rgb(value) : Color.None;
 
-    // For every background the preferred foreground when readable (4.5) on it, else the better of black and white.
-    private static Color[] ReadableOn(Color[] backgrounds, Color preferred) =>
-        [.. backgrounds.Select(background => ReadableOn(background, preferred))];
+    // For every background the preferred foreground when it reaches the minimum (4.5) on it, else the better of black and white.
+    private static Color[] ReadableOn(Color[] backgrounds, Color preferred, double minimum = ReadableContrast) =>
+        [.. backgrounds.Select(background => ReadableOn(background, preferred, minimum))];
 
-    private static Color ReadableOn(Color background, Color preferred)
+    private static Color ReadableOn(Color background, Color preferred, double minimum = ReadableContrast)
     {
-        if (preferred != Color.None && ContrastOf(preferred, background) >= ReadableContrast)
+        if (preferred != Color.None && ContrastOf(preferred, background) >= minimum)
         {
             return preferred;
         }

@@ -27,6 +27,9 @@ public sealed record PaletteSettings(
     bool IsClassicConsole = false,
     TerminalColors? TerminalColors = null)
 {
+    /// <summary>The contrast of the scheme built from <see cref="TerminalColors"/>.</summary>
+    public ContrastLevel Contrast { get; init; }
+
     /// <summary>The scheme used before the terminal is known: 24-bit colours for a dark background.</summary>
     public static PaletteSettings Default { get; } = new(ColorDepth.TrueColor, false);
 
@@ -40,17 +43,24 @@ public sealed record PaletteSettings(
     /// <param name="themes">Where a named theme is looked up.</param>
     /// <param name="colors">The terminal's colours, null when unknown.</param>
     /// <param name="paintsTerminalPage">Paint the foreground and background of <paramref name="colors"/>.</param>
+    /// <param name="contrast">The contrast of the scheme built from <paramref name="colors"/>.</param>
     public static PaletteSettings Resolve(
         ConsoleCapabilities capabilities,
         bool driverEmitsTrueColor,
         ThemeChoice theme,
         ThemeCatalog themes,
         TerminalColors? colors,
-        bool paintsTerminalPage = false)
+        bool paintsTerminalPage = false,
+        ContrastLevel contrast = ContrastLevel.Terminal)
     {
         var settings = Choose(capabilities, driverEmitsTrueColor).OnTerminal(colors).WithTheme(theme, themes);
 
-        return theme == ThemeChoice.Auto ? settings.FollowTerminal(colors, paintsTerminalPage) : settings;
+        if (theme != ThemeChoice.Auto)
+        {
+            return settings;
+        }
+
+        return (settings with { Contrast = contrast }).FollowTerminal(colors, paintsTerminalPage);
     }
 
     /// <summary>The same scheme told whether the terminal is light by the colours it answered; unchanged without them.</summary>

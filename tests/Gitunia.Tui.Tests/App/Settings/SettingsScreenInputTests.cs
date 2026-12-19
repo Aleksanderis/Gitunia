@@ -120,6 +120,7 @@ public sealed class SettingsScreenInputTests : IDisposable
         await _harness.OpenAsync();
         _harness.Run(ActionIds.SettingsActivate);
         _harness.Run(ActionIds.ListDown);
+        _harness.Run(ActionIds.ListDown);
         _harness.Run(ActionIds.SettingsActivate);
         _harness.Run(ActionIds.ListDown);
 

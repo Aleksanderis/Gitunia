@@ -47,3 +47,7 @@ public sealed record ApplySettingsThemeEffect(ThemeChoice Theme) : SettingsShell
 /// <summary>Open the config file in the user's editor; <see cref="SettingsEditorClosed"/> follows when it
 /// closes.</summary>
 public sealed record OpenConfigEditorEffect : SettingsShellEffect;
+
+/// <summary>Shows the contrast of the auto theme: a previewed one, the kept one or the one before.</summary>
+/// <param name="Contrast">The contrast.</param>
+public sealed record ApplySettingsContrastEffect(ContrastLevel Contrast) : SettingsShellEffect;

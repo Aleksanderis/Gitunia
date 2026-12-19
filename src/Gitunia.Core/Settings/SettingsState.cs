@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using Gitunia.Core.Config;
 using Gitunia.Core.Config.Models;
 using Gitunia.Core.Editing;
 using Gitunia.Core.Filtering;
@@ -148,6 +149,24 @@ public sealed record SettingsState(
             if (Choice is { SettingId: SettingsRegistry.ThemeId } && Selected is { Kind: SettingRowKind.Option } row)
             {
                 return SettingsValueReader.ThemeOf(row.Definition.Choices[row.Index]);
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The contrast to show while its options are listed and the cursor is on one; null when none is being picked.
+    /// </summary>
+    public ContrastLevel? PreviewContrast
+    {
+        get
+        {
+            if (Choice is { SettingId: SettingsRegistry.ContrastId }
+                && Selected is { Kind: SettingRowKind.Option } row
+                && ContrastLevels.TryParse(row.Definition.Choices[row.Index], out var level))
+            {
+                return level;
             }
 
             return null;

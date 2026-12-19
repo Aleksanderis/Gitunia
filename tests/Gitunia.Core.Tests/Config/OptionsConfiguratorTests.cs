@@ -120,6 +120,29 @@ public sealed class OptionsConfiguratorTests
         Assert.Empty(problems);
     }
 
+    [Theory]
+    [InlineData("\"terminal\"", ContrastLevel.Terminal)]
+    [InlineData("\"Readable\"", ContrastLevel.Readable)]
+    [InlineData("\"HIGH\"", ContrastLevel.High)]
+    public void GivenAContrast_WhenParsing_ThenTheLevelIsReadWhateverTheCase(string json, ContrastLevel expected)
+    {
+        var problems = new List<ConfigProblem>();
+
+        Assert.Equal(expected, OptionsConfigurator.ParseContrast(Json(json), problems));
+        Assert.Empty(problems);
+    }
+
+    [Theory]
+    [InlineData("\"loud\"")]
+    [InlineData("7")]
+    public void GivenABadContrast_WhenParsing_ThenItIsReportedAndTheTerminalLevelApplies(string json)
+    {
+        var problems = new List<ConfigProblem>();
+
+        Assert.Equal(ContrastLevel.Terminal, OptionsConfigurator.ParseContrast(Json(json), problems));
+        Assert.Equal("contrast", Assert.Single(problems).Path);
+    }
+
     [Fact]
     public void GivenNoLabelCapsValue_WhenParsing_ThenRoundedCapsApply()
     {

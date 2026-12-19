@@ -1,3 +1,4 @@
+using Gitunia.Core.Config.Models;
 using Gitunia.Platform.Terminal;
 using Terminal.Gui.Drawing;
 
@@ -30,21 +31,28 @@ public sealed partial class PaletteTable
     // A tint stops before black or white text would drop below this on it, so that text stays possible.
     private const double TintHeadroom = 5.5;
 
-    // Accent colours on the focused selection bar (#934): a bar that visible cannot also give them 4.5.
-    private const double AccentOnSelectionContrast = 3.5;
+    // Text dimmer than this (or than the level's own ratio, if lower) is no colour to mix tints from.
+    private const double TintTextContrast = 3.0;
 
-    private const double SubtleTextContrast = 2.2;
-    private const double DividerContrast = 3.0;
+    // Under this contrast of the terminal's own text the terminal level draws weaker tints, down to the share below.
+    private const double FullStrengthContrast = 7.0;
+    private const double WeakestTintStrength = 0.5;
 
-    private static PaletteTable FromTerminal(TerminalColors terminal, bool paintsBase)
+    private static PaletteTable FromTerminal(TerminalColors terminal, bool paintsBase, ContrastLevel level)
     {
+        var targets = ContrastTargets.For(level);
         var page = Rgb(terminal.Background);
         var text = Rgb(terminal.Foreground);
         var isLight = LuminanceOf(page) >= LightnessMiddle;
         var extreme = isLight ? Rgb(0x000000) : Rgb(0xffffff);
-        var towards = ContrastOf(text, page) >= DividerContrast ? text : extreme;
+        var towards = ContrastOf(text, page) >= Math.Min(TintTextContrast, targets.Text) ? text : extreme;
         var blue = Rgb(terminal.Ansi[AnsiBlue]);
         var tints = isLight ? LightTints : DarkTints;
+        if (level == ContrastLevel.Terminal)
+        {
+            tints = Dimmed(tints, ContrastOf(text, page));
+        }
+
         var accentTint = Blend(towards, blue, 0.35);
 
         var selection = Tint(page, accentTint, extreme, tints.Selection);
@@ -52,56 +60,71 @@ public sealed partial class PaletteTable
         var group = Tint(page, towards, extreme, tints.Group);
         var bar = Tint(page, towards, extreme, tints.Bar);
         var button = Tint(page, towards, extreme, tints.Button);
-        var range = Tint(page, Blend(towards, blue, 0.5), extreme, ContrastOf(selection, page) * RangeContrastFactor);
+        var rangeRatio = ContrastOf(selection, page) * RangeContrastFactor;
+        var range = Tint(page, Blend(towards, blue, 0.5), extreme, rangeRatio);
+        // At the terminal level a colour is judged on the page alone; what a tint would hide is raised as it is drawn.
         Color[] surfaces = [page, dim, group, bar];
+        Color[] filled = [.. surfaces, button];
+        Color[] texts = [.. surfaces, selection, range, button];
+        if (targets.JudgesThePageOnly)
+        {
+            surfaces = [page];
+            filled = [page];
+            texts = [page];
+        }
 
-        var accent = Accent24(blue, extreme, surfaces, selection, button);
-        var good = Accent24(Rgb(terminal.Ansi[AnsiGreen]), extreme, surfaces, selection, button);
-        var bad = Accent24(Rgb(terminal.Ansi[AnsiRed]), extreme, surfaces, selection, button);
-        var warn = Accent24(Rgb(terminal.Ansi[AnsiYellow]), extreme, surfaces, selection, button);
+        var accent = Accent24(blue, extreme, filled, selection, targets);
+        var good = Accent24(Rgb(terminal.Ansi[AnsiGreen]), extreme, filled, selection, targets);
+        var bad = Accent24(Rgb(terminal.Ansi[AnsiRed]), extreme, filled, selection, targets);
+        var warn = Accent24(Rgb(terminal.Ansi[AnsiYellow]), extreme, filled, selection, targets);
         var added = Blend(page, good, 0.16);
         var removed = Blend(page, bad, 0.16);
-        good = Nudge(good, extreme, ReadableContrast, added);
-        bad = Nudge(bad, extreme, ReadableContrast, removed);
+        if (!targets.JudgesThePageOnly)
+        {
+            good = Nudge(good, extreme, targets.Text, added);
+            bad = Nudge(bad, extreme, targets.Text, removed);
+            texts = [.. texts, added, removed];
+        }
 
-        var muted = Nudge(Blend(towards, page, 0.3), extreme, ReadableContrast, surfaces);
-        var mutedOnSelection = Nudge(muted, extreme, ReadableContrast, selection);
-        var subtle = Nudge(Blend(muted, page, 0.55), extreme, SubtleTextContrast, page, group);
+        var muted = Nudge(Blend(towards, page, 0.3), extreme, targets.Muted, surfaces);
+        var mutedOnSelection = Nudge(muted, extreme, targets.Muted, selection);
+        var subtle = Nudge(Blend(muted, page, 0.55), extreme, targets.Subtle, page, group);
         var subtleOnSelection = Nudge(
             Blend(mutedOnSelection, selection, 0.3),
             extreme,
-            SubtleTextContrast,
+            targets.Subtle,
             selection,
             dim,
             added,
             removed);
-        var body = Nudge(text, extreme, ReadableContrast, [.. surfaces, selection, range, button, added, removed]);
-        var lanes = TerminalLanes(terminal, extreme, surfaces, selection);
+        var body = Nudge(text, extreme, targets.Text, texts);
+        var lanes = TerminalLanes(terminal, extreme, surfaces, selection, targets);
+        var chipText = Math.Min(targets.Text, ReadableContrast);
 
         return new PaletteTable
         {
             Accent = accent,
             Good = good,
             Bad = bad,
-            Remote = Accent24(Rgb(terminal.Ansi[AnsiMagenta]), extreme, surfaces, selection, button),
+            Remote = Accent24(Rgb(terminal.Ansi[AnsiMagenta]), extreme, filled, selection, targets),
             Warn = warn,
-            Info = Accent24(Rgb(terminal.Ansi[AnsiCyan]), extreme, surfaces, selection, button),
+            Info = Accent24(Rgb(terminal.Ansi[AnsiCyan]), extreme, filled, selection, targets),
             Muted = muted,
             MutedOnSelection = mutedOnSelection,
             Subtle = subtle,
             SubtleOnSelection = subtleOnSelection,
             AddedWord = added,
             RemovedWord = removed,
-            Border = Nudge(Blend(page, towards, 0.4), extreme, DividerContrast, page, group),
+            Border = Nudge(Blend(page, towards, 0.4), extreme, targets.Divider, page, group),
             BarBackground = bar,
             SelectionFocused = selection,
             SelectionDim = dim,
             GroupBackground = group,
             TabButtonBackground = button,
             SelectedTabBackground = button,
-            ChipForeground = ReadableOn(accent, page),
+            ChipForeground = ReadableOn(accent, page, chipText),
             ChipBackground = accent,
-            MatchForeground = ReadableOn(warn, page),
+            MatchForeground = ReadableOn(warn, page, chipText),
             MatchBackground = warn,
 
             // Default text is the terminal's own unless that does not read on the page or on a tinted row.
@@ -109,10 +132,29 @@ public sealed partial class PaletteTable
             BaseBackground = paintsBase ? page : Color.None,
             RangeBackground = range,
             Lanes = lanes,
-            LaneLabelForegrounds = ReadableOn(lanes, page),
+            LaneLabelForegrounds = ReadableOn(lanes, page, chipText),
             SelectionFocusedStyle = TextStyle.Bold,
+            TextContrast = targets.Text,
+            MarkContrast = targets.Mark,
+            TintContrast = targets.OnTint,
+            TerminalText = body,
         };
     }
+
+    // A terminal with dim text gets tints that are as much weaker.
+    private static TintRatios Dimmed(TintRatios tints, double textContrast)
+    {
+        var strength = Math.Clamp(textContrast / FullStrengthContrast, WeakestTintStrength, 1.0);
+
+        return new TintRatios(
+            Dimmed(tints.Selection, strength),
+            Dimmed(tints.Dim, strength),
+            Dimmed(tints.Group, strength),
+            Dimmed(tints.Bar, strength),
+            Dimmed(tints.Button, strength));
+    }
+
+    private static double Dimmed(double ratio, double strength) => 1 + ((ratio - 1) * strength);
 
     // The farthest step from the page towards the colour that does not pass the wanted ratio, and leaves room for text.
     private static Color Tint(Color page, Color towards, Color extreme, double ratio)
@@ -132,12 +174,17 @@ public sealed partial class PaletteTable
         return tint;
     }
 
-    // An accent reads at 4.5 on the page, its quiet tints and the tabs, and at the lower ratio on the selection.
-    private static Color Accent24(Color color, Color extreme, Color[] surfaces, Color selection, Color button)
+    // An accent reads at the text ratio on the surfaces, and at the lower one on the selection.
+    private static Color Accent24(
+        Color color,
+        Color extreme,
+        Color[] surfaces,
+        Color selection,
+        ContrastTargets targets)
     {
-        var readable = Nudge(color, extreme, ReadableContrast, [.. surfaces, button]);
+        var readable = Nudge(color, extreme, targets.Text, surfaces);
 
-        return Nudge(readable, extreme, AccentOnSelectionContrast, selection);
+        return Nudge(readable, extreme, targets.AccentOnSelection, selection);
     }
 
     // The colour moved towards black or white until it has the wanted contrast on every background.
@@ -161,7 +208,12 @@ public sealed partial class PaletteTable
         backgrounds.All(background => ContrastOf(color, background) >= minimum);
 
     // The six colours of the palette, then the bright ones that differ from them.
-    private static Color[] TerminalLanes(TerminalColors terminal, Color extreme, Color[] surfaces, Color selection)
+    private static Color[] TerminalLanes(
+        TerminalColors terminal,
+        Color extreme,
+        Color[] surfaces,
+        Color selection,
+        ContrastTargets targets)
     {
         int[] indexes = [AnsiBlue, AnsiGreen, AnsiYellow, AnsiMagenta, AnsiRed, AnsiCyan];
         var colors = indexes.Concat(indexes.Select(index => index + AnsiBrightOffset));
@@ -169,8 +221,8 @@ public sealed partial class PaletteTable
         return
         [
             .. colors
-                .Select(index => Nudge(Rgb(terminal.Ansi[index]), extreme, ReadableContrast, surfaces))
-                .Select(color => Nudge(color, extreme, AccentOnSelectionContrast, selection))
+                .Select(index => Nudge(Rgb(terminal.Ansi[index]), extreme, targets.Text, surfaces))
+                .Select(color => Nudge(color, extreme, targets.AccentOnSelection, selection))
                 .Distinct(),
         ];
     }

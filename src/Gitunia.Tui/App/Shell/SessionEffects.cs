@@ -25,4 +25,7 @@ public sealed class SessionEffects(
     /// <summary>Shows a theme in the running app.</summary>
     /// <param name="theme">The theme.</param>
     public void ApplyTheme(ThemeChoice theme) => applier.ApplyTheme(theme);
+
+    /// <inheritdoc />
+    public void ApplyContrast(ContrastLevel contrast) => applier.ApplyContrast(contrast);
 }

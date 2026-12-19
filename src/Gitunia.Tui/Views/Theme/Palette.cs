@@ -71,12 +71,18 @@ public static class Palette
         if (!isSelected)
         {
             var plain = BackgroundOf(segment, background, colors);
-            return new Attribute(foreground, plain == Color.None ? colors.BaseBackground : plain, style);
+            var shown = OnTint(segment, foreground, plain, colors);
+            return new Attribute(shown, plain == Color.None ? colors.BaseBackground : plain, style);
         }
 
         if (isRange)
         {
-            return RangeAttribute(segment, role, foreground, background, style, colors, isRangeCursor);
+            var range = RangeAttribute(segment, role, foreground, background, style, colors, isRangeCursor);
+
+            return new Attribute(
+                OnTint(segment, range.Foreground, range.Background, colors),
+                range.Background,
+                range.Style);
         }
 
         if (!role.KeepsBackground)
@@ -96,8 +102,30 @@ public static class Palette
             }
         }
 
+        foreground = OnTint(segment, foreground, background, colors);
+
         return new Attribute(foreground, background, style | (isFocused ? colors.SelectionFocusedStyle : colors.SelectionDimStyle));
     }
+
+    // The terminal level judges its colours on the page, so a tint or fill that would hide one raises it here. Default
+    // text stays the terminal's own unless it has to move.
+    private static Color OnTint(StyledSegment segment, Color foreground, Color background, PaletteTable colors)
+    {
+        if (colors.TintContrast <= 0 || IsDecoration(segment.Role))
+        {
+            return foreground;
+        }
+
+        var judged = foreground == Color.None ? colors.TerminalText : foreground;
+        var raised = PaletteTable.EnsureReadable(judged, background, colors.TintContrast);
+
+        return raised == judged ? foreground : raised;
+    }
+
+    // Whitespace marks and lines keep their own, lower floor.
+    private static bool IsDecoration(SegmentRole role) =>
+        role is SegmentRole.WhitespaceMark or SegmentRole.WhitespaceMarkAddedWord
+            or SegmentRole.WhitespaceMarkRemovedWord or SegmentRole.Border or SegmentRole.Divider;
 
     // A row of a Visual range: the range tint (or the style alone where the scheme has none) and the range style, whatever the focus.
     private static Attribute RangeAttribute(
@@ -112,7 +140,7 @@ public static class Palette
         if (!role.KeepsBackground)
         {
             background = colors.RangeBackground;
-            var minimum = segment.Role == SegmentRole.WhitespaceMark ? PaletteTable.SubtleContrast : PaletteTable.ReadableContrast;
+            var minimum = segment.Role == SegmentRole.WhitespaceMark ? colors.MarkContrast : colors.TextContrast;
             foreground = PaletteTable.EnsureReadable(foreground, background, minimum);
         }
         else if (IsChangedWord(segment.Role) && background != Color.None && colors.RangeBackground != Color.None)
@@ -121,8 +149,8 @@ public static class Palette
             // a selected character stays apart from the word around it.
             background = PaletteTable.Blend(background, colors.RangeBackground, ChangedWordRangeShare);
             var minimum = segment.Role is SegmentRole.WhitespaceMarkAddedWord or SegmentRole.WhitespaceMarkRemovedWord
-                ? PaletteTable.SubtleContrast
-                : PaletteTable.ReadableContrast;
+                ? colors.MarkContrast
+                : colors.TextContrast;
             foreground = PaletteTable.EnsureReadable(foreground, background, minimum);
         }
 
@@ -203,7 +231,7 @@ public static class Palette
             SegmentRole.RepositoryTab => new RoleAppearance(Color.None, colors.TabButtonBackground, colors.ButtonStyle, true),
             SegmentRole.RepositoryTabKey =>
                 new RoleAppearance(
-                    PaletteTable.EnsureReadable(colors.Accent, colors.TabButtonBackground, PaletteTable.ReadableContrast),
+                    PaletteTable.EnsureReadable(colors.Accent, colors.TabButtonBackground, colors.TextContrast),
                     colors.TabButtonBackground,
                     colors.ButtonStyle | TextStyle.Bold,
                     true),

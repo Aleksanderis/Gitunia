@@ -125,7 +125,7 @@ public class SettingsReducerTests
 
         Assert.Null(outcome.Commit);
         Assert.Equal(
-            [SettingRowKind.Setting, .. Enumerable.Repeat(SettingRowKind.Option, ThemeOptionCount), SettingRowKind.Setting, SettingRowKind.Setting],
+            [SettingRowKind.Setting, .. Enumerable.Repeat(SettingRowKind.Option, ThemeOptionCount), SettingRowKind.Setting, SettingRowKind.Setting, SettingRowKind.Setting],
             outcome.State.Rows.Select(row => row.Kind));
         Assert.Equal(4, outcome.State.Selected?.Index);
     }
@@ -385,7 +385,7 @@ public class SettingsReducerTests
         var byHelp = state.WithFilterText(TextField.Of("PICKER"));
         var none = state.WithFilterText(TextField.Of("zzz"));
 
-        Assert.Equal([SettingsRegistry.ThemeId], byName.Rows.Select(row => row.Definition.Id));
+        Assert.Equal([SettingsRegistry.ThemeId, SettingsRegistry.ContrastId], byName.Rows.Select(row => row.Definition.Id));
         Assert.Equal([SettingsRegistry.ScanRootsId], byHelp.Rows.Select(row => row.Definition.Id));
         Assert.Empty(none.Rows);
     }
@@ -556,7 +556,7 @@ public class SettingsReducerTests
         var collapsed = state.WithLayout(collapsed: true);
         var expanded = collapsed.WithLayout(collapsed: false);
 
-        Assert.Equal(19, collapsed.Rows.Count);
+        Assert.Equal(20, collapsed.Rows.Count);
         Assert.Equal(SettingsRegistry.ShowBranchId, collapsed.Selected?.Definition.Id);
         Assert.Equal(SettingsRegistry.ShowBranchId, expanded.Selected?.Definition.Id);
         Assert.Equal(SettingCategory.Tabs, expanded.CurrentCategory);

@@ -155,9 +155,9 @@ public sealed class SettingsScreenInput(Dispatcher host, GraphGlyphSet glyphs) :
             return DefaultMouseMap.SettingsRemoveButton;
         }
 
-        // A theme option is previewed by the first click and kept by the next on it; others are kept at once.
+        // A theme or contrast option is previewed by the first click and kept by the next on it; others are kept at once.
         var previewsOnly = row.Kind == SettingRowKind.Option && !isSecondClick
-            && row.Definition.Id == SettingsRegistry.ThemeId;
+            && row.Definition.Id is SettingsRegistry.ThemeId or SettingsRegistry.ContrastId;
         var edits = hit.Kind == SettingsHitKind.Control || (row.Kind == SettingRowKind.Option && !previewsOnly)
             || isSecondClick;
 
