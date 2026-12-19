@@ -42,7 +42,7 @@ Not included: submodules, LFS UI, hosting-provider integration, plugins.
 
 ## Install
 
-Needs Git 2.43 or newer on your `PATH`.
+Needs Git 2.43 or newer on your `PATH`. Linux x64 binaries run on any 64-bit x86 CPU (releases up to v0.22.0 may need AVX2, [#1559](https://github.com/Aleksanderis/Gitunia/issues/1559)).
 
 One line, installs the latest release (re-run it to update).
 
