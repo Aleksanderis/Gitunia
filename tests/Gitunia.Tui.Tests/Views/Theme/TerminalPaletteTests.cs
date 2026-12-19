@@ -165,6 +165,31 @@ public sealed class TerminalPaletteTests
     }
 
     [Theory]
+    [MemberData(nameof(NamesAndLevels))]
+    public void GivenATerminalPalette_WhenColouringAChip_ThenItsTextIsTheBestOnItsOwnFill(
+        string name,
+        ContrastLevel level)
+    {
+        var colors = TableOf(SamplePalettes.Get(name), level);
+        SegmentRole[] chips =
+        [
+            SegmentRole.StatusMode, SegmentRole.ActiveTab, SegmentRole.OverlayTitle, SegmentRole.Cursor,
+            SegmentRole.JumpLabel, SegmentRole.SearchMatch, SegmentRole.StatusNoticeFresh,
+            SegmentRole.StatusWarningFresh, SegmentRole.StatusErrorFresh, SegmentRole.StatusOperation,
+        ];
+
+        foreach (var role in chips)
+        {
+            var chip = Palette.For(new StyledSegment("x", role), false, false, colors);
+            var fill = ToRgb(chip.Background);
+            var best = Math.Max(Contrast(0x000000, fill), Contrast(0xffffff, fill));
+            var ratio = Contrast(ToRgb(chip.Foreground), fill);
+
+            Assert.True(ratio >= Math.Min(ReadableRatio, best), $"{role}: {ratio:F2} of {best:F2}");
+        }
+    }
+
+    [Theory]
     [MemberData(nameof(Names))]
     public void GivenATerminalPalette_WhenAtHigh_ThenTheTintsAreNoWeakerThanAtReadable(string name)
     {

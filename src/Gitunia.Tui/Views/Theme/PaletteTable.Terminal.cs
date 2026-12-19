@@ -99,7 +99,6 @@ public sealed partial class PaletteTable
             removed);
         var body = Nudge(text, extreme, targets.Text, texts);
         var lanes = TerminalLanes(terminal, extreme, surfaces, selection, targets);
-        var chipText = Math.Min(targets.Text, ReadableContrast);
 
         return new PaletteTable
         {
@@ -122,9 +121,13 @@ public sealed partial class PaletteTable
             GroupBackground = group,
             TabButtonBackground = button,
             SelectedTabBackground = button,
-            ChipForeground = ReadableOn(accent, page, chipText),
+            // Black or white, whichever reads better on each fill: the page colour is dark on a dim blue (#1563).
+            ChipForeground = ReadableOn(accent, Color.None),
+            GoodChipForeground = ReadableOn(good, Color.None),
+            WarnChipForeground = ReadableOn(warn, Color.None),
+            BadChipForeground = ReadableOn(bad, Color.None),
             ChipBackground = accent,
-            MatchForeground = ReadableOn(warn, page, chipText),
+            MatchForeground = ReadableOn(warn, Color.None),
             MatchBackground = warn,
 
             // Default text is the terminal's own unless that does not read on the page or on a tinted row.
@@ -132,7 +135,7 @@ public sealed partial class PaletteTable
             BaseBackground = paintsBase ? page : Color.None,
             RangeBackground = range,
             Lanes = lanes,
-            // Black or white, whichever reads better: nothing else can beat both on a fill (#1561).
+            // Nothing else can beat both black and white on a fill (#1561).
             LaneLabelForegrounds = ReadableOn(lanes, Color.None),
             SelectionFocusedStyle = TextStyle.Bold,
             TextContrast = targets.Text,
