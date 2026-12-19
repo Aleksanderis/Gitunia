@@ -16,6 +16,9 @@ public sealed class TerminalModes(int inputDescriptor = TerminalModes.StandardIn
     private const int ApplyNow = 0;
     private const int StandardInputHandle = -10;
     private const int StandardOutputHandle = -11;
+    private const uint ProcessedOutput = 0x0001;
+    private const uint VirtualTerminalProcessing = 0x0004;
+    private const uint VirtualTerminalInput = 0x0200;
 
     private byte[]? _termios;
     private uint? _inputMode;
@@ -59,6 +62,28 @@ public sealed class TerminalModes(int inputDescriptor = TerminalModes.StandardIn
         if (_outputMode is { } outputMode)
         {
             WriteConsoleMode(StandardOutputHandle, outputMode);
+        }
+    }
+
+    /// <summary>
+    /// Windows: after <see cref="Capture"/>, makes the console act on escape sequences and deliver the terminal's
+    /// replies as input, until <see cref="Restore"/>. Does nothing elsewhere.
+    /// </summary>
+    public void EnableVirtualTerminal()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        if (_inputMode is { } inputMode)
+        {
+            WriteConsoleMode(StandardInputHandle, inputMode | VirtualTerminalInput);
+        }
+
+        if (_outputMode is { } outputMode)
+        {
+            WriteConsoleMode(StandardOutputHandle, outputMode | ProcessedOutput | VirtualTerminalProcessing);
         }
     }
 
