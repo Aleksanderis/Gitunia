@@ -43,6 +43,8 @@ The set of categories and settings is the table below; the screen is generated f
 | Appearance | Graph line style | choice (light, heavy) | `laneStyle` | owner request |
 | Tabs | Show branch in tab name | toggle | `tabs.showBranch` | #453 |
 | Repositories | Scan roots | path list | `scanRoots` | #453 |
+| Repositories | Reload last session on startup | toggle | `reloadSession` | #1546 |
+| Repositories | Open the current working directory on startup | toggle | `openCurrentDirectory` | #1546 |
 | Keys | Which-key popup | choice (on, off) | `hints.whichKey` | #837 |
 | Keys | Status bar hints | choice (full, minimal, off) | `hints.statusBar` | #837 |
 | Keys | Command level | choice (everyday, advanced, advanced+) | `commandLevel` | #839 |

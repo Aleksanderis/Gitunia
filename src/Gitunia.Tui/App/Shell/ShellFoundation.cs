@@ -48,7 +48,8 @@ public sealed class ShellFoundation
         Engine = new KeymapEngine(startup.Keymap.Table);
         Store = new SessionStore(platform.StateDirectory);
         // Startup, before the UI runs: a one-off blocking read of the small session file.
-        Restored = Store.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+        var loaded = Store.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+        Restored = Config.Options.ReloadSession ? loaded : loaded.WithoutTabs();
         Terminal = new TerminalHost(launch.DriverName, Config, handOff);
         Host = new Dispatcher(InitialState(), Terminal.Invoker);
         Statuses = new StatusReporter(Host);
@@ -89,7 +90,7 @@ public sealed class ShellFoundation
     /// <summary>Where the session is saved.</summary>
     public SessionStore Store { get; }
 
-    /// <summary>The session of the last run.</summary>
+    /// <summary>The session of the last run, without its tabs when the config turns their reload off.</summary>
     public SessionLoadResult Restored { get; }
 
     /// <summary>The terminal application.</summary>

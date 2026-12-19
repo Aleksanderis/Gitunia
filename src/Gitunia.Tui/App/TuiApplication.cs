@@ -4,10 +4,10 @@ using Gitunia.App;
 using Gitunia.App.Picker;
 using Gitunia.App.Tabs;
 using Gitunia.Git.Execution;
-using Gitunia.Git.Repositories.Models;
 using Gitunia.Platform;
 using Gitunia.Tui.App.Config;
 using Gitunia.Tui.App.Shell;
+using Gitunia.Tui.App.Startup;
 
 namespace Gitunia.Tui.App;
 
@@ -42,11 +42,11 @@ public sealed class TuiApplication(GitServices services, ConsoleCapabilities det
     /// Builds the shell while <paramref name="discovery"/> still runs, awaits it just before the first dispatch and runs
     /// the UI until the user quits.
     /// </summary>
-    /// <param name="discovery">Resolves the repository to open on top of the restored session (null for none).</param>
+    /// <param name="discovery">Resolves the repository to open on top of the restored session.</param>
     /// <exception cref="Gitunia.Git.Execution.Exceptions.GitException">
     /// Discovery failed: the shell (and the terminal driver) is disposed first, so the caller prints on the normal screen.
     /// </exception>
-    public int Run(Task<RepositoryLocation?> discovery)
+    public int Run(Task<StartupRepository> discovery)
     {
         using var shell = new ShellComposition(
             services,
@@ -56,8 +56,8 @@ public sealed class TuiApplication(GitServices services, ConsoleCapabilities det
         new ShellWiring(shell).Connect();
         // Entry point of a synchronous Main: nothing else needs this thread, blocking is safe. A failure leaves through
         // the using above, which tears the terminal down before the caller prints the message.
-        var location = discovery.GetAwaiter().GetResult();
-        Start(shell, location);
+        var repository = discovery.GetAwaiter().GetResult();
+        Start(shell, repository);
         try
         {
             shell.Foundation.Terminal.Run(shell.Foundation.Chrome.Window);
@@ -72,7 +72,7 @@ public sealed class TuiApplication(GitServices services, ConsoleCapabilities det
         return 0;
     }
 
-    private void Start(ShellComposition shell, RepositoryLocation? location)
+    private void Start(ShellComposition shell, StartupRepository repository)
     {
         var foundation = shell.Foundation;
         var host = foundation.Host;
@@ -80,6 +80,11 @@ public sealed class TuiApplication(GitServices services, ConsoleCapabilities det
         if (foundation.Restored.Detail is { Length: > 0 } restoreNotice)
         {
             foundation.Statuses.Warning(restoreNotice);
+        }
+
+        if (repository.Notice is { } notice)
+        {
+            foundation.Statuses.Warning(notice);
         }
 
         ConfigStartup.Report(foundation.Config.Keymap.Problems, foundation.Statuses);
@@ -95,7 +100,7 @@ public sealed class TuiApplication(GitServices services, ConsoleCapabilities det
         shell.Effects.StatusPoller.Start();
         shell.Effects.WorktreePoller.Start();
         shell.Effects.AutoFetch.Start();
-        if (location is not null)
+        if (repository.Location is { } location)
         {
             host.Dispatch(new OpenRepositoryCommand(location));
         }

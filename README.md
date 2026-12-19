@@ -63,7 +63,7 @@ Other ways to install: Linux `.deb`/`.rpm`, Arch/Omarchy `.pkg.tar.zst` (x64 and
 ## Quick start
 
 ```
-gitunia                 # restore the last session, or show the repository picker
+gitunia                 # restore the last session, or show the repository picker (configurable)
 gitunia ~/Projects/foo  # open a repository (any subfolder resolves to its root)
 ```
 

@@ -4,7 +4,6 @@ using Gitunia.App.Updates;
 using Gitunia.Core;
 using Gitunia.Git.Execution;
 using Gitunia.Git.Execution.Exceptions;
-using Gitunia.Git.Execution.Models;
 using Gitunia.Git.Rebase;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Platform;
@@ -12,6 +11,7 @@ using Gitunia.Platform.Updates;
 using Gitunia.Tui.App;
 using Gitunia.Tui.App.CommandLine;
 using Gitunia.Tui.App.Config;
+using Gitunia.Tui.App.Startup;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Panes;
 using Gitunia.Tui.Views.Theme;
@@ -64,15 +64,19 @@ public static class Program
         var runner = new GitRunner(new GitRunnerOptions(gitExecutable));
         var versionCheck = new GitVersionDetector(runner).DetectAsync(CancellationToken.None);
         var services = GitServices.Create(runner, new PaletteLaneColors());
-        if (options.RepositoryPath is not null && !options.PrintsFrame)
+        var startup = new StartupRepositoryResolver(services, PlatformInfo.Current.ConfigDirectory);
+        var target = options.PrintsFrame
+            ? new StartupTarget(options.RepositoryPath, IsCurrentDirectory: false)
+            : startup.Target(options.RepositoryPath);
+        if (target.Path is not null && !options.PrintsFrame)
         {
             // The graph read starts from the given path while discovery resolves it (#1392): one process start
             // less in front of the first rows. Dropped when discovery fails.
-            services.RepositoryLoader.PrefetchGraph(options.RepositoryPath);
+            services.RepositoryLoader.PrefetchGraph(target.Path);
         }
 
         // Runs while the shell is built (#1450); a failure surfaces when the task is awaited.
-        var discovery = ResolveStartupAsync(services, options.RepositoryPath, versionCheck);
+        var discovery = startup.ResolveAsync(target, versionCheck);
 
         if (options.PrintsFrame)
         {
@@ -120,38 +124,12 @@ public static class Program
         }
     }
 
-    // Discovery, then the git version check (the first failure wins). A failure drops the unclaimed prefetch.
-    private static async Task<RepositoryLocation?> ResolveStartupAsync(
-        GitServices services,
-        string? repositoryPath,
-        Task<GitVersion> versionCheck)
-    {
-        RepositoryLocation? location = null;
-        try
-        {
-            if (repositoryPath is not null)
-            {
-                location = await services.Discovery.DiscoverAsync(repositoryPath, CancellationToken.None).ConfigureAwait(false);
-                services.RepositoryLoader.ConfirmPrefetch(location);
-            }
-
-            await versionCheck.ConfigureAwait(false);
-        }
-        catch (GitException)
-        {
-            services.RepositoryLoader.DiscardPrefetch();
-            throw;
-        }
-
-        return location;
-    }
-
     // Entry point of a synchronous Main: blocking on the startup task is safe. Prints a failure and returns false.
-    private static bool TryAwait(Task<RepositoryLocation?> discovery, out RepositoryLocation? location)
+    private static bool TryAwait(Task<StartupRepository> discovery, out RepositoryLocation? location)
     {
         try
         {
-            location = discovery.GetAwaiter().GetResult();
+            location = discovery.GetAwaiter().GetResult().Location;
 
             return true;
         }

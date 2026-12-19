@@ -29,6 +29,17 @@ public sealed record ConfigDocument
     public JsonElement? WatchFiles { get; init; }
 
     /// <summary>
+    /// <c>true</c> (default) brings the tabs of the last run back, read by <c>OptionsConfigurator</c>.
+    /// </summary>
+    public JsonElement? ReloadSession { get; init; }
+
+    /// <summary>
+    /// <c>true</c> lets a start without a path open the current directory's repository, read by
+    /// <c>OptionsConfigurator</c>.
+    /// </summary>
+    public JsonElement? OpenCurrentDirectory { get; init; }
+
+    /// <summary>
     /// <c>none</c> (default), <c>rounded</c> or <c>angled</c>: the ends of the branch label chips, read by
     /// <c>OptionsConfigurator</c>.
     /// </summary>

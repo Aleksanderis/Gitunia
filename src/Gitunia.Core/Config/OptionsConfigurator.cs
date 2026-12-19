@@ -22,6 +22,8 @@ public static class OptionsConfigurator
     private const string UpdateCheckKey = "updateCheck";
     private const string AutoFetchKey = "autoFetch";
     private const string AutoFetchMinutesKey = "autoFetchMinutes";
+    private const string ReloadSessionKey = "reloadSession";
+    private const string OpenCurrentDirectoryKey = "openCurrentDirectory";
     private const string LabelCapsKey = "labelCaps";
     private const string LaneStyleKey = "laneStyle";
     private const string ContrastKey = "contrast";
@@ -76,6 +78,8 @@ public static class OptionsConfigurator
             ParseAutoFetchMinutes(document.AutoFetchMinutes, problems))
         {
             Contrast = ParseContrast(document.Contrast, problems),
+            ReloadSession = ParseReloadSession(document.ReloadSession, problems),
+            OpenCurrentDirectory = ParseOpenCurrentDirectory(document.OpenCurrentDirectory, problems),
             DiffView = ParseDiff(document.Diff, problems),
         };
 
@@ -421,6 +425,44 @@ public static class OptionsConfigurator
                 + $"using {DiffOptions.DefaultContextLines}"));
 
         return prefs;
+    }
+
+    /// <summary>The <c>reloadSession</c> flag (#1546): on unless the file says false; anything else gives true.</summary>
+    public static bool ParseReloadSession(JsonElement? value, ICollection<ConfigProblem> problems)
+    {
+        if (value is null or { ValueKind: JsonValueKind.Null })
+        {
+            return true;
+        }
+
+        if (value.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            return value.Value.GetBoolean();
+        }
+
+        problems.Add(new ConfigProblem(ReloadSessionKey, "reloadSession must be true or false, using true"));
+
+        return true;
+    }
+
+    /// <summary>The <c>openCurrentDirectory</c> flag (#1546): off unless the file says true.</summary>
+    public static bool ParseOpenCurrentDirectory(JsonElement? value, ICollection<ConfigProblem> problems)
+    {
+        if (value is null or { ValueKind: JsonValueKind.Null })
+        {
+            return false;
+        }
+
+        if (value.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            return value.Value.GetBoolean();
+        }
+
+        problems.Add(new ConfigProblem(
+            OpenCurrentDirectoryKey,
+            "openCurrentDirectory must be true or false, using false"));
+
+        return false;
     }
 
     /// <summary>The <c>watchFiles</c> flag; anything but true or false gives false.</summary>
