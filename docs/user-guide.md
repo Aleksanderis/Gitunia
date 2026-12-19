@@ -69,7 +69,7 @@ Gitunia looks for a newer release in the background, at most once a day (the ans
 
 - Sidebar (branches, remotes, tags, stashes, worktrees), commit graph, detail pane (Details, Changes, Files).
 - `Tab` or `Ctrl-w h/j/k/l` moves between panes. `<space>z` zooms one.
-- `<space>s` toggles the Changes view.
+- `<space>s` toggles the Changes view. While the worktree has changes, the history also has an `Uncommitted changes` row above the commits with the staged, unstaged and conflicted counts: `Enter` or a double-click on it opens the Changes view, and `Esc` there returns to it.
 - In the Changes view `<space>i` on an untracked file or folder offers the lines to add to `.gitignore` (this path, its extension, its folder) and shows each before you pick one with a key; the file leaves the list at once.
 
 | Key | Does |

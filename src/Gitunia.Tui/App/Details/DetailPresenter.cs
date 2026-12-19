@@ -14,7 +14,6 @@ using Gitunia.Tui.App.Tabs;
 using Gitunia.Tui.Rendering.Details;
 using Gitunia.Tui.Rendering.Sidebar;
 using Gitunia.Tui.Views;
-using Gitunia.Tui.Views.Lists;
 
 namespace Gitunia.Tui.App.Details;
 
@@ -87,7 +86,7 @@ public sealed class DetailPresenter : IStashViewHost, IIssueLinkView
         var session = ActiveSession();
         if (session is not null && _panes.Graph.SelectedItem is { } item)
         {
-            var commitIndex = GraphListSource.CommitIndexOf(item);
+            var commitIndex = session.Source.CommitIndexOf(item);
             if (commitIndex >= 0 && commitIndex < session.Graph.Count)
             {
                 session.Details.Select(
@@ -108,7 +107,7 @@ public sealed class DetailPresenter : IStashViewHost, IIssueLinkView
             return;
         }
 
-        var commitIndex = _panes.Graph.SelectedItem is { } item ? GraphListSource.CommitIndexOf(item) : -1;
+        var commitIndex = _panes.Graph.SelectedItem is { } item ? session.Source.CommitIndexOf(item) : -1;
         var stashName = StashViewController.ShownName(session);
         var entry = StashViewController.ShownEntry(session)
             ?? (commitIndex >= 0 && commitIndex < session.Graph.Count ? session.Graph[commitIndex] : null);

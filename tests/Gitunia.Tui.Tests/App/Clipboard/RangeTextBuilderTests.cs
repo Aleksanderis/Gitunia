@@ -21,7 +21,7 @@ public class RangeTextBuilderTests
             CommitFactory.Commit(2, "b", [1]),
             CommitFactory.Commit(1, "a", []));
 
-        var text = RangeTextBuilder.Graph(graph, new RowRange(2, 1));
+        var text = RangeTextBuilder.Graph(graph, new RowRange(2, 1), 0);
 
         Assert.Equal($"{CommitFactory.Id(2)}\n{CommitFactory.Id(1)}\n", text);
     }
@@ -31,7 +31,7 @@ public class RangeTextBuilderTests
     {
         var graph = CommitFactory.Graph(CommitFactory.Commit(1, "a", []));
 
-        Assert.Equal($"{CommitFactory.Id(1)}\n", RangeTextBuilder.Graph(graph, new RowRange(0, 9)));
+        Assert.Equal($"{CommitFactory.Id(1)}\n", RangeTextBuilder.Graph(graph, new RowRange(0, 9), 0));
     }
 
     [Fact]

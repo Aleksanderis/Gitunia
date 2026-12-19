@@ -4,7 +4,6 @@ using Gitunia.Git.Refs.Models;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Tui.App.Tabs;
 using Gitunia.Tui.Input;
-using Gitunia.Tui.Rendering.Screen;
 using Gitunia.Tui.Views.Lists;
 
 namespace Gitunia.Tui.App.Shell;
@@ -21,12 +20,17 @@ public sealed class TerminalGraphView(ShellFoundation foundation) : IGraphView
 
     /// <inheritdoc />
     public int SelectedRow() =>
-        foundation.Panes.Graph.SelectedItem is { } item ? GraphListSource.CommitIndexOf(item) : -1;
+        foundation.Panes.Graph is { SelectedItem: { } item, Source: GraphListSource source }
+            ? source.CommitIndexOf(item)
+            : -1;
 
     /// <inheritdoc />
     public void SelectRow(int row)
     {
-        foundation.Panes.Graph.SelectedItem = row + ScreenLayout.ReservedLeadingRows;
+        var leading = ActiveSession()?.Source.LeadingRows ?? 0;
+
+        // A cancelled search goes back to row -1, the row above the commits.
+        foundation.Panes.Graph.SelectedItem = Math.Max(0, row + leading);
         foundation.Panes.Graph.EnsureSelectedItemVisible();
     }
 

@@ -2,7 +2,6 @@ using Gitunia.App;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Tui.App.Tabs;
 using Gitunia.Tui.App.WorkingTree;
-using Gitunia.Tui.Rendering.Screen;
 using Gitunia.Tui.Search;
 using Gitunia.Tui.Views;
 
@@ -35,7 +34,7 @@ public sealed class JumpTargets(
                 PaneKind.Graph,
                 session.Source,
                 panes.Graph,
-                ScreenLayout.ReservedLeadingRows),
+                session.Source.LeadingRows),
             PaneKind.Diff => diffPane.JumpTarget(),
             PaneKind.Detail => new ListJumpTarget(PaneKind.Detail, session.DetailSource, panes.Detail, 0),
             PaneKind.WorkingUnstaged => new ListJumpTarget(PaneKind.WorkingUnstaged, panes.UnstagedSource, panes.WorkingUnstaged, 0),

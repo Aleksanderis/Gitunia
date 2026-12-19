@@ -26,6 +26,8 @@ namespace Gitunia.Core.Workspaces.Repositories;
 /// session; read it through <see cref="DiffPane"/>.</param>
 /// <param name="WorkingListWidth">Columns of the Changes view file lists the user set, null for automatic. A wish: the
 /// layout clamps it. Not saved with the session.</param>
+/// <param name="IsUncommittedRowSelected">The graph cursor is on the <c>Uncommitted changes</c> row, not on a commit
+/// (#1557). Not saved with the session.</param>
 public sealed record RepositoryViewState(
     ObjectId? SelectedCommit,
     int ScrollOffset,
@@ -40,7 +42,8 @@ public sealed record RepositoryViewState(
     ObjectId? CompareMark = null,
     DetailTreeState? FileTree = null,
     DiffPaneState? Diff = null,
-    int? WorkingListWidth = null)
+    int? WorkingListWidth = null,
+    bool IsUncommittedRowSelected = false)
 {
     /// <summary>The tab's file tree state, empty when none was set.</summary>
     public DetailTreeState DetailTree => FileTree ?? DetailTreeState.Empty;

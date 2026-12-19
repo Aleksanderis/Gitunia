@@ -6,7 +6,6 @@ using Gitunia.Tui.App.Details;
 using Gitunia.Tui.App.Stash;
 using Gitunia.Tui.App.Tabs;
 using Gitunia.Tui.Views;
-using Gitunia.Tui.Views.Lists;
 
 namespace Gitunia.Tui.App.Shell;
 
@@ -57,7 +56,7 @@ public sealed class GraphSelectionPresenter
         // While the binder swaps or restores the list, the tab's saved selection must not be overwritten, but the details still follow.
         var record = recordSelection && !_binder.IsSuspended;
         var keepStash = _stash.KeepsViewOnSelectionChange(_binder.IsSuspended || _binder.IsReplacing);
-        var commitIndex = GraphListSource.CommitIndexOf(item);
+        var commitIndex = session.Source.CommitIndexOf(item);
         if (commitIndex >= 0 && commitIndex < session.Graph.Count)
         {
             var entry = session.Graph[commitIndex];
@@ -73,9 +72,15 @@ public sealed class GraphSelectionPresenter
                 _detail.RefreshDetail();
             }
         }
-        else if (commitIndex >= session.Graph.Count && !keepStash)
+        else if (commitIndex < 0 && record)
         {
-            // The continues-below marker holds no commit: the detail pane must not keep showing the previous one.
+            _host.Dispatch(new TabCommand(tabId.Value, new SelectUncommittedRowCommand()));
+        }
+
+        // The continues-below marker and the row above the commits hold no commit.
+        if ((commitIndex < 0 || commitIndex >= session.Graph.Count) && !keepStash)
+        {
+            // The detail pane must not keep showing the previous one.
             _detail.RefreshDetail();
         }
 

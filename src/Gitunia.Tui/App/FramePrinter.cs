@@ -14,6 +14,7 @@ using Gitunia.Git;
 using Gitunia.Git.Commits.Models;
 using Gitunia.Git.Refs.Models;
 using Gitunia.Git.Repositories.Models;
+using Gitunia.Git.Status.Models;
 using Gitunia.Tui.Rendering.Details;
 using Gitunia.Tui.Rendering.Diff;
 using Gitunia.Tui.Rendering.Graph;
@@ -110,10 +111,11 @@ public sealed class FramePrinter
             string.Empty);
         var repositoryState = await ReadTabAsync(location, head, cancellationToken);
         var sidebar = new SidebarModel(SidebarBuilder.Build(repositoryState), 0, 0, string.Empty, false, false);
+        var uncommitted = UncommittedChanges.Of(repositoryState);
         var lines = ScreenComposer.Compose(
             model,
             graph,
-            ScreenLayout.ReservedLeadingRows,
+            uncommitted is null ? 0 : 1,
             0,
             width,
             height,
@@ -124,7 +126,8 @@ public sealed class FramePrinter
             diff,
             diff is null ? null : arrangement,
             UpstreamGoneBranches.Of(repositoryState.Refs),
-            RemoteNamedBranches.Of(repositoryState.Refs));
+            RemoteNamedBranches.Of(repositoryState.Refs),
+            uncommitted);
         if (colors is not null)
         {
             await output.WriteAsync(AnsiFrameWriter.Render(lines, colors).AsMemory(), cancellationToken);
@@ -216,6 +219,18 @@ public sealed class FramePrinter
             tab = RepositoryReducer.Reduce(tab, command);
         }
 
-        return tab;
+        // A bare repository has no working tree and so no row above the commits.
+        if (location.IsBare)
+        {
+            return tab;
+        }
+
+        var status = await _services.Status.ReadStatusAsync(
+            location,
+            false,
+            UntrackedFilesMode.All,
+            cancellationToken);
+
+        return RepositoryReducer.Reduce(tab, new WorkingTreeLoadedCommand(status));
     }
 }

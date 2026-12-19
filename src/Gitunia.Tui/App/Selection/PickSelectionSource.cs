@@ -26,14 +26,14 @@ public sealed class PickSelectionSource(
             return new PickSelection(chosen.RowKind, chosen.CommitHash is { } hash ? [hash] : []);
         }
 
-        var graph = sessions.ActiveSession()?.Graph;
-        if (graph is null || visual is not { IsActive: true, Range: { } range }
+        var session = sessions.ActiveSession();
+        if (session is null || visual is not { IsActive: true, Range: { } range }
             || host.Workspace.ActiveTab?.View.FocusedPane != PaneKind.Graph)
         {
             return new PickSelection(null, chosen.CommitHash is { } selected ? [selected] : []);
         }
 
-        return new PickSelection(null, PickRange.Hashes(graph, range));
+        return new PickSelection(null, PickRange.Hashes(session.Graph, range, session.Source.LeadingRows));
     }
 
     /// <inheritdoc />

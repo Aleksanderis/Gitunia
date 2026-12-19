@@ -9,13 +9,13 @@ namespace Gitunia.Tui.App.Clipboard;
 /// <summary>Builds the clipboard text of a Visual-mode range for each pane; pure, so it runs without a terminal.</summary>
 public static class RangeTextBuilder
 {
-    /// <summary>One commit hash per line for the commits the range covers (the reserved leading rows hold none).</summary>
-    public static string Graph(CommitGraph graph, RowRange range)
+    /// <summary>One commit hash per line for the commits the range covers (the rows above the commits hold none).</summary>
+    public static string Graph(CommitGraph graph, RowRange range, int leadingRows)
     {
         var builder = new StringBuilder();
         for (var item = range.First; item <= range.Last; item++)
         {
-            var commitIndex = GraphListSource.CommitIndexOf(item);
+            var commitIndex = item - leadingRows;
             if (commitIndex >= 0 && commitIndex < graph.Count)
             {
                 builder.Append(graph[commitIndex].Id).Append('\n');

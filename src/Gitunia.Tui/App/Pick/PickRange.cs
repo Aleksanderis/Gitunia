@@ -1,6 +1,5 @@
 using Gitunia.Core.Graph;
 using Gitunia.Core.Lists;
-using Gitunia.Tui.Views.Lists;
 
 namespace Gitunia.Tui.App.Pick;
 
@@ -8,13 +7,13 @@ namespace Gitunia.Tui.App.Pick;
 public static class PickRange
 {
     /// <summary>
-    /// The commits of the rows, newest first as the graph shows them. Reserved leading rows and rows past the loaded
+    /// The commits of the rows, newest first as the graph shows them. The rows above the commits and rows past the loaded
     /// end are left out, so a range that reaches beyond the graph never reads outside it.
     /// </summary>
-    public static IReadOnlyList<string> Hashes(CommitGraph graph, RowRange range)
+    public static IReadOnlyList<string> Hashes(CommitGraph graph, RowRange range, int leadingRows)
     {
-        var first = Math.Max(0, GraphListSource.CommitIndexOf(range.First));
-        var last = Math.Min(graph.Count - 1, GraphListSource.CommitIndexOf(range.Last));
+        var first = Math.Max(0, range.First - leadingRows);
+        var last = Math.Min(graph.Count - 1, range.Last - leadingRows);
         if (last < first)
         {
             return [];

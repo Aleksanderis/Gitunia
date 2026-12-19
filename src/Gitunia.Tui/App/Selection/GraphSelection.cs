@@ -8,7 +8,6 @@ using Gitunia.Git;
 using Gitunia.Tui.App.Compare;
 using Gitunia.Tui.App.Stash;
 using Gitunia.Tui.App.Tabs;
-using Gitunia.Tui.Rendering.Screen;
 using Gitunia.Tui.Views;
 using Gitunia.Tui.Views.Lists;
 
@@ -38,7 +37,7 @@ public sealed class GraphSelection(
     /// <summary>The hash of the commit under the graph cursor, null on a row without one.</summary>
     public string? GraphCommitHash()
     {
-        var index = panes.Graph.SelectedItem is { } item ? GraphListSource.CommitIndexOf(item) : -1;
+        var index = SelectedIndex();
         var graph = sessions.ActiveSession()?.Graph;
 
         return graph is not null && index >= 0 && index < graph.Count ? graph[index].Id.ToString() : null;
@@ -47,7 +46,7 @@ public sealed class GraphSelection(
     /// <summary>The root commit has no parents, so no outgoing edge; its menu also offers the rebase of the whole history (#561).</summary>
     public bool IsSelectedCommitRoot()
     {
-        var index = panes.Graph.SelectedItem is { } item ? GraphListSource.CommitIndexOf(item) : -1;
+        var index = SelectedIndex();
         var graph = sessions.ActiveSession()?.Graph;
 
         return graph is not null
@@ -69,7 +68,13 @@ public sealed class GraphSelection(
 
     /// <summary>Moves the graph cursor to a graph index and scrolls it into view.</summary>
     /// <param name="index">The index in the graph.</param>
-    public void SelectIndex(int index) => SelectItem(index + ScreenLayout.ReservedLeadingRows);
+    public void SelectIndex(int index)
+    {
+        if (panes.Graph.Source is GraphListSource source)
+        {
+            SelectItem(source.ItemOf(index));
+        }
+    }
 
     /// <summary>Moves the graph cursor to a commit; the reason it cannot is returned (empty on success).</summary>
     /// <param name="tabId">The tab.</param>
@@ -98,4 +103,8 @@ public sealed class GraphSelection(
 
         return string.Empty;
     }
+
+    // -1 on the row above the commits and without a cursor.
+    private int SelectedIndex() =>
+        panes.Graph is { SelectedItem: { } item, Source: GraphListSource source } ? source.CommitIndexOf(item) : -1;
 }

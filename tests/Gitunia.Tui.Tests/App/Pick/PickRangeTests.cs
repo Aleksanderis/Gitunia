@@ -1,7 +1,6 @@
 using Gitunia.Core.Graph;
 using Gitunia.Core.Lists;
 using Gitunia.Tui.App.Pick;
-using Gitunia.Tui.Rendering.Screen;
 using Gitunia.Tui.Tests.Rendering.Graph;
 using Xunit;
 
@@ -10,15 +9,15 @@ namespace Gitunia.Tui.Tests.App.Pick;
 [Trait("Os", "Independent")]
 public class PickRangeTests
 {
-    private static readonly int Lead = ScreenLayout.ReservedLeadingRows;
+    private const int Lead = 1;
 
     [Fact]
     public void GivenARangeInsideTheGraph_WhenConverting_ThenTheCommitsComeNewestFirstInEitherDirection()
     {
         var graph = Graph();
 
-        var down = PickRange.Hashes(graph, new RowRange(Lead + 1, Lead + 2));
-        var up = PickRange.Hashes(graph, new RowRange(Lead + 2, Lead + 1));
+        var down = PickRange.Hashes(graph, new RowRange(Lead + 1, Lead + 2), Lead);
+        var up = PickRange.Hashes(graph, new RowRange(Lead + 2, Lead + 1), Lead);
 
         Assert.Equal([graph[1].Id.ToString(), graph[2].Id.ToString()], down);
         Assert.Equal(down, up);
@@ -29,7 +28,7 @@ public class PickRangeTests
     {
         var graph = Graph();
 
-        var hashes = PickRange.Hashes(graph, new RowRange(0, Lead + 50));
+        var hashes = PickRange.Hashes(graph, new RowRange(0, Lead + 50), Lead);
 
         Assert.Equal(3, hashes.Count);
     }
@@ -37,7 +36,7 @@ public class PickRangeTests
     [Fact]
     public void GivenARangeOnlyOnReservedRows_WhenConverting_ThenNothingIsReturned()
     {
-        Assert.Empty(PickRange.Hashes(Graph(), new RowRange(-2, -1)));
+        Assert.Empty(PickRange.Hashes(Graph(), new RowRange(-2, -1), Lead));
     }
 
     private static CommitGraph Graph() => CommitFactory.Graph(

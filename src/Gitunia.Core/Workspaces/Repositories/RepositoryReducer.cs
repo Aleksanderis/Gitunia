@@ -12,7 +12,11 @@ public static class RepositoryReducer
     /// <summary>Applies a command to one tab's state.</summary>
     public static RepositoryState Reduce(RepositoryState state, RepositoryCommand command) => command switch
     {
-        SelectCommitCommand select => state with { View = state.View with { SelectedCommit = select.Commit } },
+        SelectCommitCommand select => state with
+        {
+            View = state.View with { SelectedCommit = select.Commit, IsUncommittedRowSelected = false },
+        },
+        SelectUncommittedRowCommand => state with { View = state.View with { IsUncommittedRowSelected = true } },
         ScrollToCommand scroll => state with { View = state.View with { ScrollOffset = Math.Max(0, scroll.Offset) } },
         SetFilterCommand filter => state with { View = state.View with { FilterText = filter.Text } },
         FocusPaneCommand focus => FocusPane(state, focus.Pane),
