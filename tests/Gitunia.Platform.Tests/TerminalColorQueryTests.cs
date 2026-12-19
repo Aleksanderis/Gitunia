@@ -67,16 +67,44 @@ public class TerminalColorQueryTests
         Assert.EndsWith("\u001b]4;15;?\u001b\\", query, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void GivenNotInteractive_WhenQuerying_ThenNothingIsAskedAndTheAnswerIsUnknown() =>
-        Assert.Null(TerminalColorQuery.Query(false, "xterm-256color", TimeSpan.FromSeconds(5)));
-
     [Theory]
-    [InlineData(null)]
-    [InlineData("dumb")]
-    [InlineData("linux")]
-    public void GivenTerminalWithoutOsc_WhenQuerying_ThenUnknown(string? term) =>
-        Assert.Null(TerminalColorQuery.Query(true, term, TimeSpan.FromSeconds(5)));
+    [InlineData(false, "xterm-256color", null, true)]
+    [InlineData(false, null, null, false)]
+    [InlineData(false, "dumb", null, false)]
+    [InlineData(false, "linux", null, false)]
+    [InlineData(false, "xterm-256color", "session", true)]
+    [InlineData(false, null, "session", false)]
+    [InlineData(true, null, "session", true)]
+    [InlineData(true, "xterm-256color", "session", true)]
+    [InlineData(true, "dumb", "session", false)]
+    [InlineData(true, null, null, false)]
+    [InlineData(true, "xterm-256color", null, false)]
+    public void GivenTheTerminal_WhenAskingWhetherItCanBeQueried_ThenOnlyOscTerminalsAndWindowsTerminalCan(
+        bool isWindows,
+        string? term,
+        string? windowsTerminalSession,
+        bool expected)
+    {
+        var environment = new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            ["TERM"] = term,
+            ["WT_SESSION"] = windowsTerminalSession,
+        };
+
+        var platform = new TerminalPlatform(environment.GetValueOrDefault, () => isWindows);
+
+        Assert.Equal(expected, platform.CanQueryColors(new ConsoleCapabilities(true, ColorDepth.TrueColor, true)));
+    }
+
+    [Fact]
+    public void GivenNotInteractive_WhenQueryingThroughThePlatform_ThenNothingCanBeAsked()
+    {
+        var capabilities = new ConsoleCapabilities(false, ColorDepth.TrueColor, true);
+        var platform = new TerminalPlatform(_ => "xterm");
+
+        Assert.False(platform.CanQueryColors(capabilities));
+        Assert.Null(platform.QueryColors(capabilities));
+    }
 
     [Fact]
     public void GivenNoColor_WhenQueryingThroughThePlatform_ThenNothingCanBeAsked()

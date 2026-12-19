@@ -12,27 +12,41 @@ public static class TerminalColorQuery
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMilliseconds(50);
 
     /// <summary>
-    /// Whether the terminal can be asked: interactive, not Windows (conhost gives no reliable answer, Windows Terminal
-    /// is unverified, #1549) and <c>TERM</c> set to something other than <c>dumb</c> or <c>linux</c>.
+    /// Whether the terminal can be asked: interactive and <c>TERM</c> not <c>dumb</c> or <c>linux</c>. On Windows it has to
+    /// be Windows Terminal (conhost gives no reliable answer), which sets no <c>TERM</c>; elsewhere <c>TERM</c> has to
+    /// be set.
     /// </summary>
     /// <param name="interactive">Input and output are a terminal.</param>
     /// <param name="term">The <c>TERM</c> value, null when unset.</param>
-    public static bool IsSupported(bool interactive, string? term) =>
-        interactive && !OperatingSystem.IsWindows() && term is not (null or "dumb" or "linux");
-
-    /// <summary>Queries the terminal on the console. Returns null when it cannot be asked or answers nothing.</summary>
-    /// <param name="interactive">Input and output are a terminal.</param>
-    /// <param name="term">The <c>TERM</c> value, null when unset.</param>
-    /// <param name="timeout">How long to wait for the answer.</param>
-    public static TerminalColorAnswer? Query(bool interactive, string? term, TimeSpan timeout)
+    /// <param name="isWindows">The process runs on Windows.</param>
+    /// <param name="isWindowsTerminal">The terminal is Windows Terminal.</param>
+    public static bool IsSupported(bool interactive, string? term, bool isWindows, bool isWindowsTerminal)
     {
-        if (!IsSupported(interactive, term))
+        if (!interactive || term is "dumb" or "linux")
         {
-            return null;
+            return false;
         }
 
+        return isWindows ? isWindowsTerminal : term is not null;
+    }
+
+    /// <summary>
+    /// Queries the terminal on the console; call only when <see cref="IsSupported"/>. Returns null when it answers
+    /// nothing. On Windows the console takes and delivers escape sequences for the time of the query only.
+    /// </summary>
+    /// <param name="timeout">How long to wait for the answer.</param>
+    public static TerminalColorAnswer? Query(TimeSpan timeout)
+    {
+        var modes = new TerminalModes();
         try
         {
+            if (OperatingSystem.IsWindows())
+            {
+                // Without these the query is printed instead of answered, and the replies never arrive as input.
+                modes.Capture();
+                modes.EnableVirtualTerminal();
+            }
+
             // Reading the keyboard state first makes .NET put the tty in no-echo mode: a reply that arrives before
             // that is echoed onto the screen as ^[]11;rgb:... instead of being read.
             _ = Console.KeyAvailable;
@@ -51,6 +65,11 @@ public static class TerminalColorQuery
         {
             // A best-effort probe: whatever goes wrong, startup continues with the COLORFGBG fallback.
             return null;
+        }
+        finally
+        {
+            // Nothing was captured outside Windows, where .NET owns the tty settings while it reads.
+            modes.Restore();
         }
     }
 

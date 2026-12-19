@@ -30,7 +30,11 @@ public sealed class TerminalPlatform(Func<string, string?>? getEnvironmentVariab
 
     public bool CanQueryColors(ConsoleCapabilities capabilities) =>
         capabilities.Color != ColorDepth.None
-        && TerminalColorQuery.IsSupported(capabilities.IsInteractive, ReadEnvironment("TERM"));
+        && TerminalColorQuery.IsSupported(
+            capabilities.IsInteractive,
+            ReadEnvironment("TERM"),
+            _isWindows(),
+            IsWindowsTerminal());
 
     public TerminalColorAnswer? QueryColors(ConsoleCapabilities capabilities)
     {
@@ -39,10 +43,7 @@ public sealed class TerminalPlatform(Func<string, string?>? getEnvironmentVariab
             return null;
         }
 
-        return TerminalColorQuery.Query(
-            capabilities.IsInteractive,
-            ReadEnvironment("TERM"),
-            TerminalColorQuery.DefaultTimeout);
+        return TerminalColorQuery.Query(TerminalColorQuery.DefaultTimeout);
     }
 
     /// <summary>User home; falls back to the temp directory so paths never become cwd-relative.</summary>
@@ -64,6 +65,9 @@ public sealed class TerminalPlatform(Func<string, string?>? getEnvironmentVariab
             || term.StartsWith("tmux", StringComparison.Ordinal)
             || term.StartsWith("screen", StringComparison.Ordinal);
     }
+
+    // Windows Terminal sets WT_SESSION.
+    private bool IsWindowsTerminal() => _isWindows() && ReadEnvironment("WT_SESSION") is not null;
 
     private string? ReadEnvironment(string name)
     {
@@ -90,8 +94,8 @@ public sealed class TerminalPlatform(Func<string, string?>? getEnvironmentVariab
             return ColorDepth.Ansi256;
         }
 
-        // Windows Terminal sets WT_SESSION and supports VT truecolor.
-        if (_isWindows() && ReadEnvironment("WT_SESSION") is not null)
+        // Windows Terminal supports VT truecolor.
+        if (IsWindowsTerminal())
         {
             return ColorDepth.TrueColor;
         }
@@ -122,7 +126,7 @@ public sealed class TerminalPlatform(Func<string, string?>? getEnvironmentVariab
     /// known trade-off: an explicit <c>labelCaps</c> restores the caps there. Linux and macOS terminals are never classic: there is no such host, and a
     /// terminal's font cannot be asked, so they keep the full look.
     /// </summary>
-    public bool DetectClassicConsole() => _isWindows() && ReadEnvironment("WT_SESSION") is null;
+    public bool DetectClassicConsole() => _isWindows() && !IsWindowsTerminal();
 
     /// <param name="interactive">True when attached to a terminal. On Windows only then is UTF-8 assumed: redirected output
     /// and non-UI prints go through the legacy OEM code page (437, 850), where box-drawing characters turn into <c>?</c>.</param>
