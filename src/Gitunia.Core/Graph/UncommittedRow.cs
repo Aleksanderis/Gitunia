@@ -21,6 +21,7 @@ public static class UncommittedRow
         ActionIds.BranchCreate,
         ActionIds.BranchCreateOnly,
         ActionIds.BranchSwitch,
+        ActionIds.BranchCopyName,
         ActionIds.BranchRename,
         ActionIds.BranchDelete,
         ActionIds.BranchSetUpstream,
