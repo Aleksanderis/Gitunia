@@ -171,6 +171,20 @@ public sealed class TerminalPaletteTests
         Assert.Equal(usesTerminalColours, settings.TerminalColors is not null);
     }
 
+    [Fact]
+    public void GivenAKeptPage_WhenResolvingTheScheme_ThenThePreviousPageAndTextArePainted()
+    {
+        var terminal = SamplePalettes.Get("mocha");
+        var capabilities = new ConsoleCapabilities(true, ColorDepth.TrueColor, true);
+        var themes = new ThemeCatalog("no-themes");
+
+        var settings = PaletteSettings.Resolve(capabilities, true, ThemeChoice.Auto, themes, terminal, true);
+        var table = PaletteTable.For(settings);
+
+        Assert.Equal(terminal.Background, ToRgb(table.BaseBackground));
+        Assert.NotEqual(Color.None, table.BaseForeground);
+    }
+
     private static PaletteTable TableOf(TerminalColors terminal) =>
         PaletteTable.For(new PaletteSettings(ColorDepth.TrueColor, false).FollowTerminal(terminal));
 

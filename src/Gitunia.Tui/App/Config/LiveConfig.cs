@@ -27,6 +27,11 @@ public sealed class LiveConfig(StartupConfig startup, ConsoleCapabilities capabi
     /// <summary>The terminal's colours as last answered; null when it never gave all of them.</summary>
     public TerminalColors? TerminalColors { get; private set; }
 
+    /// <summary>
+    /// The terminal may no longer draw the page <see cref="TerminalColors"/> were read with, so the scheme paints it.
+    /// </summary>
+    public bool PaintsTerminalPage { get; private set; }
+
     /// <summary>What <c>~</c> stands for in a scan root.</summary>
     public string HomeDirectory { get; } = homeDirectory;
 
@@ -45,6 +50,10 @@ public sealed class LiveConfig(StartupConfig startup, ConsoleCapabilities capabi
     /// <summary>Takes the colours the terminal answered.</summary>
     /// <param name="colors">The colours.</param>
     public void ChangeTerminalColors(TerminalColors? colors) => TerminalColors = colors;
+
+    /// <summary>Says whether the scheme paints the page of the terminal's colours itself.</summary>
+    /// <param name="paints">True to paint it.</param>
+    public void ChangePaintsTerminalPage(bool paints) => PaintsTerminalPage = paints;
 
     /// <summary>Takes new options.</summary>
     /// <param name="options">The options the settings screen saved.</param>

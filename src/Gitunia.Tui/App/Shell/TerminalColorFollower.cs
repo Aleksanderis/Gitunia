@@ -6,7 +6,8 @@ namespace Gitunia.Tui.App.Shell;
 
 /// <summary>
 /// Follows the terminal's colours while the UI runs, for <c>theme = auto</c>: asks again after a colour scheme report
-/// or a focus-in and applies the answer when all of it arrived and differs. UI thread only.
+/// or a focus-in and applies the answer when all of it arrived and differs. From a multiplexer an answer with the old
+/// foreground and background and a new palette is not applied; the previous page is painted instead. UI thread only.
 /// </summary>
 /// <param name="config">The theme on screen and the colours last seen.</param>
 /// <param name="port">Writes the queries and times them.</param>
@@ -123,12 +124,16 @@ public sealed class TerminalColorFollower(LiveConfig config, ITerminalColorPort 
 
     private void Apply(TerminalColors colors)
     {
-        if (colors.Equals(config.TerminalColors) || IsStale(colors))
+        // A stale answer keeps the previous colours, page included: the terminal's own page is already the new one.
+        var paintsPage = IsStale(colors);
+        var next = paintsPage ? config.TerminalColors : colors;
+        if (paintsPage == config.PaintsTerminalPage && Equals(next, config.TerminalColors))
         {
             return;
         }
 
-        config.ChangeTerminalColors(colors);
+        config.ChangePaintsTerminalPage(paintsPage);
+        config.ChangeTerminalColors(next);
         Changed?.Invoke();
     }
 
@@ -137,6 +142,7 @@ public sealed class TerminalColorFollower(LiveConfig config, ITerminalColorPort 
     private bool IsStale(TerminalColors colors) =>
         config.Capabilities.CachesColors
         && config.TerminalColors is { } previous
+        && !colors.Equals(previous)
         && colors.Foreground == previous.Foreground
         && colors.Background == previous.Background;
 

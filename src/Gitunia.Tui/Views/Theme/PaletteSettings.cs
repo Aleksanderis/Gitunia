@@ -12,7 +12,8 @@ namespace Gitunia.Tui.Views.Theme;
 /// <see cref="ColorDepth.Ansi16"/> only the 16 named colours (the terminal's own theme decides what they look like), <see cref="ColorDepth.None"/> text styles only.
 /// </param>
 /// <param name="IsLightBackground">The terminal has a light background (darker accents, light selection tints).</param>
-/// <param name="PaintsBase">The scheme paints its own base text and background colours because the theme was forced against the terminal's background.</param>
+/// <param name="PaintsBase">The scheme paints its own base text and background colours because the theme was forced against the terminal's background, or, with <paramref name="TerminalColors"/>, because the terminal's page may
+/// no longer be the one they were read with (#1550).</param>
 /// <param name="Definition">
 /// A theme file to take the colours (24-bit) and the 16-colour overrides from, null for the built-in schemes.
 /// </param>
@@ -38,16 +39,18 @@ public sealed record PaletteSettings(
     /// <param name="theme">The configured choice.</param>
     /// <param name="themes">Where a named theme is looked up.</param>
     /// <param name="colors">The terminal's colours, null when unknown.</param>
+    /// <param name="paintsTerminalPage">Paint the foreground and background of <paramref name="colors"/>.</param>
     public static PaletteSettings Resolve(
         ConsoleCapabilities capabilities,
         bool driverEmitsTrueColor,
         ThemeChoice theme,
         ThemeCatalog themes,
-        TerminalColors? colors)
+        TerminalColors? colors,
+        bool paintsTerminalPage = false)
     {
         var settings = Choose(capabilities, driverEmitsTrueColor).OnTerminal(colors).WithTheme(theme, themes);
 
-        return theme == ThemeChoice.Auto ? settings.FollowTerminal(colors) : settings;
+        return theme == ThemeChoice.Auto ? settings.FollowTerminal(colors, paintsTerminalPage) : settings;
     }
 
     /// <summary>The same scheme told whether the terminal is light by the colours it answered; unchanged without them.</summary>
@@ -60,7 +63,8 @@ public sealed record PaletteSettings(
     /// the terminal maps to its own) when it did not give them. Other depths are unchanged.
     /// </summary>
     /// <param name="colors">The terminal's colours, null when unknown.</param>
-    public PaletteSettings FollowTerminal(TerminalColors? colors)
+    /// <param name="paintsPage">Paint the foreground and background of <paramref name="colors"/>.</param>
+    public PaletteSettings FollowTerminal(TerminalColors? colors, bool paintsPage = false)
     {
         if (Depth is not (ColorDepth.TrueColor or ColorDepth.Ansi256))
         {
@@ -72,7 +76,7 @@ public sealed record PaletteSettings(
             return this with { Depth = ColorDepth.Ansi16 };
         }
 
-        return this with { TerminalColors = colors, IsLightBackground = colors.IsLight };
+        return this with { TerminalColors = colors, IsLightBackground = colors.IsLight, PaintsBase = paintsPage };
     }
 
     /// <summary>

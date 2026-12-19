@@ -45,16 +45,6 @@ public sealed class TerminalPlatform(Func<string, string?>? getEnvironmentVariab
             TerminalColorQuery.DefaultTimeout);
     }
 
-    // TERM too: ssh from inside tmux forwards it, but not TMUX.
-    private bool DetectColorCache()
-    {
-        var term = ReadEnvironment("TERM") ?? string.Empty;
-
-        return ReadEnvironment("TMUX") is not null
-            || term.StartsWith("tmux", StringComparison.Ordinal)
-            || term.StartsWith("screen", StringComparison.Ordinal);
-    }
-
     /// <summary>User home; falls back to the temp directory so paths never become cwd-relative.</summary>
     private static string Home
     {
@@ -63,6 +53,16 @@ public sealed class TerminalPlatform(Func<string, string?>? getEnvironmentVariab
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             return string.IsNullOrEmpty(home) ? Path.GetTempPath() : home;
         }
+    }
+
+    // TERM too: ssh from inside tmux forwards it, but not TMUX.
+    private bool DetectColorCache()
+    {
+        var term = ReadEnvironment("TERM") ?? string.Empty;
+
+        return ReadEnvironment("TMUX") is not null
+            || term.StartsWith("tmux", StringComparison.Ordinal)
+            || term.StartsWith("screen", StringComparison.Ordinal);
     }
 
     private string? ReadEnvironment(string name)

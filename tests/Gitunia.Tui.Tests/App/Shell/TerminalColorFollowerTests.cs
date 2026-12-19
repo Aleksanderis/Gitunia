@@ -171,7 +171,49 @@ public sealed class TerminalColorFollowerTests
         Reply(follower, stale);
 
         Assert.Equal(previous, config.TerminalColors);
-        Assert.Equal(0, _changes);
+        Assert.True(config.PaintsTerminalPage);
+        Assert.Equal(1, _changes);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GivenAKeptPage_WhenAFreshAnswerArrives_ThenThePageIsTheTerminalsAgain(bool switchesBack)
+    {
+        var previous = SamplePalettes.Get("mocha");
+        var (follower, config) = Follower(ThemeChoice.Auto, previous, cachesColors: true);
+        var next = switchesBack ? previous : SamplePalettes.Get("latte");
+        follower.FocusGained();
+        _port.RunDue(TerminalColorFollower.Debounce);
+        Reply(follower, previous with { Ansi = SamplePalettes.Get("latte").Ansi });
+
+        follower.FocusGained();
+        _port.RunDue(TerminalColorFollower.Debounce);
+        Reply(follower, next);
+
+        Assert.False(config.PaintsTerminalPage);
+        Assert.Equal(next, config.TerminalColors);
+        Assert.Equal(2, _changes);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GivenAMultiplexer_WhenOnlyForegroundOrBackgroundIsNew_ThenItApplies(bool newForeground)
+    {
+        var previous = SamplePalettes.Get("mocha");
+        var (follower, config) = Follower(ThemeChoice.Auto, previous, cachesColors: true);
+        var changed = previous with { Background = 0x000000, Ansi = SamplePalettes.Get("latte").Ansi };
+        if (newForeground)
+        {
+            changed = previous with { Foreground = 0xffffff, Ansi = SamplePalettes.Get("latte").Ansi };
+        }
+
+        follower.FocusGained();
+        _port.RunDue(TerminalColorFollower.Debounce);
+        Reply(follower, changed);
+
+        Assert.Equal(changed, config.TerminalColors);
     }
 
     [Fact]
