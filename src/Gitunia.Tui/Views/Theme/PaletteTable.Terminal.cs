@@ -28,6 +28,12 @@ public sealed partial class PaletteTable
     // A range stands out more than the selected row by this factor.
     private const double RangeContrastFactor = 1.12;
 
+    // A tint stops before black or white text would drop below this on it, so that text stays possible.
+    private const double TintHeadroom = 5.5;
+
+    // Text dimmer than this (or than the level's own ratio, if lower) is no colour to mix tints from.
+    private const double TintTextContrast = 3.0;
+
     // Under this contrast of the terminal's own text the terminal level draws weaker tints, down to the share below.
     private const double FullStrengthContrast = 7.0;
     private const double WeakestTintStrength = 0.5;
@@ -39,7 +45,7 @@ public sealed partial class PaletteTable
         var text = Rgb(terminal.Foreground);
         var isLight = LuminanceOf(page) >= LightnessMiddle;
         var extreme = isLight ? Rgb(0x000000) : Rgb(0xffffff);
-        var towards = ContrastOf(text, page) >= Math.Min(targets.Divider, targets.Text) ? text : extreme;
+        var towards = ContrastOf(text, page) >= Math.Min(TintTextContrast, targets.Text) ? text : extreme;
         var blue = Rgb(terminal.Ansi[AnsiBlue]);
         var tints = isLight ? LightTints : DarkTints;
         if (level == ContrastLevel.Terminal)
@@ -49,23 +55,37 @@ public sealed partial class PaletteTable
 
         var accentTint = Blend(towards, blue, 0.35);
 
-        var selection = Tint(page, accentTint, extreme, tints.Selection, targets.Headroom);
-        var dim = Tint(page, towards, extreme, tints.Dim, targets.Headroom);
-        var group = Tint(page, towards, extreme, tints.Group, targets.Headroom);
-        var bar = Tint(page, towards, extreme, tints.Bar, targets.Headroom);
-        var button = Tint(page, towards, extreme, tints.Button, targets.Headroom);
+        var selection = Tint(page, accentTint, extreme, tints.Selection);
+        var dim = Tint(page, towards, extreme, tints.Dim);
+        var group = Tint(page, towards, extreme, tints.Group);
+        var bar = Tint(page, towards, extreme, tints.Bar);
+        var button = Tint(page, towards, extreme, tints.Button);
         var rangeRatio = ContrastOf(selection, page) * RangeContrastFactor;
-        var range = Tint(page, Blend(towards, blue, 0.5), extreme, rangeRatio, targets.Headroom);
+        var range = Tint(page, Blend(towards, blue, 0.5), extreme, rangeRatio);
+        // At the terminal level a colour is judged on the page alone; what a tint would hide is raised as it is drawn.
         Color[] surfaces = [page, dim, group, bar];
+        Color[] filled = [.. surfaces, button];
+        Color[] texts = [.. surfaces, selection, range, button];
+        if (targets.JudgesThePageOnly)
+        {
+            surfaces = [page];
+            filled = [page];
+            texts = [page];
+        }
 
-        var accent = Accent24(blue, extreme, surfaces, selection, button, targets);
-        var good = Accent24(Rgb(terminal.Ansi[AnsiGreen]), extreme, surfaces, selection, button, targets);
-        var bad = Accent24(Rgb(terminal.Ansi[AnsiRed]), extreme, surfaces, selection, button, targets);
-        var warn = Accent24(Rgb(terminal.Ansi[AnsiYellow]), extreme, surfaces, selection, button, targets);
+
+        var accent = Accent24(blue, extreme, filled, selection, targets);
+        var good = Accent24(Rgb(terminal.Ansi[AnsiGreen]), extreme, filled, selection, targets);
+        var bad = Accent24(Rgb(terminal.Ansi[AnsiRed]), extreme, filled, selection, targets);
+        var warn = Accent24(Rgb(terminal.Ansi[AnsiYellow]), extreme, filled, selection, targets);
         var added = Blend(page, good, 0.16);
         var removed = Blend(page, bad, 0.16);
-        good = Nudge(good, extreme, targets.Text, added);
-        bad = Nudge(bad, extreme, targets.Text, removed);
+        if (!targets.JudgesThePageOnly)
+        {
+            good = Nudge(good, extreme, targets.Text, added);
+            bad = Nudge(bad, extreme, targets.Text, removed);
+            texts = [.. texts, added, removed];
+        }
 
         var muted = Nudge(Blend(towards, page, 0.3), extreme, targets.Muted, surfaces);
         var mutedOnSelection = Nudge(muted, extreme, targets.Muted, selection);
@@ -78,7 +98,7 @@ public sealed partial class PaletteTable
             dim,
             added,
             removed);
-        var body = Nudge(text, extreme, targets.Text, [.. surfaces, selection, range, button, added, removed]);
+        var body = Nudge(text, extreme, targets.Text, texts);
         var lanes = TerminalLanes(terminal, extreme, surfaces, selection, targets);
         var chipText = Math.Min(targets.Text, ReadableContrast);
 
@@ -87,9 +107,9 @@ public sealed partial class PaletteTable
             Accent = accent,
             Good = good,
             Bad = bad,
-            Remote = Accent24(Rgb(terminal.Ansi[AnsiMagenta]), extreme, surfaces, selection, button, targets),
+            Remote = Accent24(Rgb(terminal.Ansi[AnsiMagenta]), extreme, filled, selection, targets),
             Warn = warn,
-            Info = Accent24(Rgb(terminal.Ansi[AnsiCyan]), extreme, surfaces, selection, button, targets),
+            Info = Accent24(Rgb(terminal.Ansi[AnsiCyan]), extreme, filled, selection, targets),
             Muted = muted,
             MutedOnSelection = mutedOnSelection,
             Subtle = subtle,
@@ -117,7 +137,8 @@ public sealed partial class PaletteTable
             SelectionFocusedStyle = TextStyle.Bold,
             TextContrast = targets.Text,
             MarkContrast = targets.Mark,
-            SelectedRowContrast = targets.SelectedRow,
+            TintContrast = targets.OnTint,
+            TerminalText = body,
         };
     }
 
@@ -137,13 +158,13 @@ public sealed partial class PaletteTable
     private static double Dimmed(double ratio, double strength) => 1 + ((ratio - 1) * strength);
 
     // The farthest step from the page towards the colour that does not pass the wanted ratio, and leaves room for text.
-    private static Color Tint(Color page, Color towards, Color extreme, double ratio, double headroom)
+    private static Color Tint(Color page, Color towards, Color extreme, double ratio)
     {
         var tint = Blend(page, towards, TintStep);
         for (var share = TintStep * 2; share <= MaximumTintShare; share += TintStep)
         {
             var candidate = Blend(page, towards, share);
-            if (ContrastOf(tint, page) >= ratio || ContrastOf(extreme, candidate) < headroom)
+            if (ContrastOf(tint, page) >= ratio || ContrastOf(extreme, candidate) < TintHeadroom)
             {
                 break;
             }
@@ -154,16 +175,15 @@ public sealed partial class PaletteTable
         return tint;
     }
 
-    // An accent reads at the text ratio on the page, its quiet tints and the tabs, and at the lower one on the selection.
+    // An accent reads at the text ratio on the surfaces, and at the lower one on the selection.
     private static Color Accent24(
         Color color,
         Color extreme,
         Color[] surfaces,
         Color selection,
-        Color button,
         ContrastTargets targets)
     {
-        var readable = Nudge(color, extreme, targets.Text, [.. surfaces, button]);
+        var readable = Nudge(color, extreme, targets.Text, surfaces);
 
         return Nudge(readable, extreme, targets.AccentOnSelection, selection);
     }

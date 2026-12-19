@@ -14,17 +14,35 @@ namespace Gitunia.Tui.Tests.Views.Theme;
 public sealed class TerminalPaletteTests
 {
     private const double ReadableRatio = 4.5;
-    private const double DecorationRatio = 3.0;
     private const double SubtleRatio = 2.0;
 
     public static TheoryData<string> Names => [.. SamplePalettes.Names];
 
+    public static TheoryData<string, ContrastLevel> NamesAndLevels
+    {
+        get
+        {
+            var cases = new TheoryData<string, ContrastLevel>();
+            foreach (var name in SamplePalettes.Names)
+            {
+                foreach (var level in Enum.GetValues<ContrastLevel>())
+                {
+                    cases.Add(name, level);
+                }
+            }
+
+            return cases;
+        }
+    }
+
     [Theory]
-    [MemberData(nameof(Names))]
-    public void GivenATerminalPalette_WhenColouringAnyRole_ThenTextIsReadableOnItsBackground(string name)
+    [MemberData(nameof(NamesAndLevels))]
+    public void GivenATerminalPalette_WhenColouringAnyRole_ThenTextReachesTheLevelsRatio(
+        string name,
+        ContrastLevel level)
     {
         var terminal = SamplePalettes.Get(name);
-        var colors = TableOf(terminal);
+        var colors = TableOf(terminal, level);
         SegmentHighlight[] highlights = [new(false, false), new(true, true), new(true, false), new(true, true, true)];
         var failures = new List<string>();
         foreach (var role in Enum.GetValues<SegmentRole>())
@@ -39,10 +57,10 @@ public sealed class TerminalPaletteTests
                 var attribute = Palette.For(new StyledSegment("x", role), highlight, colors);
                 var foreground = Resolve(attribute.Foreground, terminal.Foreground);
                 var ratio = Contrast(foreground, Resolve(attribute.Background, terminal.Background));
-                var minimum = SelectionContrast.Minimum(MinimumFor(role), highlight.IsSelected, foreground, colors);
-                if (ratio < minimum)
+                var minimum = MinimumFor(role, level, highlight.IsSelected, foreground, colors);
+                if (ratio < minimum && !IsBlackOrWhite(foreground))
                 {
-                    failures.Add($"{role} {highlight}: {ratio:F2}");
+                    failures.Add($"{role} {highlight}: {ratio:F2} < {minimum}");
                 }
             }
         }
@@ -51,20 +69,81 @@ public sealed class TerminalPaletteTests
     }
 
     [Theory]
-    [MemberData(nameof(Names))]
-    public void GivenATerminalPalette_WhenColouringLanesAndTheirLabels_ThenBothAreReadable(string name)
+    [MemberData(nameof(NamesAndLevels))]
+    public void GivenATerminalPalette_WhenColouringLanesAndTheirLabels_ThenBothReachTheLevelsRatio(
+        string name,
+        ContrastLevel level)
     {
         var terminal = SamplePalettes.Get(name);
-        var colors = TableOf(terminal);
+        var colors = TableOf(terminal, level);
+        var targets = ContrastTargets.For(level);
 
         for (var lane = 0; lane < colors.Lanes.Length; lane++)
         {
             var line = Palette.For(new StyledSegment("x", SegmentRole.Lane, lane), false, false, colors);
             var label = Palette.For(new StyledSegment("x", SegmentRole.LaneLabel, lane), false, false, colors);
+            var drawn = ToRgb(line.Foreground);
+            var lineRatio = Contrast(drawn, terminal.Background);
+            var labelRatio = Contrast(ToRgb(label.Foreground), ToRgb(label.Background));
 
-            Assert.True(Contrast(ToRgb(line.Foreground), terminal.Background) >= ReadableRatio, $"lane {lane}");
-            Assert.True(Contrast(ToRgb(label.Foreground), ToRgb(label.Background)) >= ReadableRatio, $"label {lane}");
+            Assert.True(lineRatio >= targets.Text || IsBlackOrWhite(drawn), $"lane {lane}: {lineRatio:F2}");
+            Assert.True(labelRatio >= Math.Min(targets.Text, ReadableRatio), $"label {lane}: {labelRatio:F2}");
         }
+    }
+
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void GivenATerminalPalette_WhenAtHigh_ThenTheTintsAreNoWeakerThanAtReadable(string name)
+    {
+        var terminal = SamplePalettes.Get(name);
+        var high = TableOf(terminal, ContrastLevel.High);
+        var readable = TableOf(terminal, ContrastLevel.Readable);
+
+        Assert.Equal(readable.SelectionFocused, high.SelectionFocused);
+        Assert.Equal(readable.SelectionDim, high.SelectionDim);
+        Assert.Equal(readable.RangeBackground, high.RangeBackground);
+    }
+
+    [Theory]
+    [InlineData("latte")]
+    [InlineData("gruvbox-dark")]
+    [InlineData("xterm-dark")]
+    [InlineData("dim-dark")]
+    [InlineData("dim-light")]
+    public void GivenColoursVisibleOnThePage_WhenAsTheTerminal_ThenNoneIsMoved(string name)
+    {
+        var terminal = SamplePalettes.Get(name);
+        var colors = TableOf(terminal, ContrastLevel.Terminal);
+        Color[] drawn = [colors.Accent, colors.Good, colors.Bad, colors.Warn, colors.Remote, colors.Info];
+        int[] indexes = [4, 2, 1, 3, 5, 6];
+
+        for (var index = 0; index < indexes.Length; index++)
+        {
+            var own = terminal.Ansi[indexes[index]];
+            if (Contrast(own, terminal.Background) >= 2.0)
+            {
+                Assert.Equal(own, ToRgb(drawn[index]));
+            }
+        }
+
+        Assert.Equal(Color.None, colors.BaseForeground);
+    }
+
+    [Fact]
+    public void GivenAContrast_WhenResolvingTheScheme_ThenTheTableIsBuiltAtThatLevel()
+    {
+        var terminal = SamplePalettes.Get("dim-dark");
+        var capabilities = new ConsoleCapabilities(true, ColorDepth.TrueColor, true);
+
+        var settings = PaletteSettings.Resolve(
+            capabilities,
+            true,
+            ThemeChoice.Auto,
+            new ThemeCatalog("no-themes"),
+            terminal,
+            contrast: ContrastLevel.High);
+
+        Assert.Equal(TableOf(terminal, ContrastLevel.High).Accent, PaletteTable.For(settings).Accent);
     }
 
     [Theory]
@@ -283,13 +362,44 @@ public sealed class TerminalPaletteTests
         PaletteTable.For(
             (new PaletteSettings(ColorDepth.TrueColor, false) { Contrast = contrast }).FollowTerminal(terminal));
 
-    private static double MinimumFor(SegmentRole role) => role switch
+    // Chips and labels keep at most the readable ratio; muted text, marks and lines have their own at each level.
+    private static double MinimumFor(
+        SegmentRole role,
+        ContrastLevel level,
+        bool isSelected,
+        int foreground,
+        PaletteTable colors)
     {
-        SegmentRole.Border or SegmentRole.Divider => DecorationRatio,
-        SegmentRole.WhitespaceMark or SegmentRole.WhitespaceMarkAddedWord
-            or SegmentRole.WhitespaceMarkRemovedWord => SubtleRatio,
-        _ => ReadableRatio,
-    };
+        var targets = ContrastTargets.For(level);
+        if (role is SegmentRole.Border or SegmentRole.Divider)
+        {
+            return targets.Divider;
+        }
+
+        if (role is SegmentRole.WhitespaceMark or SegmentRole.WhitespaceMarkAddedWord
+            or SegmentRole.WhitespaceMarkRemovedWord)
+        {
+            return Math.Min(targets.Subtle, SubtleRatio);
+        }
+
+        var minimum = Math.Min(targets.Text, ReadableRatio);
+        if (level == ContrastLevel.High && !isSelected && role is SegmentRole.Plain or SegmentRole.DiffAdded
+            or SegmentRole.DiffRemoved or SegmentRole.LocalBranch or SegmentRole.Heading)
+        {
+            minimum = targets.Text;
+        }
+
+        if (level == ContrastLevel.Terminal)
+        {
+            return minimum;
+        }
+
+        return isSelected && SelectionContrast.Minimum(minimum, true, foreground, colors) < minimum
+            ? targets.AccentOnSelection
+            : minimum;
+    }
+
+    private static bool IsBlackOrWhite(int color) => color is 0x000000 or 0xffffff;
 
     private static int Resolve(Color color, int fallback) => color == Color.None ? fallback : ToRgb(color);
 

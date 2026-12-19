@@ -181,9 +181,16 @@ public sealed partial class PaletteTable
     public double MarkContrast { get; init; } = SubtleContrast;
 
     /// <summary>
-    /// The contrast text is raised to on a selected row; 0 leaves it, where the table's colours already read there.
+    /// The contrast text is raised to where it is drawn on a tint or fill; 0 leaves it, where the table's colours
+    /// already read there.
     /// </summary>
-    public double SelectedRowContrast { get; init; }
+    public double TintContrast { get; init; }
+
+    /// <summary>
+    /// What default-coloured text (<see cref="Color.None"/>) looks like, to judge it on a tint;
+    /// <see cref="Color.None"/> where unknown.
+    /// </summary>
+    public Color TerminalText { get; init; } = Color.None;
 
     /// <summary>The contrast text needs on its background.</summary>
     public const double ReadableContrast = 4.5;
