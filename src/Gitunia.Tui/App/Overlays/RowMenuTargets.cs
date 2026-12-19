@@ -151,7 +151,7 @@ public sealed class RowMenuTargets(
 
         return new RowMenuTarget(
             RowActions.BlameViewOptions,
-            new MenuAnchor(BlameFrameBuilder.ViewButtonColumn(host.State.Shell.Screen?.Width ?? 0) - 2, 0),
+            new MenuAnchor((BlameFrameBuilder.ViewButton(host.State.Shell.Screen?.Width ?? 0)?.Start ?? 0) - 2, 0),
             RowActions.ViewOptionsTitle,
             labels);
     }

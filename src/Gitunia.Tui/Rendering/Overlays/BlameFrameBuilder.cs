@@ -9,6 +9,7 @@ using Gitunia.Core.Mouse;
 using Gitunia.Core.Text;
 using Gitunia.Core.Visual;
 using Gitunia.Git.Blame.Models;
+using Gitunia.Tui.Rendering.Files;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Styling;
 using Gitunia.Tui.Views.Theme;
@@ -42,7 +43,6 @@ public static class BlameFrameBuilder
 
     // The switches in force, as the title row names them.
     private const string SwitchesLead = "on: ";
-    private const string ViewLabel = "view";
 
     // What a key does to the line under the cursor: the hints of the view that have a chip label.
     private static readonly HintChip[] ActionChips = ActionRow.ChipsOf(HintSet.ForBlameList());
@@ -134,10 +134,10 @@ public static class BlameFrameBuilder
     {
         if (frameLine == 0)
         {
-            var start = ViewButtonColumn(screenWidth, keys);
+            var button = ViewButton(screenWidth, keys);
 
-            return frameColumn >= start && frameColumn < start + TextWidth.Of(ViewButton(keys))
-                ? DefaultMouseMap.BlameViewButton
+            return button is not null && frameColumn >= button.Start && frameColumn < button.Start + button.Width
+                ? button.View
                 : null;
         }
 
@@ -147,24 +147,18 @@ public static class BlameFrameBuilder
         return index >= 0 && index < chips.Count ? HintChipRows.ViewAt(chips[index], frameColumn) : null;
     }
 
-    /// <summary>The column where the <c>view ▾</c> button of the title row starts; its dropdown hangs there.</summary>
+    /// <summary>The <c>view ▾</c> chip at the right end of the title row, the chip of diffs and file lists; null when
+    /// the screen has no room for it. Its dropdown hangs under it.</summary>
     /// <param name="screenWidth">The screen width.</param>
     /// <param name="keys">The keymap lookup of <see cref="Build"/>.</param>
-    public static int ViewButtonColumn(int screenWidth, ChipKeys? keys = null) =>
-        Math.Max(0, screenWidth - TextWidth.Of(ViewButton(keys)));
+    public static TitleButton? ViewButton(int screenWidth, ChipKeys? keys = null) =>
+        ViewChip.Layout(DefaultMouseMap.BlameViewButton, DefaultKeymap.BlameView, 0, screenWidth, keys);
 
     private static List<List<HintChip>> ChipRows(int width, ChipKeys? keys) =>
         ActionRow.Flow(ActionChips, DefaultKeymap.BlameView, width, keys);
 
-    private static string ViewButton(ChipKeys? keys)
-    {
-        var key = ActionRow.KeysOf(ActionIds.BlameOpenViewOptions, DefaultKeymap.BlameView, keys: keys);
-        var label = $"{ViewLabel} {GlyphLiterals.Dropdown}";
-
-        return key.Length == 0 ? $" {label} " : $" {KeyFormatter.BreakLigatures(key)} {label} ";
-    }
-
-    // The path on the left (cut first when the row is narrow), the switches in force and the view button on the right.
+    // The path on the left (cut first when the row is narrow), then the switches in force, left out when they do not
+    // fit, and the view chip at the right end.
     private static StyledLine TitleRow(
         string heading,
         BlameOptions options,
@@ -172,15 +166,25 @@ public static class BlameFrameBuilder
         GraphGlyphSet glyphs,
         ChipKeys? keys)
     {
-        var button = ViewButton(keys);
-        var switches = SwitchesInForce(options);
-        var right = switches.Length == 0 ? button : $" {SwitchesLead}{switches} {button}";
-        var left = TextWidth.Fit($" {heading}", Math.Max(0, width - TextWidth.Of(right)), glyphs.Ellipsis);
-        var gap = Math.Max(0, width - TextWidth.Of(left) - TextWidth.Of(right));
+        var button = ViewButton(width, keys);
+        var room = button?.Start ?? width;
+        var names = SwitchesInForce(options);
+        var switches = names.Length == 0 ? string.Empty : $" {SwitchesLead}{names} ";
+        if (TextWidth.Of(switches) > room)
+        {
+            switches = string.Empty;
+        }
 
-        return new LineBuilder(width, glyphs.Ellipsis)
-            .Append(left + new string(' ', gap) + right, SegmentRole.OverlayTitle)
-            .Build(SegmentRole.OverlayTitle);
+        var left = TextWidth.Fit($" {heading}", room - TextWidth.Of(switches), glyphs.Ellipsis);
+        var gap = Math.Max(0, room - TextWidth.Of(left) - TextWidth.Of(switches));
+        var title = new LineBuilder(width, glyphs.Ellipsis)
+            .Append(left + new string(' ', gap) + switches, SegmentRole.OverlayTitle);
+        if (button is not null)
+        {
+            title.Append(new StyledLine(KeyedChip.Segments(button, glyphs)));
+        }
+
+        return title.Build(SegmentRole.OverlayTitle);
     }
 
     private static string SwitchesInForce(BlameOptions options)
@@ -188,7 +192,7 @@ public static class BlameFrameBuilder
         var names = new List<string>();
         if (options.IgnoreWhitespace)
         {
-            names.Add("space");
+            names.Add("whitespace");
         }
 
         if (options.DetectMoves)

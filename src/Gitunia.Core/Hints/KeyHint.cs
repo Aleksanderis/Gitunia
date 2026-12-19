@@ -19,4 +19,8 @@ namespace Gitunia.Core.Hints;
 /// The plain words of the hint's chip on the screens that show their actions in chip rows (the reflog, the blame view,
 /// the file history); null for a footer hint, empty for one that is neither a chip nor in the footer.
 /// </param>
-public sealed record KeyHint(string Keys, string Description, ImmutableArray<ActionId> Actions, string? ChipLabel = null);
+public sealed record KeyHint(
+    string Keys,
+    string Description,
+    ImmutableArray<ActionId> Actions,
+    string? ChipLabel = null);

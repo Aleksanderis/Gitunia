@@ -234,7 +234,10 @@ public sealed class OverlayController : IActionHandler
             Level);
         if (target.Labels is { } labels)
         {
-            entries = [.. entries.Select(entry => entry with { Title = labels.GetValueOrDefault(entry.Action, entry.Title) })];
+            entries =
+            [
+                .. entries.Select(entry => entry with { Title = labels.GetValueOrDefault(entry.Action, entry.Title) }),
+            ];
         }
 
         if (entries.Count == 0)
@@ -280,6 +283,13 @@ public sealed class OverlayController : IActionHandler
             return [];
         }
 
+        // The blame view swallows the global chords, so its popup lists only what is bound in its own view.
+        var bound = _store.ViewName == DefaultKeymap.BlameView
+            ? Engine.Table.Bindings
+                .Where(binding => binding.View == DefaultKeymap.BlameView)
+                .Select(binding => binding.Action)
+                .ToHashSet()
+            : null;
         var operationInProgress = OperationInProgress();
         var hasConflicts = OperationBannerBuilder.HasConflicts(_host.Workspace.ActiveTab?.WorkingTree);
         return WhichKeyBuilder.Build(
@@ -287,7 +297,8 @@ public sealed class OverlayController : IActionHandler
                 _keys.State,
                 _store.ViewName,
                 HelpBuilder.IsModalScreen(_store.ViewName) ? null : Level,
-                action => WhichKeyBuilder.IsAvailable(action, operationInProgress, hasConflicts)),
+                action => (bound?.Contains(action) ?? true)
+                    && WhichKeyBuilder.IsAvailable(action, operationInProgress, hasConflicts)),
             pending,
             operationInProgress,
             hasConflicts);

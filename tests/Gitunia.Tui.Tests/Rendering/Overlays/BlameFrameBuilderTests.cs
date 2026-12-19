@@ -158,15 +158,15 @@ public sealed class BlameFrameBuilderTests
     [InlineData(40)]
     public void GivenAWidth_WhenDrawingTheTitle_ThenTheViewButtonIsAtItsRightEndAndClicksOnIt(int width)
     {
-        const string button = "<space>vv view ▾";
+        const string button = " <space>vv view ▾ ";
 
         var title = Drawn(BlameOptions.None, width).Lines[0].Text;
 
         var column = title.IndexOf(button, StringComparison.Ordinal);
-        Assert.Equal(width - button.Length - 1, column);
+        Assert.Equal(width - button.Length, column);
         Assert.Equal(DefaultMouseMap.BlameViewButton, BlameFrameBuilder.ActionAt(0, column, width, Height));
         Assert.Equal(DefaultMouseMap.BlameViewButton, BlameFrameBuilder.ActionAt(0, column + button.Length - 1, width, Height));
-        Assert.Null(BlameFrameBuilder.ActionAt(0, column - 2, width, Height));
+        Assert.Null(BlameFrameBuilder.ActionAt(0, column - 1, width, Height));
         Assert.DoesNotContain("on:", title, StringComparison.Ordinal);
     }
 
@@ -177,8 +177,18 @@ public sealed class BlameFrameBuilderTests
     {
         var title = Drawn(new BlameOptions(true, false, true), width).Lines[0].Text;
 
-        Assert.Contains("on: space, copied  <space>vv view ▾", title, StringComparison.Ordinal);
+        Assert.Contains("on: whitespace, copied  <space>vv view ▾", title, StringComparison.Ordinal);
         Assert.Equal(width, title.Length);
+    }
+
+    [Fact]
+    public void GivenARowTooNarrowForTheSwitchNames_WhenDrawingTheTitle_ThenTheViewChipStaysWhole()
+    {
+        var title = Drawn(new BlameOptions(true, true, true), 34).Lines[0].Text;
+
+        Assert.EndsWith(" <space>vv view ▾ ", title, StringComparison.Ordinal);
+        Assert.DoesNotContain("on:", title, StringComparison.Ordinal);
+        Assert.Equal(34, title.Length);
     }
 
     private static OverlayFrame Drawn(BlameOptions options, int width) =>

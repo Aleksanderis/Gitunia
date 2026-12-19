@@ -246,7 +246,7 @@ public sealed class BlameInputTests
 
         var lines = harness.Input.CurrentFrame()!.Lines;
         var footer = lines[^2].Text;
-        Assert.Contains(lines, line => line.Text.Contains("on: space", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.Text.Contains("on: whitespace", StringComparison.Ordinal));
         Assert.Contains("ignore-revs", footer);
     }
 
@@ -662,7 +662,7 @@ public sealed class BlameInputTests
         using var harness = await Harness.LoadAsync(repository, new FixedTargets("a.txt", repository.Head));
         await harness.OpenAsync();
 
-        var view = harness.Input.OnLineClicked(0, BlameFrameBuilder.ViewButtonColumn(Width) + 1, out var handled);
+        var view = harness.Input.OnLineClicked(0, BlameFrameBuilder.ViewButton(Width)!.Start + 1, out var handled);
 
         Assert.True(handled);
         Assert.Equal(DefaultMouseMap.BlameViewButton, view);
