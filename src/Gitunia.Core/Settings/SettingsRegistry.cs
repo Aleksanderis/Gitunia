@@ -137,8 +137,7 @@ public static class SettingsRegistry
             "Reload last session on startup",
             SettingControl.Toggle,
             ["reloadSession"],
-            "The tabs of the last run open again. Off starts without them and without their commit drafts; recent "
-                + "and pinned repositories stay. Takes effect at the next start.",
+            "Off: no saved tabs or commit drafts at the next start. Recents and pins stay.",
             "on",
             []),
         new SettingDefinition(
@@ -147,8 +146,7 @@ public static class SettingsRegistry
             "Open the current working directory on startup",
             SettingControl.Toggle,
             ["openCurrentDirectory"],
-            "Starting without a path opens the repository of the folder you start in. Outside a repository nothing "
-                + "is opened. Takes effect at the next start.",
+            "A start without a path opens the repository you are in. Applies at next start.",
             "off",
             []),
         new SettingDefinition(

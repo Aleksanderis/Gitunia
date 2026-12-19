@@ -79,8 +79,8 @@ public class StartupSmokeTests
     }
 
     [Theory]
-    [InlineData("{}", true)]
-    [InlineData("""{ "reloadSession": false }""", false)]
+    [InlineData("""{ "theme": "dark" }""", true)]
+    [InlineData("""{ "theme": "dark", "reloadSession": false }""", false)]
     public async Task GivenASavedSession_WhenStartingTheShell_ThenItsTabOpensOnlyWithSessionReloadOn(
         string config,
         bool reloads)
