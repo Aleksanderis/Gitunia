@@ -75,6 +75,21 @@ public sealed class TerminalColorFollowerTests
     }
 
     [Fact]
+    public void GivenATriggerDuringAnUnansweredQuery_WhenItTimesOut_ThenTheTerminalIsAskedAgain()
+    {
+        var (follower, _) = Follower(ThemeChoice.Auto, SamplePalettes.Get("mocha"));
+        follower.Receive(Report);
+        _port.RunDue(TerminalColorFollower.Debounce);
+        follower.Receive(Report);
+        _port.RunDue(TerminalColorFollower.Debounce);
+
+        _port.RunDue(TerminalColorFollower.ReplyTimeout);
+        _port.RunDue(TerminalColorFollower.Debounce);
+
+        Assert.Equal(2, _port.Written.Count);
+    }
+
+    [Fact]
     public void GivenAQueryLostWithTheApplication_WhenItStartsAgain_ThenTheTerminalIsAskedAgain()
     {
         var (follower, _) = Follower(ThemeChoice.Auto, SamplePalettes.Get("mocha"));
