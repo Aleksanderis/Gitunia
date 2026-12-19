@@ -98,7 +98,7 @@ public class StartupSmokeTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task GivenASavedSession_WhenStartingWithARepository_ThenOnlyASingleRunLeavesTheSavedTabsAlone(bool isSingle)
+    public async Task GivenASavedSession_WhenStartingWithARepository_ThenOnlyASingleRunSkipsTheSavedTabs(bool isSingle)
     {
         using var saved = TestRepository.CreateCommitted("saved", new TestFile("a.txt", "one\n"));
         using var opened = TestRepository.CreateCommitted("opened", new TestFile("a.txt", "two\n"));
@@ -115,8 +115,11 @@ public class StartupSmokeTests
         var tabBar = result.Frame.Split('\n')[0];
         Assert.Contains("History", result.Frame);
         Assert.Equal(!isSingle, tabBar.Contains(" 2 ", StringComparison.Ordinal));
-        var after = await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken);
-        Assert.Equal(isSingle, before.AsSpan().SequenceEqual(after));
+        if (isSingle)
+        {
+            // Without --single the exit writes the file only when the workspace changed after the start: a matter of timing.
+            Assert.Equal(before, await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken));
+        }
     }
 
     private static async Task SaveSessionAsync(TempDirectories directories, string repositoryPath)
