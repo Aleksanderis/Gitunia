@@ -2,7 +2,9 @@ using Gitunia.Platform.Watching.Models;
 
 namespace Gitunia.Platform.Watching;
 
-/// <summary>Watches directories for changes. Disposing ends all watching it still does.</summary>
+/// <summary>
+/// Watches directories for changes. Dispose every watch first: disposing this frees what the watches share.
+/// </summary>
 public interface IDirectoryWatching : IDisposable
 {
     /// <summary>

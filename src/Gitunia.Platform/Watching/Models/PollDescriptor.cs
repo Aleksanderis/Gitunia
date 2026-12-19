@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Gitunia.Platform.Watching;
+namespace Gitunia.Platform.Watching.Models;
 
 /// <summary>The <c>pollfd</c> structure of <c>poll(2)</c>.</summary>
 [StructLayout(LayoutKind.Sequential)]

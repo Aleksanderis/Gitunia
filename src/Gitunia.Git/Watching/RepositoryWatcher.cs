@@ -6,10 +6,11 @@ using Gitunia.Platform.Watching.Models;
 namespace Gitunia.Git.Watching;
 
 /// <summary>
-/// The watcher set of one tab: directory watches (<see cref="IDirectoryWatching"/>) on the git directory, the common directory (when linked), refs, linked worktrees'
-/// git directories and the working tree. Events are classified, merged and debounced; <see cref="Changed"/> reports what may have changed.
-/// A background tab (<see cref="IsActive"/> false) does not raise <see cref="Changed"/>: it keeps the pending changes and reports them when it is
-/// activated. When the shared <see cref="WatchBudget"/> is exhausted, or a watcher cannot be created or fails, the tab polls instead.
+/// The watcher set of one tab: directory watches (<see cref="IDirectoryWatching"/>) on the git directory, the common
+/// directory (when linked), refs, linked worktrees' git directories and the working tree. Events are classified, merged
+/// and debounced; <see cref="Changed"/> reports what may have changed. A background tab (<see cref="IsActive"/> false)
+/// does not raise <see cref="Changed"/>: it keeps the pending changes and reports them when it is activated. When the
+/// shared <see cref="WatchBudget"/> is exhausted, or a watcher cannot be created or fails, the tab polls instead.
 /// <c>BecameStale</c> notifications go through an injectable queue (thread pool by default).
 /// </summary>
 public sealed partial class RepositoryWatcher : IDisposable
@@ -145,7 +146,9 @@ public sealed partial class RepositoryWatcher : IDisposable
     /// <summary>Number of ignored directories whose events the recursive working tree watcher drops (zero until git listed them).</summary>
     public int IgnoredDirectoryCount => _ignoredDirectories?.Count ?? 0;
 
-    /// <summary>Number of watches this tab currently holds, the per-directory ones of the working tree not included.</summary>
+    /// <summary>
+    /// Number of watches this tab currently holds, the per-directory ones of the working tree not included.
+    /// </summary>
     public int WatcherCount
     {
         get

@@ -24,7 +24,8 @@ namespace Gitunia.Git.Watching.Models;
 /// </param>
 /// <param name="UseFileWatchers">
 /// Opt-in live watching with <see cref="RepositoryWatcher"/> (config <c>watchFiles</c>). Off by default: watches are a
-/// limited resource and polling is cheap, so tabs poll instead (see <c>TabPoller</c>). Only <c>TabRefresher</c> reads this flag; <see cref="RepositoryWatcher"/> always watches.
+/// limited resource and polling is cheap, so tabs poll instead (see <c>TabPoller</c>). Only <c>TabRefresher</c> reads
+/// this flag; <see cref="RepositoryWatcher"/> always watches.
 /// </param>
 public sealed record RepositoryWatcherOptions(
     TimeSpan Debounce,

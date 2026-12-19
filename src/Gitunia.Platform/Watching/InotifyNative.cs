@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Gitunia.Platform.Watching.Models;
 
 namespace Gitunia.Platform.Watching;
 

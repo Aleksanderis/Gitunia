@@ -1,3 +1,4 @@
+using System.Globalization;
 using Gitunia.Platform.Watching;
 using Gitunia.Platform.Watching.Models;
 using Xunit;
@@ -12,6 +13,8 @@ public sealed class DirectoryWatchingTests : IDisposable
 {
     private const string InotifyLink = "anon_inode:inotify";
     private const string LinuxOnly = "inotify is Linux only.";
+    private const string QueuedEventsFile = "/proc/sys/fs/inotify/max_queued_events";
+    private const int MaximumQueuedToFill = 65536;
 
     private readonly string _root = Directory.CreateTempSubdirectory("gitunia-watch-").FullName;
 
@@ -122,6 +125,31 @@ public sealed class DirectoryWatchingTests : IDisposable
         File.WriteAllText(file, "content");
 
         await kept.ReadUntilAsync(file);
+    }
+
+    [Fact]
+    public async Task GivenRecursiveWatch_WhenTheQueueOverflows_ThenDirectoriesAddedMeanwhileAreWatched()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), LinuxOnly);
+        var queued = int.Parse(File.ReadAllText(QueuedEventsFile), CultureInfo.InvariantCulture);
+        Assert.SkipWhen(queued > MaximumQueuedToFill, "The inotify queue is too large to fill in a test.");
+        using var watching = new InotifyDirectoryWatching();
+        using var listener = new HeldListener();
+        using var watch = watching.Watch(Request(_root, true), listener);
+
+        // The first event holds the reading thread, so what follows piles up in the kernel queue.
+        File.WriteAllText(Path.Combine(_root, "first.txt"), string.Empty);
+        await listener.Held;
+        for (var index = 0; index < queued; index++)
+        {
+            File.WriteAllText(Path.Combine(_root, $"file{index}"), string.Empty);
+        }
+
+        var late = Directory.CreateDirectory(Path.Combine(_root, "late")).FullName;
+        listener.Release();
+        await listener.Overflowed;
+
+        await listener.WriteAndWaitAsync(Path.Combine(late, "file.txt"));
     }
 
     [Fact]

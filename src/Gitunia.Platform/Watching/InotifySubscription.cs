@@ -7,9 +7,13 @@ namespace Gitunia.Platform.Watching;
 internal sealed class InotifySubscription(
     InotifyDirectoryWatching owner,
     IDirectoryWatchListener listener,
+    string root,
     bool isRecursive) : IDisposable
 {
     public IDirectoryWatchListener Listener { get; } = listener;
+
+    /// <summary>The full path of the directory that was asked for.</summary>
+    public string Root { get; } = root;
 
     public bool IsRecursive { get; } = isRecursive;
 

@@ -3,7 +3,9 @@ namespace Gitunia.Platform.Watching;
 /// <summary>Hears what a watched directory reports, on the watching thread or a pool thread. Must not throw.</summary>
 public interface IDirectoryWatchListener
 {
-    /// <summary>A file or directory was created, changed, deleted or renamed (once for the old and the new name).</summary>
+    /// <summary>
+    /// A file or directory was created, changed, deleted or renamed (once for the old and the new name).
+    /// </summary>
     void OnChanged(string fullPath, bool isCreation);
 
     /// <summary>

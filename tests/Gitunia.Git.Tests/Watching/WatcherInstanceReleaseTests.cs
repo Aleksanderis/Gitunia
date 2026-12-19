@@ -32,7 +32,7 @@ public class WatcherInstanceReleaseTests
             var recorder = new ChangeRecorder();
             watcher.Changed += recorder.Record;
             watcher.Start();
-            // Until its thread runs, .NET cannot remove a watch for a stop (nothing leaks then).
+            // The event proves that the watch is live before it is looked for.
             testRepository.WriteFile("probe.txt", $"{round}");
             await recorder.WaitForAsync(RepositoryChangeKinds.WorkingTree, token);
             var descriptors = Directory.GetFiles("/proc/self/fdinfo").Where(file => HasWatch(file, inode)).ToArray();
@@ -40,8 +40,7 @@ public class WatcherInstanceReleaseTests
 
             watcher.Dispose();
 
-            // A watch that outlives Dispose loses the race against the deletion of its directory, and .NET then never
-            // frees the inotify instance (#1566).
+            // Callers delete the directory right after Dispose, so no watch may outlive it (#1566).
             Assert.DoesNotContain(descriptors, file => HasWatch(file, inode));
         }
     }

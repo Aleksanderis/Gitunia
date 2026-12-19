@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using Gitunia.Platform.Watching.Models;
 
 namespace Gitunia.Platform.Watching;
 

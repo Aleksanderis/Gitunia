@@ -1,4 +1,5 @@
 using System.Text;
+using Gitunia.Platform.Watching.Models;
 
 namespace Gitunia.Platform.Watching;
 
@@ -85,13 +86,7 @@ public sealed partial class InotifyDirectoryWatching
     {
         if ((mask & InotifyNative.QueueOverflow) != 0)
         {
-            IDirectoryWatchListener[] listeners;
-            lock (_gate)
-            {
-                listeners = ListenersLocked();
-            }
-
-            Report(listeners, new InternalBufferOverflowException("The inotify event queue overflowed."));
+            RecoverFromOverflow();
             return;
         }
 
@@ -132,6 +127,34 @@ public sealed partial class InotifyDirectoryWatching
         {
             Deliver(target.Subscription, Path.Combine(target.Directory, name), mask);
         }
+    }
+
+    /// <summary>
+    /// Events were lost, maybe the creation of a directory below a recursive watch: watch what is new, then tell the
+    /// listeners to look again.
+    /// </summary>
+    private void RecoverFromOverflow()
+    {
+        IDirectoryWatchListener[] listeners;
+        InotifySubscription[] recursive;
+        lock (_gate)
+        {
+            listeners = ListenersLocked();
+            recursive =
+            [
+                .. _watches.Values
+                    .SelectMany(subscriptions => subscriptions)
+                    .Where(subscription => subscription.IsRecursive)
+                    .Distinct(),
+            ];
+        }
+
+        foreach (var subscription in recursive)
+        {
+            AddTree(subscription, subscription.Root);
+        }
+
+        Report(listeners, new InternalBufferOverflowException("The inotify event queue overflowed."));
     }
 
     private void Deliver(InotifySubscription subscription, string path, uint mask)

@@ -153,8 +153,8 @@ public class IgnoreAwareWatchingTests
     [Fact]
     public async Task GivenManyQuickMakeDirectoryPaths_WhenCreated_ThenEveryLevelIsWatched()
     {
-        // Four paths on purpose (the test once used 40): each level is a watcher and so an inotify instance, and a
-        // shared runner has about a hundred. Four back-to-back mkdir -p calls still race the watcher installs.
+        // Four paths on purpose (the test once used 40): each level is an inotify watch, a per-user resource.
+        // Four back-to-back mkdir -p calls still race the watcher installs.
         const int pathCount = 4;
         using var testRepository = CreateRepositoryWithIgnoredTree();
         var location = await Discovery.DiscoverAsync(testRepository.WorkingTreePath, Token);
@@ -270,7 +270,8 @@ public class IgnoreAwareWatchingTests
         await WatcherWait.UntilAsync(() => watcher.WorkingTreeDirectoryCount == 3 && !watcher.IsPolling, watcher);
         Assert.False(watcher.IsPolling);
 
-        // Without the per-tab room limit a new directory created up to 65 watchers at once, each an inotify instance (#1398).
+        // Without the per-tab room limit a new directory created up to 65 watches at once, each counted against the
+        // per-user limit (#1398).
         Assert.True(
             watcher.CreatedDirectoryWatcherCount <= MaximumCreatedForBigTree,
             $"Created {watcher.CreatedDirectoryWatcherCount} directory watchers for a cap of 6.");

@@ -36,8 +36,8 @@ public sealed partial class InotifyDirectoryWatching : IDirectoryWatching
             throw new PlatformNotSupportedException("inotify exists on Linux only.");
         }
 
-        var subscription = new InotifySubscription(this, listener, request.IsRecursive);
         var root = Path.GetFullPath(request.Path);
+        var subscription = new InotifySubscription(this, listener, root, request.IsRecursive);
         try
         {
             AddDirectory(subscription, root, isRoot: true);
