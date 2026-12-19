@@ -95,6 +95,7 @@
   { "action": "detail.tab-details", "view": "Graph", "modes": ["Normal"], "keys": ["gd"] },
   { "action": "detail.tab-changes", "view": "Graph", "modes": ["Normal"], "keys": ["gc"] },
   { "action": "detail.tab-files", "view": "Graph", "modes": ["Normal"], "keys": ["gf"] },
+  { "action": "branch.copy-name", "view": "Graph", "modes": ["Normal"], "keys": ["<space>by"] },
   { "action": "branch.create", "view": "Graph", "modes": ["Normal"], "keys": ["<space>bc"] },
   { "action": "branch.create-only", "view": "Graph", "modes": ["Normal"], "keys": ["<space>bC"] },
   { "action": "branch.switch", "view": "Graph", "modes": ["Normal"], "keys": ["<space>bs"] },

@@ -60,6 +60,16 @@ public sealed record BranchUnsetUpstreamRequested(TabId TabId, BranchTarget Targ
 /// <param name="Target">What is selected.</param>
 public sealed record BranchFastForwardRequested(TabId TabId, BranchTarget Target) : BranchCommand(TabId);
 
+/// <summary>Copy the name of the branch on the selected commit, or pick one when there are several.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Target">What is selected.</param>
+public sealed record BranchCopyNameRequested(TabId TabId, BranchTarget Target) : BranchCommand(TabId);
+
+/// <summary>A name was chosen in the copy picker.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Name">The chosen branch name.</param>
+public sealed record BranchCopyNameChosen(TabId TabId, string Name) : BranchCommand(TabId);
+
 /// <summary>The new-branch name prompt was accepted.</summary>
 /// <param name="TabId">The tab.</param>
 /// <param name="StartPoint">The ref or commit the branch starts at, fixed when the prompt opened.</param>

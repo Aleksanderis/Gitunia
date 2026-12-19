@@ -67,6 +67,11 @@ public sealed class BranchActions(Dispatcher host, IBranchSelectionSource select
             return new BranchRenameRequested(tabId, target);
         }
 
+        if (action == ActionIds.BranchCopyName)
+        {
+            return new BranchCopyNameRequested(tabId, target);
+        }
+
         if (action == ActionIds.BranchDelete)
         {
             return new BranchDeleteRequested(tabId, target);

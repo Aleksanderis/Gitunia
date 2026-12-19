@@ -1,5 +1,6 @@
 using Gitunia.App;
 using Gitunia.Core;
+using Gitunia.Core.Clipboard;
 using Gitunia.Core.Effects;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
@@ -59,6 +60,17 @@ public class BranchActionsTests
 
         var posted = _effects.OfType<PostStatusEffect>().Select(post => post.Text).SingleOrDefault();
         Assert.Equal(expected, _host.State.Shell.Prompt?.Title ?? posted);
+    }
+
+    [Fact]
+    public void GivenOneBranchOnTheCommit_WhenTheCopyNameKeyRuns_ThenItsNameGoesToTheClipboard()
+    {
+        var tabId = _host.Workspace.ActiveTabId!.Value;
+        _host.Dispatch(new TabCommand(tabId, new RefsLoadedCommand([RemoteBranch("origin/topic")])));
+
+        Assert.True(_actions.TryExecute(ActionIds.BranchCopyName, null));
+
+        Assert.Equal("origin/topic", Assert.Single(_effects.OfType<CopyToClipboardEffect>()).Text);
     }
 
     [Fact]
