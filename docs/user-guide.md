@@ -60,6 +60,7 @@ Gitunia looks for a newer release in the background, at most once a day (the ans
 
 - `gitunia` restores your last session, or shows the repository picker.
 - `gitunia <path>` opens a repository in a tab. A subfolder resolves to its root.
+- `gitunia --single` opens only the repository you are in (the picker outside one); `gitunia --single <path>` or `gitunia <path> --single` only that one. The saved session is neither loaded nor overwritten, so your tabs, recents and pins stay as they were and are not shown in this run. Commit drafts of this run are not kept (`q` warns once).
 - One repository per start: in Settings (`<space>,`, Repositories) turn `Reload last session on startup` off and `Open the current working directory on startup` on (`"reloadSession": false`, `"openCurrentDirectory": true` in `config.json`). `gitunia` then opens the repository you are in, or the picker outside one. Recent and pinned repositories stay; the tabs and commit drafts of the last run are not brought back. Both apply at the next start. Each setting also works alone.
 - `Ctrl-t` opens the picker: type to filter or type a path, `Enter` opens, `Esc` closes.
 - Picker keys: `Alt-c` clone, `Alt-i` init, `Alt-p` pin, `Alt-d` forget.

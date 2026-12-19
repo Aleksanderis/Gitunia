@@ -30,8 +30,10 @@ public sealed class SessionStore : IDisposable
 
     /// <summary>Creates a store for a state directory (from <c>IPlatform.StateDirectory</c>; tests pass a temp directory).</summary>
     /// <param name="stateDirectory">The directory holding the session file.</param>
-    public SessionStore(string stateDirectory)
+    /// <param name="isDetached">True for <c>--single</c>: nothing is read, locked or written.</param>
+    public SessionStore(string stateDirectory, bool isDetached = false)
     {
+        IsDetached = isDetached;
         _stateDirectory = stateDirectory;
         FilePath = Path.Combine(stateDirectory, FileName);
     }
@@ -39,9 +41,17 @@ public sealed class SessionStore : IDisposable
     /// <summary>The full path of the session file.</summary>
     public string FilePath { get; }
 
+    /// <summary>True when this run keeps no session: loading yields an empty workspace and saving writes nothing.</summary>
+    public bool IsDetached { get; }
+
     /// <summary>Reads the session. Never throws except for cancellation.</summary>
     public async Task<SessionLoadResult> LoadAsync(CancellationToken cancellationToken)
     {
+        if (IsDetached)
+        {
+            return new SessionLoadResult(new WorkspaceUpdate(Workspace.Empty, []), SessionLoadStatus.Missing, null);
+        }
+
         AtomicFileWriter.RemoveStaleTemporaryFiles(_stateDirectory);
         TakeOwnership();
         var result = await ReadAsync(cancellationToken).ConfigureAwait(false);
@@ -64,6 +74,12 @@ public sealed class SessionStore : IDisposable
         IReadOnlyDictionary<TabId, SessionDraft>? drafts,
         CancellationToken cancellationToken)
     {
+        if (IsDetached)
+        {
+            // Not a failure: nothing was meant to be written.
+            return true;
+        }
+
         if (_ownedByOther)
         {
             TakeOwnership();

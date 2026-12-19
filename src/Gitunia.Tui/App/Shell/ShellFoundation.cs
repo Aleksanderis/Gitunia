@@ -46,7 +46,7 @@ public sealed class ShellFoundation
         Config = CreateConfig(detected, startup, platform, home);
         Keys = new ChipKeys(startup.Keymap.Table);
         Engine = new KeymapEngine(startup.Keymap.Table);
-        Store = new SessionStore(platform.StateDirectory);
+        Store = new SessionStore(platform.StateDirectory, isDetached: launch.IsSingle);
         // Startup, before the UI runs: a one-off blocking read of the small session file.
         var loaded = Store.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
         Restored = Config.Options.ReloadSession ? loaded : loaded.WithoutTabs();

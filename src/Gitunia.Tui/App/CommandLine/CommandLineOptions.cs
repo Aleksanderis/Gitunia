@@ -15,8 +15,9 @@ namespace Gitunia.Tui.App.CommandLine;
 /// <param name="ShowsVersion">Print the version and exit; nothing else is started.</param>
 /// <param name="RunsUpdate"><c>gitunia update</c>: check for a newer release and update; nothing else is started.</param>
 /// <param name="UpdateCheckOnly">With <see cref="RunsUpdate"/>: <c>--check</c>, only report whether a newer release exists.</param>
+/// <param name="IsSingle"><c>--single</c>: open one repository only (the path, or the current directory) and neither load nor save the session.</param>
 /// <param name="Error">Why the arguments are invalid, null when they are fine.</param>
-public sealed record CommandLineOptions(string? RepositoryPath, int? FrameWidth, int? FrameHeight, string? Error, bool OpenDiff = false, PaneKind? Zoom = null, BottomTab Tab = BottomTab.Changes, PaletteSettings? Colors = null, bool ShowsVersion = false, bool RunsUpdate = false, bool UpdateCheckOnly = false)
+public sealed record CommandLineOptions(string? RepositoryPath, int? FrameWidth, int? FrameHeight, string? Error, bool OpenDiff = false, PaneKind? Zoom = null, BottomTab Tab = BottomTab.Changes, PaletteSettings? Colors = null, bool ShowsVersion = false, bool RunsUpdate = false, bool UpdateCheckOnly = false, bool IsSingle = false)
 {
     public bool PrintsFrame => FrameWidth is not null && FrameHeight is not null;
 }

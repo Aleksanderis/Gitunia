@@ -20,6 +20,24 @@ public class SessionStoreTests
     }
 
     [Fact]
+    public async Task GivenADetachedStore_WhenLoadingAndSaving_ThenTheSavedSessionIsNeitherReadNorWritten()
+    {
+        using var directory = new TemporaryDirectory();
+        await new SessionStore(directory.DirectoryPath).SaveAsync(SessionFixtures.Open(Workspace.Empty, "alpha"), TestContext.Current.CancellationToken);
+        var file = Path.Combine(directory.DirectoryPath, SessionStore.FileName);
+        var before = await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken);
+        using var store = new SessionStore(directory.DirectoryPath, isDetached: true);
+
+        var loaded = await store.LoadAsync(TestContext.Current.CancellationToken);
+        var saved = await store.SaveAsync(SessionFixtures.Open(Workspace.Empty, "beta"), TestContext.Current.CancellationToken);
+
+        Assert.Empty(loaded.Update.Workspace.Tabs);
+        Assert.True(saved);
+        Assert.Equal(before, await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken));
+        Assert.False(File.Exists(Path.Combine(directory.DirectoryPath, SessionStore.LockFileName)));
+    }
+
+    [Fact]
     public async Task GivenTabWhoseDirectoryIsGone_WhenLoading_ThenItIsRestoredWithoutProbingTheDisk()
     {
         using var directory = new TemporaryDirectory();

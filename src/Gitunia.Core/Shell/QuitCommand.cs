@@ -4,8 +4,7 @@ namespace Gitunia.Core.Shell;
 public abstract record QuitCommand : AppCommand;
 
 /// <summary>The program is asked to stop (<c>q</c>, Esc in the picker without tabs, Ctrl-c).</summary>
-/// <param name="HasUnsentMessage">Whether any tab holds an unsent commit message; false when the session is not saved
-/// at all (nothing to lose).</param>
+/// <param name="HasUnsentMessage">Whether any tab holds an unsent commit message.</param>
 /// <param name="Force">Running git work is cancelled once the quit goes ahead (Ctrl-c, #856).</param>
 public sealed record QuitRequested(bool HasUnsentMessage, bool Force) : QuitCommand;
 
