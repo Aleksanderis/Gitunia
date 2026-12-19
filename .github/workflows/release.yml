@@ -134,7 +134,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, rid: linux-x64 }
+          # Pinned, never ubuntu-latest: the 26.04 image has x86-64-v3 packages, and the binary then refuses to start
+          # on older CPUs (#1559). The build image also sets the oldest glibc the binary runs on.
+          - { os: ubuntu-24.04, rid: linux-x64 }
           - { os: windows-latest, rid: win-x64 }
     defaults:
       run:
@@ -157,6 +159,11 @@ jobs:
           dotnet publish src/Gitunia.Tui -c Release -r "$RID" -p:TreatWarningsAsErrors=true -p:Version="$VERSION" -o out 2>&1 | tee publish.log
           test "${PIPESTATUS[0]}" -eq 0
           if grep -E "warning IL[0-9]+" publish.log; then echo "::error::trim/AOT warnings found"; exit 1; fi
+      - name: Starts on a baseline x86-64 CPU (#1559)
+        if: matrix.rid == 'linux-x64'
+        run: |
+          sudo apt-get install -y --no-install-recommends qemu-user
+          scripts/check-cpu-level.sh out/gitunia
       - name: Smoke run
         run: |
           exe=./out/gitunia; if [[ "$RID" == win-* ]]; then exe=./out/gitunia.exe; fi
