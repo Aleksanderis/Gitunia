@@ -391,7 +391,7 @@ public class ReflogInputTests
     }
 
     [Fact]
-    public async Task GivenTheRefPicker_WhenClickingAnActionRowOrMovingWithTheFilterActions_ThenOnlyThePickerActs()
+    public async Task GivenTheRefPicker_WhenClickingAChipOrMovingWithTheFilterActions_ThenOnlyThePickerActs()
     {
         using var repository = TwoCommits();
         repository.CheckoutNewBranch("topic");
@@ -399,7 +399,7 @@ public class ReflogInputTests
         await harness.OpenAsync();
         harness.Run(ActionIds.ReflogOpen);
 
-        Assert.False(harness.Click(harness.ActionLine(0) + 5));
+        Assert.False(harness.Click(harness.FirstChipLine() + 5));
         harness.Run(ActionIds.FilterNext);
         var moved = harness.Reflog.State!.Picker!.Selected;
         harness.Run(ActionIds.FilterPrevious);
@@ -418,7 +418,7 @@ public class ReflogInputTests
         await harness.OpenAsync();
         harness.Run(ActionIds.SearchOpen);
 
-        Assert.False(harness.Click(harness.ActionLine(1)));
+        Assert.False(harness.Click(harness.FirstChipLine()));
         Assert.True(harness.Reflog.State!.IsEditingSearch);
     }
 
@@ -431,41 +431,41 @@ public class ReflogInputTests
         await harness.OpenAsync();
         Assert.True(harness.Reflog.SelectEntryAt(2));
 
-        Assert.True(harness.Click(harness.ActionLine(0)));
+        Assert.True(harness.ClickChip("Enter"));
 
         Assert.Equal([first], harness.SelectedCommits);
         Assert.True(harness.Reflog.IsOpen);
     }
 
     [Fact]
-    public async Task GivenAnEntry_WhenClickingTheResetRow_ThenTheResetPromptOpensAtIt()
+    public async Task GivenAnEntry_WhenClickingTheResetChip_ThenTheResetPromptOpensAtIt()
     {
         using var repository = TwoCommits();
         using var harness = await Harness.LoadAsync(repository);
         await harness.OpenAsync();
         Assert.True(harness.Reflog.SelectEntryAt(2));
 
-        Assert.True(harness.Click(harness.ActionLine(1)));
+        Assert.True(harness.ClickChip("<space>bx"));
 
         Assert.False(harness.Reflog.IsOpen);
         await harness.PumpUntilAsync(() => harness.Mode == KeyMode.Insert);
     }
 
     [Fact]
-    public async Task GivenAnEntry_WhenClickingTheBranchRow_ThenTheBranchPromptOpens()
+    public async Task GivenAnEntry_WhenClickingTheBranchChip_ThenTheBranchPromptOpens()
     {
         using var repository = TwoCommits();
         using var harness = await Harness.LoadAsync(repository);
         await harness.OpenAsync();
 
-        Assert.True(harness.Click(harness.ActionLine(2)));
+        Assert.True(harness.ClickChip("<space>bc"));
 
         Assert.False(harness.Reflog.IsOpen);
         Assert.Equal(KeyMode.Insert, harness.Mode);
     }
 
     [Fact]
-    public async Task GivenAnEntry_WhenClickingTheCheckoutRow_ThenHeadIsDetachedAtIt()
+    public async Task GivenAnEntry_WhenClickingTheCheckoutChip_ThenHeadIsDetachedAtIt()
     {
         using var repository = TwoCommits();
         var first = FirstCommit(repository);
@@ -473,7 +473,7 @@ public class ReflogInputTests
         await harness.OpenAsync();
         Assert.True(harness.Reflog.SelectEntryAt(2));
 
-        Assert.True(harness.Click(harness.ActionLine(3)));
+        Assert.True(harness.ClickChip("<space>bs"));
 
         Assert.False(harness.Reflog.IsOpen);
         var effect = Assert.IsType<SwitchBranchEffect>(Assert.Single(harness.Effects.OfType<BranchEffect>()));
@@ -600,9 +600,9 @@ public class ReflogInputTests
         }
 
         /// <summary>A click through the real path: the controller names the view, the mouse map the action.</summary>
-        public bool Click(int frameLine)
+        public bool Click(int frameLine, int frameColumn = HintChipRows.StartColumn)
         {
-            var view = Reflog.OnLineClicked(frameLine, out var handled);
+            var view = Reflog.OnLineClicked(frameLine, frameColumn, out var handled);
             if (view is not null)
             {
                 var binding = DefaultMouseMap.Create().Resolve(view, MouseGesture.Click);
@@ -613,8 +613,18 @@ public class ReflogInputTests
             return handled;
         }
 
-        // The frame line of the nth action row under the entries.
-        public int ActionLine(int index) => 1 + Reflog.State!.Entries.Count + index;
+        // The frame line of the first chip row under the entries.
+        public int FirstChipLine() => 1 + Reflog.State!.Entries.Count;
+
+        // Clicks the chip that shows the key, wherever the chips wrapped.
+        public bool ClickChip(string key)
+        {
+            var lines = Reflog.CurrentFrame()!.Lines;
+            var line = Enumerable.Range(0, lines.Count)
+                .Single(index => lines[index].Text.Contains($"{key} ", StringComparison.Ordinal));
+
+            return Click(line, lines[line].Text.IndexOf($"{key} ", StringComparison.Ordinal));
+        }
 
         public void Run(ActionId action) => Assert.True(Reflog.TryExecute(action, null), action.Value);
 
@@ -673,11 +683,12 @@ public class ReflogInputTests
 
         public bool HandleTextKey(KeyEvent key) => input.HandleTextKey(key);
 
-        public string? OnLineClicked(int frameLine, out bool handled) => input.OnLineClicked(frameLine, out handled);
+        public string? OnLineClicked(int frameLine, int frameColumn, out bool handled) =>
+            input.OnLineClicked(frameLine, frameColumn, out handled);
 
         public bool SelectEntryAt(int frameLine)
         {
-            input.OnLineClicked(frameLine, out var handled);
+            input.OnLineClicked(frameLine, 0, out var handled);
             return handled;
         }
     }

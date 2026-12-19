@@ -7,5 +7,5 @@ public sealed class ReflogClickTarget(ReflogInput reflog) : IOverlayClickTarget
 {
     /// <inheritdoc />
     public OverlayClick? ClickAt(int line, int column) =>
-        OverlayClick.OfEditor(reflog.OnLineClicked(line, out var handled), handled);
+        OverlayClick.OfEditor(reflog.OnLineClicked(line, column, out var handled), handled);
 }

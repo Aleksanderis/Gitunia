@@ -19,7 +19,7 @@ namespace Gitunia.Tui.App.FileHistory;
 /// </summary>
 /// <param name="host">The dispatcher that holds the state.</param>
 /// <param name="glyphs">The characters the history is drawn with.</param>
-/// <param name="keys">The keymap lookup for the key of the action row; null uses the default keymap.</param>
+/// <param name="keys">The keymap lookup for the key of the chip; null uses the default keymap.</param>
 public sealed class FileHistoryInput(Dispatcher host, GraphGlyphSet glyphs, ChipKeys? keys = null) : IActionHandler
 {
     private DiffDocument? _widestDiff;
@@ -85,12 +85,13 @@ public sealed class FileHistoryInput(Dispatcher host, GraphGlyphSet glyphs, Chip
     }
 
     /// <summary>
-    /// A click on a frame line. A commit row is highlighted (a position is no action); the action row returns its
+    /// A click on a frame line. A commit row is highlighted (a position is no action); a chip returns its
     /// mouse view, which the caller sends through the mouse map.
     /// </summary>
     /// <param name="frameLine">The frame line (0 is the title).</param>
+    /// <param name="frameColumn">The frame column.</param>
     /// <param name="handled">True when the history took the click.</param>
-    public string? OnLineClicked(int frameLine, out bool handled)
+    public string? OnLineClicked(int frameLine, int frameColumn, out bool handled)
     {
         handled = false;
         if (Session.History is not { } history)
@@ -107,7 +108,8 @@ public sealed class FileHistoryInput(Dispatcher host, GraphGlyphSet glyphs, Chip
             return null;
         }
 
-        if (FileHistoryFrameBuilder.ActionAt(frameLine, height) is not { } view)
+        if (FileHistoryFrameBuilder.ActionAt(frameLine, frameColumn, Screen.Width, height, keys)
+            is not { } view)
         {
             return null;
         }

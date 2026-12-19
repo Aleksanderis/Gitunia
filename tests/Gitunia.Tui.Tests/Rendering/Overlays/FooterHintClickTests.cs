@@ -103,7 +103,7 @@ public class FooterHintClickTests
         Assert.Equal(
             ActionRow.RowsOf(hints).Count + ActionRow.FooterOf(hints).Count,
             hints.Count);
-        Assert.All(ActionRow.RowsOf(hints), row => Assert.False(string.IsNullOrEmpty(row.Detail)));
+        Assert.All(ActionRow.RowsOf(hints), row => Assert.False(string.IsNullOrEmpty(row.ChipLabel)));
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public class FooterHintClickTests
     }
 
     [Fact]
-    public void GivenAnActionRowOfTheReflog_WhenTheKeyIsRebound_ThenTheRowShowsTheNewKey()
+    public void GivenAChipOfTheReflog_WhenTheKeyIsRebound_ThenTheChipShowsTheNewKey()
     {
         var bindings = DefaultKeymap.CreateBindings()
             .Select(binding => binding.Action == ActionIds.ResetBranch

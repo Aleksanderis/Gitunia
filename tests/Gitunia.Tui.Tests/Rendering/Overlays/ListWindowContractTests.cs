@@ -107,7 +107,7 @@ public partial class ListWindowContractTests
 
         return surface switch
         {
-            "reflog" => ReflogFrameBuilder.EntryIndexAt(reflog, line, height),
+            "reflog" => ReflogFrameBuilder.EntryIndexAt(reflog, line, Width, height),
             "file-history" => FileHistoryFrameBuilder.EntryIndexAt(history, line, height),
             _ => RebaseEditorFrameBuilder.EntryIndexAt(rebase, line, Width, height),
         };

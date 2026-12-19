@@ -23,7 +23,7 @@ namespace Gitunia.Tui.App.Blame;
 /// <param name="targets">Finds the file the open action stands for.</param>
 /// <param name="glyphs">The characters the view is drawn with.</param>
 /// <param name="clock">The current time for the ages in the gutter.</param>
-/// <param name="keys">The keymap lookup for the keys of the action rows; null uses the default keymap.</param>
+/// <param name="keys">The keymap lookup for the keys of the chips; null uses the default keymap.</param>
 public sealed class BlameInput(
     Dispatcher host,
     BlameStore store,
@@ -86,9 +86,15 @@ public sealed class BlameInput(
             return action == ActionIds.BlameOpen && Open();
         }
 
+        // The view options dropdown is drawn by the overlay layer, which comes after this view.
+        if (action == ActionIds.BlameOpenViewOptions)
+        {
+            return false;
+        }
+
         // A view whose tab was closed meanwhile closes and lets the action pass on.
         var tabIsOpen = host.Workspace.FindTab(view.TabId) is not null;
-        var rows = BlameFrameBuilder.VisibleRows(Screen.Height);
+        var rows = BlameFrameBuilder.VisibleRows(Screen.Width, Screen.Height, keys);
         var data = DataOf(Session);
 
         // The line history of a selection starts from its first line; every other key reads the cursor line.
@@ -178,7 +184,7 @@ public sealed class BlameInput(
         host.Dispatch(new BlameTextSelected(
             new TextPosition(point.Line, span.First),
             new TextPosition(point.Line, span.Last),
-            BlameFrameBuilder.TopLine(Session.View!, Screen.Height)));
+            BlameFrameBuilder.TopLine(Session.View!, Screen.Width, Screen.Height, keys)));
         RevealCaret();
         PointerSelected?.Invoke();
 
@@ -200,7 +206,7 @@ public sealed class BlameInput(
     }
 
     /// <summary>
-    /// A click on a frame line. A line is highlighted (a position is no action); the action row returns its mouse view,
+    /// A click on a frame line. A line is highlighted (a position is no action); a chip returns its mouse view,
     /// which the caller sends through the mouse map.
     /// </summary>
     /// <param name="frameLine">The frame line (0 is the title).</param>
@@ -214,15 +220,17 @@ public sealed class BlameInput(
             return null;
         }
 
-        if (BlameFrameBuilder.LineIndexAt(view, frameLine, Screen.Height) is { } line)
+        if (BlameFrameBuilder.LineIndexAt(view, frameLine, Screen.Width, Screen.Height, keys) is { } line)
         {
-            host.Dispatch(new BlameRowClicked(line, BlameFrameBuilder.TopLine(view, Screen.Height)));
+            host.Dispatch(new BlameRowClicked(line, BlameFrameBuilder.TopLine(view, Screen.Width, Screen.Height, keys)));
             handled = true;
 
             return null;
         }
 
-        if (view.IsEditingSearch || BlameFrameBuilder.ActionAt(frameLine, frameColumn, Screen.Height) is not { } mouseView)
+        if (view.IsEditingSearch
+            || BlameFrameBuilder.ActionAt(frameLine, frameColumn, Screen.Width, Screen.Height, keys)
+                is not { } mouseView)
         {
             return null;
         }
@@ -239,12 +247,12 @@ public sealed class BlameInput(
             host.Dispatch(new BlameTextSelected(
                 new TextPosition(anchor.Line, anchor.Column),
                 new TextPosition(cursor.Line, cursor.Column),
-                BlameFrameBuilder.TopLine(Session.View!, Screen.Height)));
+                BlameFrameBuilder.TopLine(Session.View!, Screen.Width, Screen.Height, keys)));
             RevealCaret();
         }
         else
         {
-            var top = BlameFrameBuilder.TopLine(Session.View!, Screen.Height);
+            var top = BlameFrameBuilder.TopLine(Session.View!, Screen.Width, Screen.Height, keys);
             host.Dispatch(new BlameLinesSelected(anchor.Line, cursor.Line, top));
         }
     }
@@ -259,8 +267,8 @@ public sealed class BlameInput(
         }
 
         var line = isNearest
-            ? BlameFrameBuilder.NearestLineIndexAt(view, frameLine, Screen.Height)
-            : BlameFrameBuilder.LineIndexAt(view, frameLine, Screen.Height);
+            ? BlameFrameBuilder.NearestLineIndexAt(view, frameLine, Screen.Width, Screen.Height, keys)
+            : BlameFrameBuilder.LineIndexAt(view, frameLine, Screen.Width, Screen.Height, keys);
         if (line is not { } found || found >= data.Count)
         {
             return null;

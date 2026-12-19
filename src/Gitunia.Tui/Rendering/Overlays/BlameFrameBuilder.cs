@@ -9,6 +9,7 @@ using Gitunia.Core.Mouse;
 using Gitunia.Core.Text;
 using Gitunia.Core.Visual;
 using Gitunia.Git.Blame.Models;
+using Gitunia.Tui.Rendering.Files;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Styling;
 using Gitunia.Tui.Views.Theme;
@@ -22,7 +23,8 @@ namespace Gitunia.Tui.Rendering.Overlays;
 /// </summary>
 public static class BlameFrameBuilder
 {
-    private const int ChromeRows = 8;
+    // The title, the footer and the bottom rule; the chip rows come on top.
+    private const int FixedChromeRows = 3;
     private const int StatusRows = 1;
     private const int IdWidth = 9;
     private const int AuthorWidth = 14;
@@ -39,15 +41,11 @@ public static class BlameFrameBuilder
     private const string Divider = "|";
     private const int PercentScale = 100;
 
-    // What a key does to the line under the cursor, one row each: the hints of the view that have a sentence.
-    private static readonly List<KeyHint> Actions = ActionRow.RowsOf(HintSet.ForBlameList());
+    // The switches in force, as the title row names them.
+    private const string SwitchesLead = "on: ";
 
-    private static readonly HintChip[] ToggleChips =
-    [
-        new("-w", DefaultMouseMap.BlameWhitespaceButton),
-        new("-M", DefaultMouseMap.BlameMovesButton),
-        new("-C", DefaultMouseMap.BlameCopiesButton),
-    ];
+    // What a key does to the line under the cursor: the hints of the view that have a chip label.
+    private static readonly HintChip[] ActionChips = ActionRow.ChipsOf(HintSet.ForBlameList());
 
     /// <summary>The blame frame for a screen, or null when the screen is too small to show it.</summary>
     public static OverlayFrame? Build(
@@ -59,14 +57,14 @@ public static class BlameFrameBuilder
         GraphGlyphSet glyphs,
         ChipKeys? keys = null)
     {
-        var rows = VisibleRows(screenHeight);
+        var rows = VisibleRows(screenWidth, screenHeight, keys);
         if (screenWidth < OverlayBox.MinimumWidth || rows < 1)
         {
             return null;
         }
 
         var heading = $"Blame: {state.Title}";
-        var lines = new List<StyledLine> { OverlayBox.Title(heading, screenWidth, glyphs) };
+        var lines = new List<StyledLine> { TitleRow(heading, state.ActiveOptions, screenWidth, glyphs, keys) };
         var top = TopOf(state, rows);
         if (data is null)
         {
@@ -87,9 +85,8 @@ public static class BlameFrameBuilder
             lines.Add(OverlayBox.Text(string.Empty, screenWidth, glyphs));
         }
 
-        lines.AddRange(
-            Actions.Select(action => ActionRow.Line(action, DefaultKeymap.BlameView, screenWidth, glyphs, keys)));
-        lines.Add(HintChipRows.Line(ToggleChips.Select(WithKey).ToArray(), screenWidth, glyphs));
+        lines.AddRange(ChipRows(screenWidth, keys)
+            .Select(row => HintChipRows.Line(row, screenWidth, glyphs)));
         var targets = new List<FrameTarget>();
         lines.Add(OverlayBox.Hints(
             ActionRow.FooterOf(HintSet.ForBlame(state)),
@@ -104,13 +101,19 @@ public static class BlameFrameBuilder
         return new OverlayFrame(0, 0, lines, targets);
     }
 
-    /// <summary>Lines the view shows at a screen height (the page size of the half-page motions).</summary>
-    public static int VisibleRows(int screenHeight) => screenHeight - StatusRows - ChromeRows;
+    /// <summary>Lines the view shows at a screen size (the page size of the half-page motions).</summary>
+    public static int VisibleRows(int screenWidth, int screenHeight, ChipKeys? keys = null) =>
+        screenHeight - StatusRows - FixedChromeRows - ChipRows(screenWidth, keys).Count;
 
     /// <summary>The file line shown on a frame line, or null for none.</summary>
-    public static int? LineIndexAt(BlameState state, int frameLine, int screenHeight)
+    public static int? LineIndexAt(
+        BlameState state,
+        int frameLine,
+        int screenWidth,
+        int screenHeight,
+        ChipKeys? keys = null)
     {
-        var rows = VisibleRows(screenHeight);
+        var rows = VisibleRows(screenWidth, screenHeight, keys);
         var offset = frameLine - 1;
         var line = TopOf(state, rows) + offset;
         if (offset >= 0 && offset < rows && line < state.LineCount)
@@ -121,23 +124,88 @@ public static class BlameFrameBuilder
         return null;
     }
 
-    /// <summary>The mouse view of the action row on a frame line; null when the line is none.</summary>
-    public static string? ActionAt(int frameLine, int frameColumn, int screenHeight) =>
-        ActionAt(frameLine - VisibleRows(screenHeight), frameColumn);
-
-    private static string? ActionAt(int row, int frameColumn)
+    /// <summary>The mouse view of the chip or title button at a frame position; null when there is none.</summary>
+    public static string? ActionAt(
+        int frameLine,
+        int frameColumn,
+        int screenWidth,
+        int screenHeight,
+        ChipKeys? keys = null)
     {
-        if (row >= 1 && row <= Actions.Count)
+        if (frameLine == 0)
         {
-            return DefaultMouseMap.ClickViewOf(Actions[row - 1].Actions[0]);
+            var button = ViewButton(screenWidth, keys);
+
+            return button is not null && frameColumn >= button.Start && frameColumn < button.Start + button.Width
+                ? button.View
+                : null;
         }
 
-        if (row != Actions.Count + 1)
+        var chips = ChipRows(screenWidth, keys);
+        var index = frameLine - 1 - VisibleRows(screenWidth, screenHeight, keys);
+
+        return index >= 0 && index < chips.Count ? HintChipRows.ViewAt(chips[index], frameColumn) : null;
+    }
+
+    /// <summary>The <c>view ▾</c> chip at the right end of the title row, the chip of diffs and file lists; null when
+    /// the screen has no room for it. Its dropdown hangs under it.</summary>
+    /// <param name="screenWidth">The screen width.</param>
+    /// <param name="keys">The keymap lookup of <see cref="Build"/>.</param>
+    public static TitleButton? ViewButton(int screenWidth, ChipKeys? keys = null) =>
+        ViewChip.Layout(DefaultMouseMap.BlameViewButton, DefaultKeymap.BlameView, 0, screenWidth, keys);
+
+    private static List<List<HintChip>> ChipRows(int width, ChipKeys? keys) =>
+        ActionRow.Flow(ActionChips, DefaultKeymap.BlameView, width, keys);
+
+    // The path on the left (cut first when the row is narrow), then the switches in force, left out when they do not
+    // fit, and the view chip at the right end.
+    private static StyledLine TitleRow(
+        string heading,
+        BlameOptions options,
+        int width,
+        GraphGlyphSet glyphs,
+        ChipKeys? keys)
+    {
+        var button = ViewButton(width, keys);
+        var room = button?.Start ?? width;
+        var names = SwitchesInForce(options);
+        var switches = names.Length == 0 ? string.Empty : $" {SwitchesLead}{names} ";
+        if (TextWidth.Of(switches) > room)
         {
-            return null;
+            switches = string.Empty;
         }
 
-        return HintChipRows.ViewAt(ToggleChips.Select(WithKey).ToArray(), frameColumn);
+        var left = TextWidth.Fit($" {heading}", room - TextWidth.Of(switches), glyphs.Ellipsis);
+        var gap = Math.Max(0, room - TextWidth.Of(left) - TextWidth.Of(switches));
+        var title = new LineBuilder(width, glyphs.Ellipsis)
+            .Append(left + new string(' ', gap) + switches, SegmentRole.OverlayTitle);
+        if (button is not null)
+        {
+            title.Append(new StyledLine(KeyedChip.Segments(button, glyphs)));
+        }
+
+        return title.Build(SegmentRole.OverlayTitle);
+    }
+
+    private static string SwitchesInForce(BlameOptions options)
+    {
+        var names = new List<string>();
+        if (options.IgnoreWhitespace)
+        {
+            names.Add("whitespace");
+        }
+
+        if (options.DetectMoves)
+        {
+            names.Add("moved");
+        }
+
+        if (options.DetectCopies)
+        {
+            names.Add("copied");
+        }
+
+        return string.Join(", ", names);
     }
 
     // The search being typed, drawn with a cursor cell instead of the plain lead.
@@ -146,14 +214,14 @@ public static class BlameFrameBuilder
             ? CaretField.Of("/", state.Search)
             : null;
 
-    private static HintChip WithKey(HintChip chip) =>
-        chip with { Keys = ChipKeys.Default.For(chip.View, DefaultKeymap.BlameView) ?? string.Empty };
-
-    /// <summary>The first file line shown at a screen height: the one the mouse pinned, else the one that centres the
+    /// <summary>The first file line shown at a screen size: the one the mouse pinned, else the one that centres the
     /// cursor.</summary>
     /// <param name="state">The view.</param>
+    /// <param name="screenWidth">The screen width.</param>
     /// <param name="screenHeight">The screen height.</param>
-    public static int TopLine(BlameState state, int screenHeight) => TopOf(state, VisibleRows(screenHeight));
+    /// <param name="keys">The keymap lookup of <see cref="Build"/>.</param>
+    public static int TopLine(BlameState state, int screenWidth, int screenHeight, ChipKeys? keys = null) =>
+        TopOf(state, VisibleRows(screenWidth, screenHeight, keys));
 
     private static int TopOf(BlameState state, int rows)
     {
@@ -279,10 +347,17 @@ public static class BlameFrameBuilder
     /// null when no line is shown.</summary>
     /// <param name="state">The view.</param>
     /// <param name="frameLine">The frame line.</param>
+    /// <param name="screenWidth">The screen width.</param>
     /// <param name="screenHeight">The screen height.</param>
-    public static int? NearestLineIndexAt(BlameState state, int frameLine, int screenHeight)
+    /// <param name="keys">The keymap lookup of <see cref="Build"/>.</param>
+    public static int? NearestLineIndexAt(
+        BlameState state,
+        int frameLine,
+        int screenWidth,
+        int screenHeight,
+        ChipKeys? keys = null)
     {
-        var rows = VisibleRows(screenHeight);
+        var rows = VisibleRows(screenWidth, screenHeight, keys);
         if (rows < 1 || state.LineCount == 0)
         {
             return null;
@@ -367,16 +442,6 @@ public static class BlameFrameBuilder
         return builder.ToString();
     }
 
-    // The switches in force and the ignore-revs file, so the user sees what shaped the attribution.
-    private static string Flags(BlameState state)
-    {
-        var options = string.Join(' ', state.ActiveOptions.Arguments());
-        var ignore = state.IgnoreRevsFile is null ? string.Empty : " ignore-revs";
-        var switches = options.Length == 0 ? string.Empty : $"  {options}";
-
-        return $"{switches}{ignore}";
-    }
-
     // What is selected, so the user sees the mode without the status bar.
     private static string Selected(BlameState state)
     {
@@ -400,7 +465,8 @@ public static class BlameFrameBuilder
 
         var position = state.LineCount == 0 ? 0 : state.Cursor + 1;
         var counts = string.Create(CultureInfo.InvariantCulture, $"{position}/{state.LineCount}");
-        var text = $"{counts}{Flags(state)}{Selected(state)}";
+        var ignore = state.IgnoreRevsFile is null ? string.Empty : "  ignore-revs";
+        var text = $"{counts}{ignore}{Selected(state)}";
         if (state.IsComplete || state.LineCount == 0)
         {
             return text;

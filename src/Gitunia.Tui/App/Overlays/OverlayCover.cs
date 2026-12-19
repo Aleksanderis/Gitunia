@@ -87,7 +87,7 @@ public sealed class OverlayCover : IConflictCover, IOverlayCover
             return DefaultKeymap.FileHistoryView;
         }
 
-        if (_others.IsBlameOpen)
+        if (_others.IsBlameOpen && !_store.State.IsOpen)
         {
             return DefaultKeymap.BlameView;
         }

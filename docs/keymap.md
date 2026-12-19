@@ -321,9 +321,10 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `Enter` | Normal | `blame.show-commit` | Select the blame line's commit in the graph |
 | `Alt-p` | Normal | `blame.parent` | Blame the file at the parent of the highlighted line's commit (Esc steps back) |
 | `<space>H` | Normal | `file-history.open` | Open the history of the selected file, renames followed |
-| `Alt-w` | Normal | `blame.toggle-whitespace` | Blame: ignore whitespace changes (-w) |
-| `Alt-m` | Normal | `blame.toggle-moves` | Blame: detect lines moved inside the file (-M) |
-| `Alt-c` | Normal | `blame.toggle-copies` | Blame: detect lines copied from other files (-C) |
+| `<space>vv` | Normal | `blame.open-view-options` | Open the view options menu of the blame view |
+| `<space>vi` | Normal | `blame.toggle-whitespace` | Blame: ignore whitespace changes (-w) |
+| `<space>vm` | Normal | `blame.toggle-moves` | Blame: detect lines moved inside the file (-M) |
+| `<space>vo` | Normal | `blame.toggle-copies` | Blame: detect lines copied from other files (-C) |
 | `Esc` | Normal | `navigate.back` | Go back |
 | `h` `zh` | Normal | `blame.scroll-left` | Blame: scroll the code sideways to the left |
 | `l` `zl` | Normal | `blame.scroll-right` | Blame: scroll the code sideways to the right |

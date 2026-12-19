@@ -68,11 +68,11 @@ public class ReflogFrameBuilderTests
 
         var frame = ReflogFrameBuilder.Build(state, 80, 12, GraphGlyphSet.Unicode, Now);
 
-        Assert.Equal(3, ReflogFrameBuilder.VisibleRows(state, 12));
+        Assert.Equal(6, ReflogFrameBuilder.VisibleRows(state, 80, 12));
         Assert.Single(frame!.Lines, line => line.IsSelected);
         Assert.Contains("HEAD@{60}", frame.Lines.Single(line => line.IsSelected).Text, StringComparison.Ordinal);
         var selectedLine = Array.FindIndex([.. frame.Lines], line => line.IsSelected);
-        Assert.Equal(60, ReflogFrameBuilder.EntryIndexAt(state, selectedLine, 12));
+        Assert.Equal(60, ReflogFrameBuilder.EntryIndexAt(state, selectedLine, 80, 12));
     }
 
     [Theory]
@@ -97,22 +97,42 @@ public class ReflogFrameBuilderTests
     {
         var state = State(3);
 
-        Assert.Null(ReflogFrameBuilder.EntryIndexAt(state, 0, 24));
-        Assert.Null(ReflogFrameBuilder.EntryIndexAt(state, 4, 24));
-        Assert.Equal(2, ReflogFrameBuilder.EntryIndexAt(state, 3, 24));
+        Assert.Null(ReflogFrameBuilder.EntryIndexAt(state, 0, 80, 24));
+        Assert.Null(ReflogFrameBuilder.EntryIndexAt(state, 4, 80, 24));
+        Assert.Equal(2, ReflogFrameBuilder.EntryIndexAt(state, 3, 80, 24));
     }
 
-    [Fact]
-    public void GivenEntries_WhenAskingForTheActionUnderALine_ThenTheRowsBelowTheEntriesMapToTheirActions()
+    [Theory]
+    [InlineData(110, 1)]
+    [InlineData(78, 1)]
+    [InlineData(40, 2)]
+    [InlineData(24, 4)]
+    public void GivenAWidth_WhenDrawingTheChips_ThenEachKeyStandsByItsLabelAndAClickOnItNamesItsView(int width, int rows)
     {
         var state = State(3);
-        var frame = ReflogFrameBuilder.Build(state, 80, 24, GraphGlyphSet.Unicode, Now)!;
 
-        Assert.Equal(DefaultMouseMap.ReflogSelectButton, ReflogFrameBuilder.ActionAt(state, 4, 24));
-        Assert.Equal(DefaultMouseMap.ReflogCheckoutButton, ReflogFrameBuilder.ActionAt(state, 7, 24));
-        Assert.Contains("<space>bx", frame.Lines[5].Text, StringComparison.Ordinal);
-        Assert.Null(ReflogFrameBuilder.ActionAt(state, 3, 24));
-        Assert.Null(ReflogFrameBuilder.ActionAt(state, 8, 24));
+        var frame = ReflogFrameBuilder.Build(state, width + 2, 24, GraphGlyphSet.Unicode, Now)!;
+
+        var chipLines = frame.Lines.Skip(4).SkipLast(2).ToList();
+        Assert.Equal(rows, chipLines.Count);
+        var expected = new[]
+        {
+            ("Enter select", DefaultMouseMap.ReflogSelectButton),
+            ("<space>bx reset", DefaultMouseMap.ReflogResetButton),
+            ("<space>bc branch", DefaultMouseMap.ReflogBranchButton),
+            ("<space>bs checkout", DefaultMouseMap.ReflogCheckoutButton),
+        };
+        foreach (var (chip, view) in expected)
+        {
+            var line = Enumerable.Range(4, rows).Single(index => frame.Lines[index].Text.Contains(chip, StringComparison.Ordinal));
+            var column = frame.Lines[line].Text.IndexOf(chip, StringComparison.Ordinal);
+
+            Assert.Equal(view, ReflogFrameBuilder.ActionAt(state, line, column, width + 2, 24));
+            Assert.Equal(view, ReflogFrameBuilder.ActionAt(state, line, column + chip.Length - 1, width + 2, 24));
+        }
+
+        Assert.Null(ReflogFrameBuilder.ActionAt(state, 3, 2, width + 2, 24));
+        Assert.Null(ReflogFrameBuilder.ActionAt(state, 4 + rows, 2, width + 2, 24));
     }
 
     [Fact]
@@ -155,9 +175,9 @@ public class ReflogFrameBuilderTests
         Assert.Contains("main", frame.Lines[2].Text, StringComparison.Ordinal);
         Assert.Contains("›  ", frame.Lines[^2].Text, StringComparison.Ordinal);
         Assert.Equal(" ", CursorCell.Of(frame.Lines[^2]));
-        Assert.Equal(1, ReflogFrameBuilder.PickerIndexAt(picker, 2, 24));
-        Assert.Null(ReflogFrameBuilder.PickerIndexAt(picker, 3, 24));
-        Assert.Null(ReflogFrameBuilder.ActionAt(state, 4, 24));
+        Assert.Equal(1, ReflogFrameBuilder.PickerIndexAt(picker, 2, 80, 24));
+        Assert.Null(ReflogFrameBuilder.PickerIndexAt(picker, 3, 80, 24));
+        Assert.Null(ReflogFrameBuilder.ActionAt(state, 4, 2, 80, 24));
     }
 
     private static ReflogState State(int count) => new(

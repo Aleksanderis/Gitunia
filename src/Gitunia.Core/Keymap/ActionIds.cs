@@ -364,6 +364,8 @@ public static class ActionIds
 
     public static ActionId BlameDetectMoves { get; } = new("blame.toggle-moves");
 
+    public static ActionId BlameOpenViewOptions { get; } = new("blame.open-view-options");
+
     public static ActionId BlameIgnoreWhitespace { get; } = new("blame.toggle-whitespace");
 
     public static ActionId BlameParent { get; } = new("blame.parent");

@@ -22,7 +22,7 @@ namespace Gitunia.Tui.App.Reflog;
 /// <param name="selection">What the sidebar cursor is on, to pick the branch whose reflog opens.</param>
 /// <param name="glyphs">The characters the list is drawn with.</param>
 /// <param name="clock">The current time for the ages of the entries.</param>
-/// <param name="keys">The keymap lookup for the keys of the action rows; null uses the default keymap.</param>
+/// <param name="keys">The keymap lookup for the keys of the chips; null uses the default keymap.</param>
 public sealed class ReflogInput(
     Dispatcher host,
     IBranchSelectionSource selection,
@@ -77,7 +77,7 @@ public sealed class ReflogInput(
 
         // A list whose tab was closed meanwhile closes and lets the action pass on.
         var tabIsOpen = host.Workspace.FindTab(list.TabId) is not null;
-        var rows = ReflogFrameBuilder.VisibleRows(list, Screen.Height);
+        var rows = ReflogFrameBuilder.VisibleRows(list, Screen.Width, Screen.Height, keys);
         host.Dispatch(new ReflogActionPressed(action, count, rows));
 
         return tabIsOpen;
@@ -98,12 +98,13 @@ public sealed class ReflogInput(
     }
 
     /// <summary>
-    /// A click on a frame line. An entry or a ref picker row is highlighted (a position is no action); an action row
+    /// A click on a frame line. An entry or a ref picker row is highlighted (a position is no action); a chip
     /// returns its mouse view, which the caller sends through the mouse map.
     /// </summary>
     /// <param name="frameLine">The frame line (0 is the title).</param>
+    /// <param name="frameColumn">The frame column.</param>
     /// <param name="handled">True when the list took the click.</param>
-    public string? OnLineClicked(int frameLine, out bool handled)
+    public string? OnLineClicked(int frameLine, int frameColumn, out bool handled)
     {
         handled = false;
         if (Session.List is not { } list)
@@ -111,8 +112,8 @@ public sealed class ReflogInput(
             return null;
         }
 
-        var height = Screen.Height;
-        if (list.Picker is null && ReflogFrameBuilder.EntryIndexAt(list, frameLine, height) is { } entry)
+        var (width, height) = (Screen.Width, Screen.Height);
+        if (list.Picker is null && ReflogFrameBuilder.EntryIndexAt(list, frameLine, width, height, keys) is { } entry)
         {
             host.Dispatch(new ReflogEntryClicked(entry));
             handled = true;
@@ -122,7 +123,7 @@ public sealed class ReflogInput(
 
         if (list.Picker is { } picker)
         {
-            if (ReflogFrameBuilder.PickerIndexAt(picker, frameLine, height) is not { } index)
+            if (ReflogFrameBuilder.PickerIndexAt(picker, frameLine, width, height, keys) is not { } index)
             {
                 return null;
             }
@@ -133,7 +134,8 @@ public sealed class ReflogInput(
             return DefaultMouseMap.ReflogPickerRow;
         }
 
-        if (list.IsEditingSearch || ReflogFrameBuilder.ActionAt(list, frameLine, height) is not { } view)
+        if (list.IsEditingSearch
+            || ReflogFrameBuilder.ActionAt(list, frameLine, frameColumn, width, height, keys) is not { } view)
         {
             return null;
         }

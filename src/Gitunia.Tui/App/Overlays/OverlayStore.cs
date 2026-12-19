@@ -72,7 +72,7 @@ public sealed class OverlayStore
     }
 
     /// <summary>The keymap view that is focused when no overlay is open.</summary>
-    public string BaseView => _baseView.Name;
+    public string BaseView => _host.State.Shell.Blame.IsOpen ? DefaultKeymap.BlameView : _baseView.Name;
 
     /// <summary>The keymap view that is focused: the overlay's own while one is open, else the base view.</summary>
     public string ViewName => State.Kind switch
@@ -82,7 +82,7 @@ public sealed class OverlayStore
         OverlayKind.Palette => DefaultKeymap.PaletteView,
         OverlayKind.ContextMenu => DefaultKeymap.ContextMenuView,
         OverlayKind.Confirm => DefaultKeymap.ConfirmView,
-        _ => _baseView.Name,
+        _ => BaseView,
     };
 
     /// <summary>Tells the subscribers the overlay layer changed.</summary>

@@ -50,7 +50,8 @@ public sealed class KeyParts
             overlays.Guard,
             overlays.Editors,
             overlays.Cover,
-            overlays.Blame);
+            overlays.Blame,
+            new ContextMenuClickTarget(Hits));
         GestureRouter = new GestureRouter(
             Mouse,
             panes.Visual,
@@ -101,7 +102,7 @@ public sealed class KeyParts
         [OverlayClickTarget.ConflictEditor] = new ConflictEditorClickTarget(overlays.ConflictEditor, overlays.Cover),
         [OverlayClickTarget.RebaseEditor] = new RebaseEditorClickTarget(overlays.RebaseEditor),
         [OverlayClickTarget.Reflog] = new ReflogClickTarget(overlays.Reflog),
-        [OverlayClickTarget.Blame] = new BlameClickTarget(overlays.Blame),
+        [OverlayClickTarget.Blame] = new BlameClickTarget(overlays.Blame, overlays.Cover),
         [OverlayClickTarget.FileHistory] = new FileHistoryClickTarget(overlays.FileHistory),
         [OverlayClickTarget.HelpTab] = new HelpTabClickTarget(Hits),
         [OverlayClickTarget.Palette] = new PaletteClickTarget(Hits),
