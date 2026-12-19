@@ -235,6 +235,40 @@ public sealed class FileHistoryInputTests : IDisposable
         Assert.DoesNotContain(lines, line => line.Contains("more line", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void GivenALongMessageAndALongDiff_WhenHalfPagingDown_ThenEveryDiffLineIsShownOnTheWay()
+    {
+        var tab = _host.Workspace.ActiveTabId!.Value;
+        _host.Dispatch(new FileHistoryOpenRequested(tab, "a.txt", "HEAD"));
+        var read = Assert.IsType<ReadFileHistoryEffect>(_effects.Last());
+        var message = string.Join('\n', Enumerable.Range(0, 40).Select(index => $"line {index}"));
+        _host.Dispatch(new FileHistoryLoaded(
+            read.TabId,
+            read.Generation,
+            read.Path,
+            read.Revision,
+            [HistoryCommits.Entry(message)]));
+        var diff = Assert.IsType<ReadFileHistoryDiffEffect>(_effects.Last());
+        var rows = Enumerable.Range(0, 60)
+            .Select(index => new DiffRow(DiffRowKind.Added, $"added{index:00}", null, index, 0))
+            .ToList();
+        _host.Dispatch(new FileHistoryDiffLoaded(diff.Generation, new DiffDocument(rows, [], [], [], rows.Count)));
+        var input = new FileHistoryInput(_host, GraphGlyphSet.Unicode);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        for (var press = 0; press < 40; press++)
+        {
+            foreach (var line in input.CurrentFrame()!.Lines.Where(line => line.Text.Contains("+added", StringComparison.Ordinal)))
+            {
+                seen.Add(line.Text.Split("+")[1][..7]);
+            }
+
+            input.TryExecute(ActionIds.DiffScrollHalfPageDown, null);
+        }
+
+        Assert.Equal(60, seen.Count);
+    }
+
     private int Column() => _host.State.Shell.FileHistory.History!.DiffColumn;
 
     private static string DiffLine(FileHistoryInput input) =>

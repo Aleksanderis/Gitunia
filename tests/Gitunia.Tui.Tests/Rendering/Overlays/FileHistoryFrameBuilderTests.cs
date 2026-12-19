@@ -1,3 +1,4 @@
+using System.Text;
 using Gitunia.Core.Diff;
 using Gitunia.Core.FileHistory;
 using Gitunia.Core.Mouse;
@@ -232,7 +233,7 @@ public class FileHistoryFrameBuilderTests
     {
         var body = string.Join('\n', Enumerable.Range(0, 25).Select(index => $"body{index:00}"));
         var state = StateOf(HistoryCommits.Entry($"subject\n\n{body}")) with { Diff = Diff("+added line", "+more") };
-        var overflow = FileHistoryFrameBuilder.DetailsOverflow(state, width, height, GraphGlyphSet.Unicode);
+        var overflow = FileHistoryFrameBuilder.RightSideOf(state, width, height, GraphGlyphSet.Unicode).DetailsOverflow;
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
         for (var scroll = 0; scroll <= overflow; scroll++)
@@ -257,11 +258,38 @@ public class FileHistoryFrameBuilderTests
     {
         var body = string.Join('\n', Enumerable.Range(0, 30).Select(index => $"body{index}"));
         var state = StateOf(HistoryCommits.Entry($"subject\n\n{body}"));
-        var overflow = FileHistoryFrameBuilder.DetailsOverflow(state, 100, 24, GraphGlyphSet.Unicode);
+        var overflow = FileHistoryFrameBuilder.RightSideOf(state, 100, 24, GraphGlyphSet.Unicode).DetailsOverflow;
 
         var right = RightColumn(FileHistoryFrameBuilder.Build(state, 100, 24, GraphGlyphSet.Unicode)!);
 
         Assert.Contains(right, line => line.Contains($"{overflow} more lines", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void GivenAScrollPastTheDiff_WhenRendering_ThenTheLastDiffRowStaysShown()
+    {
+        var state = StateOf(HistoryCommits.Entry("subject")) with { Diff = Diff("+first", "+last"), DiffScroll = 40 };
+
+        var right = RightColumn(FileHistoryFrameBuilder.Build(state, 120, 40, GraphGlyphSet.Unicode)!);
+
+        Assert.Contains("+last", right.Select(line => line.TrimStart()));
+    }
+
+    [Fact]
+    public void GivenAColumnTooNarrowForTheLabel_WhenRendering_ThenTheValueIsNotCutOff()
+    {
+        var state = StateOf(HistoryCommits.Entry("subject"));
+        var seen = new StringBuilder();
+        var overflow = FileHistoryFrameBuilder.RightSideOf(state, 46, 24, GraphGlyphSet.Unicode).DetailsOverflow;
+
+        for (var scroll = 0; scroll <= overflow; scroll++)
+        {
+            var frame = FileHistoryFrameBuilder.Build(state with { DiffScroll = scroll }, 46, 24, GraphGlyphSet.Unicode);
+
+            seen.Append(RightColumn(frame!)[0].Trim());
+        }
+
+        Assert.DoesNotContain('\u2026', seen.ToString());
     }
 
     private static FileHistoryState StateOf(FileHistoryEntry entry) =>

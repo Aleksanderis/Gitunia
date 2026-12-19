@@ -386,7 +386,7 @@ public class FileHistoryReaderTests
     {
         using var repository = TestRepository.Create().Commit("add", new TestFile("f.txt", "one\n"));
         repository.WriteFile("f.txt", "two\n");
-        repository.Git("commit", "-q", "-a", "-m", "subject ü", "-m", "first body line\nsecond body line");
+        repository.Git("commit", "-q", "-a", "-m", "subject ü \u001f\nwraps", "-m", "first body line\nsecond body line");
 
         var whole = await ReadAsync(repository, "f.txt");
         var range = await ReadRangeAsync(repository, "f.txt", new LineRange(1, 1));
@@ -394,7 +394,8 @@ public class FileHistoryReaderTests
         foreach (var entries in new[] { whole, range })
         {
             var details = entries[0].Details!;
-            Assert.Equal("subject ü\n\nfirst body line\nsecond body line", details.Message);
+            Assert.Equal("subject ü \u001f\nwraps\n\nfirst body line\nsecond body line", details.Message);
+            Assert.Equal("subject ü \u001f wraps", entries[0].Subject);
             Assert.Equal(entries[0].Hash, details.Id.ToString());
             Assert.Equal(entries[1].Hash, Assert.Single(details.Parents).ToString());
             Assert.Equal(entries[0].AuthorName, details.AuthorName);

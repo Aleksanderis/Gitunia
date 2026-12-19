@@ -13,11 +13,11 @@ namespace Gitunia.Git.History;
 public static class FileHistoryParser
 {
     /// <summary>
-    /// The <c>--format</c> value the parser expects: the list date, the subject, then the fields of
+    /// The <c>--format</c> value the parser expects: the list date, then the fields of
     /// <see cref="CommitDetailsFormat"/> and a NUL.
     /// </summary>
     public const string Format =
-        $"--format={GitSeparators.LogRecordSeparatorPlaceholder}%ad{Unit}%s{Unit}{CommitDetailsFormat.Fields}%x00";
+        $"--format={GitSeparators.LogRecordSeparatorPlaceholder}%ad{Unit}{CommitDetailsFormat.Fields}{Nul}";
 
     /// <summary>
     /// The <c>--date</c> value that makes the date field the list format of the app (<c>2026-11-17 09:30</c>, in the
@@ -26,12 +26,17 @@ public static class FileHistoryParser
     public const string DateOption = "--date=format:%Y-%m-%d %H:%M";
 
     private const string Unit = GitSeparators.UnitSeparatorPlaceholder;
+    private const string Nul = GitSeparators.LogNulPlaceholder;
 
-    // Date, subject and the commit's own fields, which the last part holds unsplit.
-    private const int HeaderParts = 3;
+    // The date and the commit's own fields, which the last part holds unsplit.
+    private const int HeaderParts = 2;
     private const int DatePart = 0;
-    private const int SubjectPart = 1;
-    private const int CommitPart = 2;
+    private const int CommitPart = 1;
+
+    // Token 0 of a record is the header; the status is followed by one path, or two for a rename or copy.
+    private const int FirstTokenAfterHeader = 1;
+    private const int PathOffset = 1;
+    private const int NewPathOffset = 2;
 
     /// <summary>Parses the output.</summary>
     /// <param name="output">The git output.</param>
@@ -83,28 +88,37 @@ public static class FileHistoryParser
             details.Id.ToString(),
             details.AuthorName,
             parts[DatePart].Trim('\n'),
-            parts[SubjectPart],
+            SubjectOf(details.Message),
             path,
             null,
             FileChangeKind.Modified,
             Details: details);
     }
 
+    // Git's %s: the lines of the first paragraph joined by spaces. Taken from the message, so no separator byte in a
+    // subject can shift the fields.
+    private static string SubjectOf(string message) =>
+        string.Join(' ', message.TrimStart('\n', '\r').Split('\n')
+            .Select(line => line.TrimEnd())
+            .TakeWhile(line => line.Length > 0));
+
     // The status is the first token with text after the header; a merge prints none.
     private static FileHistoryEntry WithStatus(FileHistoryEntry entry, string[] tokens)
     {
-        var at = Array.FindIndex(tokens, 1, token => token.Trim('\n').Length > 0);
+        var at = Array.FindIndex(tokens, FirstTokenAfterHeader, token => token.Trim('\n').Length > 0);
         if (at < 0 || FileChangeLetters.KindOf(tokens[at].Trim('\n')[0], false) is not { } kind)
         {
             return entry;
         }
 
         var isTwoPaths = kind is FileChangeKind.Renamed or FileChangeKind.Copied;
-        if (isTwoPaths && tokens.Length > at + 2)
+        if (isTwoPaths && tokens.Length > at + NewPathOffset)
         {
-            return entry with { Kind = kind, OldPath = tokens[at + 1], Path = tokens[at + 2] };
+            return entry with { Kind = kind, OldPath = tokens[at + PathOffset], Path = tokens[at + NewPathOffset] };
         }
 
-        return tokens.Length > at + 1 ? entry with { Kind = kind, Path = tokens[at + 1] } : entry with { Kind = kind };
+        return tokens.Length > at + PathOffset
+            ? entry with { Kind = kind, Path = tokens[at + PathOffset] }
+            : entry with { Kind = kind };
     }
 }

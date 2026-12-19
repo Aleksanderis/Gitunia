@@ -75,14 +75,19 @@ public static class CommitDetailsBlock
         var isLabelled = row.Count > 1 && row[0].Role == SegmentRole.Faint;
         var indent = isLabelled ? row[0].Text.Length : text.Length - text.TrimStart().Length;
 
-        // An indent that leaves no room for text is dropped.
-        indent = indent < width / 2 ? indent : 0;
+        // An indent that leaves no room for text is dropped, and a label then gets a line of its own.
+        var fits = indent < width / 2;
+        indent = fits ? indent : 0;
         var first = isLabelled ? row[0] : new StyledSegment(new string(' ', indent), SegmentRole.Plain);
         var rest = new StyledSegment(new string(' ', indent), SegmentRole.Plain);
         var body = isLabelled ? text[row[0].Text.Length..] : text.TrimStart();
         var role = row[^1].Role;
 
-        return WordWrap.Lines(body, Math.Max(1, width - indent))
-            .Select((line, index) => (IReadOnlyList<StyledSegment>)[index == 0 ? first : rest, new(line, role)]);
+        var ownLine = isLabelled && !fits;
+        var lines = WordWrap.Lines(body, Math.Max(1, width - indent))
+            .Select((line, index) =>
+                (IReadOnlyList<StyledSegment>)[index == 0 && !ownLine ? first : rest, new(line, role)]);
+
+        return ownLine ? lines.Prepend([row[0]]) : lines;
     }
 }

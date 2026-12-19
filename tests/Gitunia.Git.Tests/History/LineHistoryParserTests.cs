@@ -52,6 +52,6 @@ public class LineHistoryParserTests
     }
 
     private static string HeaderOf(char hash, string subject) =>
-        $"\u001e2026-11-02\u001f{subject}\u001f{new string(hash, 40)}\u001f\u001fAnn\u001fa@example.com"
+        $"\u001e2026-11-02\u001f{new string(hash, 40)}\u001f\u001fAnn\u001fa@example.com"
         + $"\u001f2026-11-02T10:00:00+00:00\u001fAnn\u001fa@example.com\u001f2026-11-02T10:00:00+00:00\u001f{subject}\n";
 }

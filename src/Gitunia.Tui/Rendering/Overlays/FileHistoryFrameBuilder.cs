@@ -94,22 +94,27 @@ public static class FileHistoryFrameBuilder
         return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets);
     }
 
-    /// <summary>The lines of the highlighted commit's details that do not fit above the diff: what the scroll keys
-    /// go through before the diff moves.</summary>
+    /// <summary>How the right side is divided at a screen size; zeros when the screen shows no frame.</summary>
     /// <param name="state">The open history.</param>
     /// <param name="screenWidth">Screen columns.</param>
     /// <param name="screenHeight">Screen rows.</param>
     /// <param name="glyphs">The characters to draw with.</param>
-    public static int DetailsOverflow(FileHistoryState state, int screenWidth, int screenHeight, GraphGlyphSet glyphs)
+    public static FileHistoryRightSide RightSideOf(
+        FileHistoryState state,
+        int screenWidth,
+        int screenHeight,
+        GraphGlyphSet glyphs)
     {
         if (SizeOf(screenWidth, screenHeight) is not { } size)
         {
-            return 0;
+            return new FileHistoryRightSide(0, 0);
         }
 
         var details = CommitDetailsBlock.Lines(state.Selected?.Details, size.DiffWidth, glyphs);
+        var shown = ShownDetails(details.Count, size.Rows);
+        var rule = shown > 0 ? 1 : 0;
 
-        return details.Count - ShownDetails(details.Count, size.Rows);
+        return new FileHistoryRightSide(details.Count - shown, size.Rows - shown - rule);
     }
 
     /// <summary>Rows the list and the right side show at a screen height (the page size of the half-page motions).</summary>
@@ -166,9 +171,12 @@ public static class FileHistoryFrameBuilder
             lines.Add(CommitDetailsBlock.Rule(overflow - skipped, width, glyphs));
         }
 
+        // A wider screen shortens the details, so a scroll position from before may point past the diff.
+        var lastDiffRow = Math.Max(0, (state.Diff?.Rows.Count ?? 0) - 1);
+        var scroll = Math.Min(state.DiffScroll - skipped, lastDiffRow);
         for (var row = 0; lines.Count < rows; row++)
         {
-            lines.Add(DiffCell(state, row, state.DiffScroll - skipped, width, glyphs));
+            lines.Add(DiffCell(state, row, scroll, width, glyphs));
         }
 
         return lines;

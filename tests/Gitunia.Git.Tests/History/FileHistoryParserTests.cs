@@ -68,7 +68,6 @@ public class FileHistoryParserTests
         string.Join(
             Unit,
             $"{Record}{date}",
-            subject,
             new string(hash, 40),
             string.Empty,
             author,
