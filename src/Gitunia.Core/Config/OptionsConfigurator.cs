@@ -467,7 +467,9 @@ public static class OptionsConfigurator
         return false;
     }
 
-    /// <summary>The <c>showUncommittedRow</c> flag (#1574): on unless the file says false; anything else gives true.</summary>
+    /// <summary>
+    /// The <c>showUncommittedRow</c> flag (#1574): on unless the file says false; anything else gives true.
+    /// </summary>
     public static bool ParseShowUncommittedRow(JsonElement? value, ICollection<ConfigProblem> problems)
     {
         if (value is null or { ValueKind: JsonValueKind.Null })

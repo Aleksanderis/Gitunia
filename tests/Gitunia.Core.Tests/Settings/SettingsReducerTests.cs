@@ -125,7 +125,11 @@ public class SettingsReducerTests
 
         Assert.Null(outcome.Commit);
         Assert.Equal(
-            [SettingRowKind.Setting, .. Enumerable.Repeat(SettingRowKind.Option, ThemeOptionCount), SettingRowKind.Setting, SettingRowKind.Setting, SettingRowKind.Setting, SettingRowKind.Setting],
+            [
+                SettingRowKind.Setting,
+                .. Enumerable.Repeat(SettingRowKind.Option, ThemeOptionCount),
+                .. Enumerable.Repeat(SettingRowKind.Setting, 4),
+            ],
             outcome.State.Rows.Select(row => row.Kind));
         Assert.Equal(4, outcome.State.Selected?.Index);
     }
