@@ -92,13 +92,19 @@ public sealed partial class PaletteTable
     /// <summary>Filled labels in the accent colour.</summary>
     public required Color ChipBackground { get; init; }
 
-    /// <summary>Text on a fill of <see cref="Good"/> (a fresh notice); null uses <see cref="ChipForeground"/>.</summary>
+    /// <summary>
+    /// Text on a fill of <see cref="Good"/> (a fresh notice); null uses <see cref="ChipForeground"/>.
+    /// </summary>
     public Color? GoodChipForeground { get; init; }
 
-    /// <summary>Text on a fill of <see cref="Warn"/> (operation banner, fresh warning); null uses <see cref="ChipForeground"/>.</summary>
+    /// <summary>
+    /// Text on a fill of <see cref="Warn"/> (operation banner, fresh warning); null uses <see cref="ChipForeground"/>.
+    /// </summary>
     public Color? WarnChipForeground { get; init; }
 
-    /// <summary>Text on a fill of <see cref="Bad"/> (a fresh error); null uses <see cref="ChipForeground"/>.</summary>
+    /// <summary>
+    /// Text on a fill of <see cref="Bad"/> (a fresh error); null uses <see cref="ChipForeground"/>.
+    /// </summary>
     public Color? BadChipForeground { get; init; }
 
     /// <summary>Text of a search match.</summary>

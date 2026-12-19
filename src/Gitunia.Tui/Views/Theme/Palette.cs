@@ -257,13 +257,29 @@ public static class Palette
             SegmentRole.StatusProgress => new RoleAppearance(colors.Info, colors.BarBackground, colors.ProgressStyle, true),
             SegmentRole.StatusWarning => new RoleAppearance(colors.Warn, colors.BarBackground, colors.WarnStyle, true),
             SegmentRole.StatusNoticeFresh =>
-                new RoleAppearance(colors.GoodChipForeground ?? colors.ChipForeground, colors.Good, colors.NoticeFreshStyle ?? colors.ChipStyle, true),
+                new RoleAppearance(
+                    colors.GoodChipForeground ?? colors.ChipForeground,
+                    colors.Good,
+                    colors.NoticeFreshStyle ?? colors.ChipStyle,
+                    true),
             SegmentRole.StatusWarningFresh =>
-                new RoleAppearance(colors.WarnChipForeground ?? colors.ChipForeground, colors.Warn, colors.WarnFreshStyle ?? colors.ChipStyle, true),
+                new RoleAppearance(
+                    colors.WarnChipForeground ?? colors.ChipForeground,
+                    colors.Warn,
+                    colors.WarnFreshStyle ?? colors.ChipStyle,
+                    true),
             SegmentRole.StatusErrorFresh =>
-                new RoleAppearance(colors.BadChipForeground ?? colors.ChipForeground, colors.Bad, colors.ErrorFreshStyle ?? colors.ChipStyle, true),
+                new RoleAppearance(
+                    colors.BadChipForeground ?? colors.ChipForeground,
+                    colors.Bad,
+                    colors.ErrorFreshStyle ?? colors.ChipStyle,
+                    true),
             SegmentRole.StatusOperation =>
-                new RoleAppearance(colors.WarnChipForeground ?? colors.ChipForeground, colors.Warn, colors.ChipStyle, true),
+                new RoleAppearance(
+                    colors.WarnChipForeground ?? colors.ChipForeground,
+                    colors.Warn,
+                    colors.ChipStyle,
+                    true),
             SegmentRole.StatusMode or SegmentRole.ActiveTab or SegmentRole.OverlayTitle or SegmentRole.Cursor or SegmentRole.JumpLabel => new RoleAppearance(colors.ChipForeground, colors.ChipBackground, colors.ChipStyle, true),
             SegmentRole.TitleCursor => new RoleAppearance(
                 colors.ChipBackground,

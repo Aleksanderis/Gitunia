@@ -35,7 +35,7 @@ public sealed record SettingsLayout(
     // The help always has two lines; a taller screen gives it what the longest help needs, keeping the lists this long.
     private const int MinimumHelpRows = 2;
     private const int MaximumHelpRows = 5;
-    private const int RowsKeptForLists = 8;
+    private const int RowsKeptForLists = 9;
 
     private const int MaximumWidth = 100;
     private const int MaximumBodyRows = 16;

@@ -108,7 +108,8 @@ public class SettingsFrameBuilderTests
         }
     }
 
-    private static string Words(string text) => string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    private static string Words(string text) =>
+        string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     [Theory]
     [InlineData(39, 30)]

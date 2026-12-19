@@ -413,6 +413,7 @@ public static class SettingsFrameBuilder
                 OverlayBox.Text(question, layout.Width, glyphs),
                 RemovalAnswers(layout.Width, glyphs),
             ];
+
             while (asked.Count < layout.HelpRows)
             {
                 asked.Add(OverlayBox.Text(string.Empty, layout.Width, glyphs));

@@ -32,7 +32,7 @@ Mouse: the `settings.open` entry of the command palette, reached by the ` : comm
 ```
 
 **Layout.** Categories on the left (Appearance, Keys, Key mapping, Repositories, Git, Tabs, Diff, Updates, Config file; a category with no setting yet is hidden), the settings of the selected category on the right, the help under the list (what the setting does, its config key, its default) and a hint row.
-The help has 2 to 5 lines: a screen of 25 rows or more gives it the 5 that the longest one needs from about 80 columns up (#1562); a shorter or narrower screen may cut it with an ellipsis.
+The help has 2 to 5 lines: two up to 18 rows, five from 21 rows, so the lists keep at least 9 rows. From about 80 columns five lines hold the longest help without a bad-value warning (#1562); a shorter or narrower screen may cut it with an ellipsis.
 Under 80 columns the categories collapse into one list with category headings; under 40x12 the overlay shows a "terminal too small" line and no layout (Esc still closes it).
 The set of categories and settings is the table below; the screen is generated from it (a registry of setting id, category, control, config key, default, validation), so docs, screen and config reader cannot drift.
 
