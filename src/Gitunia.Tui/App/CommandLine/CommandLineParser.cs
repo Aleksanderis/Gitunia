@@ -5,10 +5,10 @@ using Gitunia.Tui.Views.Theme;
 
 namespace Gitunia.Tui.App.CommandLine;
 
-/// <summary>Parses <c>gitunia [--version] [path] [--print-frame WxH [--diff] [--zoom graph|detail|diff] [--tab details|changes|files] [--colors truecolor|16|none [--light]]]</c>.</summary>
+/// <summary>Parses <c>gitunia [--version] [path] [--single] [--print-frame WxH [--diff] [--zoom graph|detail|diff] [--tab details|changes|files] [--colors truecolor|16|none [--light]]]</c>.</summary>
 public static class CommandLineParser
 {
-    public const string Usage = "usage: gitunia <repository path> [--print-frame <columns>x<rows> [--diff] [--zoom graph|detail|diff] [--tab details|changes|files] [--colors truecolor|16|none [--light]]] | gitunia --version | gitunia update [--check]";
+    public const string Usage = "usage: gitunia [<repository path>] [--single] [--print-frame <columns>x<rows> [--diff] [--zoom graph|detail|diff] [--tab details|changes|files] [--colors truecolor|16|none [--light]]] | gitunia --version | gitunia update [--check]";
 
     private const string UpdateArgument = "update";
     private const string CheckArgument = "--check";
@@ -28,6 +28,7 @@ public static class CommandLineParser
         BottomTab? tab = null;
         ColorDepth? colors = null;
         var isLight = false;
+        var isSingle = false;
         for (var index = 0; index < arguments.Count; index++)
         {
             var argument = arguments[index];
@@ -85,6 +86,10 @@ public static class CommandLineParser
             {
                 isLight = true;
             }
+            else if (argument == "--single")
+            {
+                isSingle = true;
+            }
             else if (argument.StartsWith('-') || path is not null)
             {
                 return new CommandLineOptions(null, null, null, $"unexpected argument '{argument}'");
@@ -113,7 +118,8 @@ public static class CommandLineParser
             openDiff || zoom == PaneKind.Diff,
             zoom,
             tab ?? BottomTab.Changes,
-            colors is { } depth ? new PaletteSettings(depth, isLight) : null);
+            colors is { } depth ? new PaletteSettings(depth, isLight) : null,
+            IsSingle: isSingle);
     }
 
     private static CommandLineOptions ParseUpdate(IReadOnlyList<string> arguments)

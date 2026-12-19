@@ -67,7 +67,7 @@ public static class Program
         var startup = new StartupRepositoryResolver(services, PlatformInfo.Current.ConfigDirectory);
         var target = options.PrintsFrame
             ? new StartupTarget(options.RepositoryPath, IsCurrentDirectory: false)
-            : startup.Target(options.RepositoryPath);
+            : startup.Target(options.RepositoryPath, options.IsSingle);
         if (target.Path is not null && !options.PrintsFrame)
         {
             // The graph read starts from the given path while discovery resolves it (#1392): one process start
@@ -110,6 +110,7 @@ public static class Program
         var application = new TuiApplication(services, capabilities, PlatformInfo.Current)
         {
             GitExecutable = gitExecutable,
+            IsSingle = options.IsSingle,
         };
         try
         {

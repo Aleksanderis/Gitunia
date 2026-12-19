@@ -95,6 +95,30 @@ public class StartupSmokeTests
         Assert.Equal(!reloads, result.Frame.Contains("no repository open", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GivenASavedSession_WhenStartingWithARepository_ThenOnlyASingleRunLeavesTheSavedTabsAlone(bool isSingle)
+    {
+        using var saved = TestRepository.CreateCommitted("saved", new TestFile("a.txt", "one\n"));
+        using var opened = TestRepository.CreateCommitted("opened", new TestFile("a.txt", "two\n"));
+        using var directories = new TempDirectories();
+        await SaveSessionAsync(directories, saved.WorkingTreePath);
+        var file = Path.Combine(directories.Root, "state", SessionStore.FileName);
+        var before = await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken);
+        var location = await TestGit.Services.Discovery.DiscoverAsync(
+            opened.WorkingTreePath,
+            TestContext.Current.CancellationToken);
+
+        var result = Start(directories, Task.FromResult(new StartupRepository(location)), isSingle: isSingle);
+
+        var tabBar = result.Frame.Split('\n')[0];
+        Assert.Contains("History", result.Frame);
+        Assert.Equal(!isSingle, tabBar.Contains(" 2 ", StringComparison.Ordinal));
+        var after = await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken);
+        Assert.Equal(isSingle, before.AsSpan().SequenceEqual(after));
+    }
+
     private static async Task SaveSessionAsync(TempDirectories directories, string repositoryPath)
     {
         var location = await TestGit.Services.Discovery.DiscoverAsync(
@@ -107,7 +131,7 @@ public class StartupSmokeTests
         Assert.True(await store.SaveAsync(opened.Workspace, TestContext.Current.CancellationToken));
     }
 
-    private static StartResult Start(TempDirectories directories, Task<StartupRepository> discovery, string? config = null)
+    private static StartResult Start(TempDirectories directories, Task<StartupRepository> discovery, string? config = null, bool isSingle = false)
     {
         var capabilities = new ConsoleCapabilities(IsInteractive: true, Color: ColorDepth.TrueColor, Unicode: true);
         var platform = new TestPlatform(directories, capabilities);
@@ -122,6 +146,7 @@ public class StartupSmokeTests
         {
             HomeDirectory = directories.Root,
             DriverName = DriverRegistry.Names.ANSI,
+            IsSingle = isSingle,
             ExitAfterFirstIteration = true,
             FrameCaptured = text => frame = text,
         };

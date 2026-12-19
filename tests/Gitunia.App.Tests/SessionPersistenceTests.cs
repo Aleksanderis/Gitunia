@@ -159,6 +159,23 @@ public class SessionPersistenceTests
     }
 
     [Fact]
+    public void GivenADetachedStore_WhenFlushingForQuit_ThenItReportsThatNothingWasSaved()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"gitunia-session-{Guid.NewGuid().ToString("N")}");
+        var host = new Dispatcher(AppState.Empty);
+        var statuses = new StatusReporter(host);
+        using var store = new SessionStore(directory, isDetached: true);
+        using var persistence = new SessionPersistence(store, host, TimeSpan.FromHours(1), statuses, InlineUi.Instance);
+        persistence.Start();
+        host.Dispatch(new OpenRepositoryCommand(Location(Path.Combine(directory, "alpha"))));
+
+        Assert.False(persistence.FlushSucceeded());
+
+        Assert.Empty(statuses.Log.History);
+        Assert.False(Directory.Exists(directory));
+    }
+
+    [Fact]
     public void GivenUnwritableSessionLocation_WhenSavingRepeatedly_ThenOneErrorMessageIsPosted()
     {
         var blocker = Path.Combine(Path.GetTempPath(), $"gitunia-session-blocker-{Guid.NewGuid().ToString("N")}");

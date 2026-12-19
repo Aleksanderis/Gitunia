@@ -19,6 +19,28 @@ public class CommandLineParserTests
         Assert.False(options.PrintsFrame);
     }
 
+    [Theory]
+    [InlineData("--single", "repo")]
+    [InlineData("repo", "--single")]
+    public void GivenSingleAndAPathInEitherOrder_WhenParsing_ThenBothAreTaken(params string[] arguments)
+    {
+        var options = CommandLineParser.Parse(arguments);
+
+        Assert.True(options.IsSingle);
+        Assert.Equal("repo", options.RepositoryPath);
+        Assert.Null(options.Error);
+    }
+
+    [Fact]
+    public void GivenSingleAlone_WhenParsing_ThenSingleWithoutAPath()
+    {
+        var options = CommandLineParser.Parse(["--single"]);
+
+        Assert.True(options.IsSingle);
+        Assert.Null(options.RepositoryPath);
+        Assert.Null(options.Error);
+    }
+
     [Fact]
     public void GivenVersionFlag_WhenParsing_ThenVersionIsRequestedWithoutPathOrError()
     {

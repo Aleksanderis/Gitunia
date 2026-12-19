@@ -32,6 +32,28 @@ public sealed class StartupRepositoryResolverTests : IDisposable
     [Theory]
     [InlineData("{}")]
     [InlineData("""{ "openCurrentDirectory": false }""")]
+    public void GivenSingle_WhenStartingWithoutAPath_ThenTheCurrentDirectoryIsTargeted(string config)
+    {
+        var resolver = Resolver(config, _repository.WorkingTreePath);
+
+        var target = resolver.Target(null, isSingle: true);
+
+        Assert.Equal(new StartupTarget(_repository.WorkingTreePath, IsCurrentDirectory: true), target);
+    }
+
+    [Fact]
+    public void GivenSingle_WhenStartingWithAPath_ThenThePathIsTargeted()
+    {
+        var resolver = Resolver("{}", _repository.WorkingTreePath);
+
+        var target = resolver.Target("elsewhere", isSingle: true);
+
+        Assert.Equal(new StartupTarget("elsewhere", IsCurrentDirectory: false), target);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{ "openCurrentDirectory": false }""")]
     public void GivenTheSettingOff_WhenStartingWithoutAPath_ThenNothingIsTargeted(string config)
     {
         var resolver = Resolver(config, _repository.WorkingTreePath);

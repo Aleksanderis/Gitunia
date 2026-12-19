@@ -29,6 +29,9 @@ public sealed class TuiApplication(GitServices services, ConsoleCapabilities det
     /// <summary>The located git executable for terminal hand-offs (difftool, mergetool, credential retry).</summary>
     public string GitExecutable { get; init; } = GitExecutableLocator.BareName;
 
+    /// <summary><c>--single</c>: the saved session is neither loaded nor written.</summary>
+    public bool IsSingle { get; init; }
+
     /// <summary>Stop the main loop right after it starts, so a smoke test builds the shell and returns.</summary>
     public bool ExitAfterFirstIteration { get; init; }
 
@@ -52,7 +55,7 @@ public sealed class TuiApplication(GitServices services, ConsoleCapabilities det
             services,
             platform,
             detectedCapabilities,
-            new TuiLaunch(DriverName, HomeDirectory, GitExecutable));
+            new TuiLaunch(DriverName, HomeDirectory, GitExecutable, IsSingle));
         new ShellWiring(shell).Connect();
         // Entry point of a synchronous Main: nothing else needs this thread, blocking is safe. A failure leaves through
         // the using above, which tears the terminal down before the caller prints the message.

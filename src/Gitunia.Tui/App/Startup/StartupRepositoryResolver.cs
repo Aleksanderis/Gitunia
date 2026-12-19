@@ -17,13 +17,15 @@ public sealed class StartupRepositoryResolver(
     private readonly Func<string> _currentDirectory = currentDirectory ?? Directory.GetCurrentDirectory;
 
     /// <summary>
-    /// The path argument; without one the current directory when <c>openCurrentDirectory</c> is on. Read once, at
+    /// The path argument; without one the current directory with <c>--single</c> or when <c>openCurrentDirectory</c>
+    /// is on. Read once, at
     /// startup: from here on the path is passed explicitly.
     /// </summary>
     /// <param name="argument">The path of the command line, null for none.</param>
-    public StartupTarget Target(string? argument)
+    /// <param name="isSingle">The command line has <c>--single</c>.</param>
+    public StartupTarget Target(string? argument, bool isSingle = false)
     {
-        if (argument is not null || !OpensCurrentDirectory())
+        if (argument is not null || (!isSingle && !OpensCurrentDirectory()))
         {
             return new StartupTarget(argument, IsCurrentDirectory: false);
         }

@@ -60,11 +60,14 @@ public sealed class SessionPersistence : IDisposable
         Task.Run(SaveAsync).GetAwaiter().GetResult();
     }
 
-    /// <summary>Saves now like <see cref="Flush"/> and tells whether the session file is up to date (false: the last save failed).</summary>
+    /// <summary>
+    /// Saves now like <see cref="Flush"/> and tells whether the session file holds the current state (false: the last save
+    /// failed, or this run keeps no session).
+    /// </summary>
     public bool FlushSucceeded()
     {
         Flush();
-        return !_lastSaveFailed;
+        return !_lastSaveFailed && !_store.IsDetached;
     }
 
     public void Dispose()
