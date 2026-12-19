@@ -15,7 +15,7 @@ public class TerminalAnswerReaderTests
 
         Assert.Equal("]11;rgb:ffff/ffff/ffff\\[?64;1;2", answer);
         Assert.Equal(0, remaining());
-        Assert.True(TerminalBackgroundQuery.ParseIsLight(answer!));
+        Assert.True(TerminalColorQuery.Parse(answer!)!.IsLight);
     }
 
     [Fact]
@@ -27,7 +27,7 @@ public class TerminalAnswerReaderTests
 
         Assert.Equal("]11;rgb:cccc/cccc/cccc\u0007[?1;2", answer);
         Assert.Equal(0, remaining());
-        Assert.True(TerminalBackgroundQuery.ParseIsLight(answer!));
+        Assert.True(TerminalColorQuery.Parse(answer!)!.IsLight);
     }
 
     [Fact]
@@ -37,7 +37,19 @@ public class TerminalAnswerReaderTests
 
         var answer = reader.Read(Generous);
 
-        Assert.Null(TerminalBackgroundQuery.ParseIsLight(answer ?? string.Empty));
+        Assert.Null(TerminalColorQuery.Parse(answer ?? string.Empty));
+    }
+
+    [Fact]
+    public void GivenAnswersWithHexCAfterEveryTerminator_WhenReading_ThenOnlyTheDa1ReplyEndsTheRead()
+    {
+        const string replies = "]10;rgb:cccc/cccc/cccc\\]11;rgb:0c0c/0c0c/0c0c\\]4;12;rgb:cc/cc/cc\\";
+        var reader = ReaderOf($"{replies}\u001b[?62;22c", out var remaining);
+
+        var answer = reader.Read(Generous);
+
+        Assert.Equal($"{replies}\u001b[?62;22", answer);
+        Assert.Equal(0, remaining());
     }
 
     [Fact]
@@ -55,7 +67,7 @@ public class TerminalAnswerReaderTests
 
         var answer = reader.Read(Generous);
 
-        Assert.Equal(256, answer!.Length);
+        Assert.Equal(2048, answer!.Length);
     }
 
     private static TerminalAnswerReader ReaderOf(string text, out Func<int> remaining)

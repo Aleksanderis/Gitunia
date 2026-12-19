@@ -1,5 +1,6 @@
 using Gitunia.Core.Config.Models;
 using Gitunia.Platform;
+using Gitunia.Platform.Terminal;
 using Gitunia.Tui.Rendering.Graph;
 
 namespace Gitunia.Tui.App.Config;
@@ -20,6 +21,12 @@ public sealed class LiveConfig(StartupConfig startup, ConsoleCapabilities capabi
     /// <summary>What the terminal can show.</summary>
     public ConsoleCapabilities Capabilities { get; } = capabilities;
 
+    /// <summary>The terminal can be asked for its colours.</summary>
+    public bool CanQueryColors { get; init; }
+
+    /// <summary>The terminal's colours as last answered; null when it never gave all of them.</summary>
+    public TerminalColors? TerminalColors { get; private set; }
+
     /// <summary>What <c>~</c> stands for in a scan root.</summary>
     public string HomeDirectory { get; } = homeDirectory;
 
@@ -34,6 +41,10 @@ public sealed class LiveConfig(StartupConfig startup, ConsoleCapabilities capabi
 
     /// <summary>The keymap with the config file applied.</summary>
     public KeymapBuildResult Keymap => Startup.Keymap;
+
+    /// <summary>Takes the colours the terminal answered.</summary>
+    /// <param name="colors">The colours.</param>
+    public void ChangeTerminalColors(TerminalColors? colors) => TerminalColors = colors;
 
     /// <summary>Takes new options.</summary>
     /// <param name="options">The options the settings screen saved.</param>

@@ -76,7 +76,7 @@ public sealed class TuiApplication(GitServices services, ConsoleCapabilities det
     {
         var foundation = shell.Foundation;
         var host = foundation.Host;
-        foundation.Terminal.StartFocusReporting();
+        foundation.Terminal.StartTerminalReporting();
         if (foundation.Restored.Detail is { Length: > 0 } restoreNotice)
         {
             foundation.Statuses.Warning(restoreNotice);

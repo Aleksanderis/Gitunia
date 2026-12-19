@@ -1,0 +1,206 @@
+using Gitunia.Core.Config.Models;
+using Gitunia.Core.Themes;
+using Gitunia.Platform;
+using Gitunia.Platform.Terminal;
+using Gitunia.Tui.Rendering.Styling;
+using Gitunia.Tui.Views.Theme;
+using Terminal.Gui.Drawing;
+using Xunit;
+using StyledSegment = Gitunia.Tui.Rendering.Styling.StyledSegment;
+
+namespace Gitunia.Tui.Tests.Views.Theme;
+
+[Trait("Os", "Independent")]
+public sealed class TerminalPaletteTests
+{
+    private const double ReadableRatio = 4.5;
+    private const double DecorationRatio = 3.0;
+    private const double SubtleRatio = 2.0;
+
+    public static TheoryData<string> Names => [.. SamplePalettes.Names];
+
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void GivenATerminalPalette_WhenColouringAnyRole_ThenTextIsReadableOnItsBackground(string name)
+    {
+        var terminal = SamplePalettes.Get(name);
+        var colors = TableOf(terminal);
+        SegmentHighlight[] highlights = [new(false, false), new(true, true), new(true, false), new(true, true, true)];
+        var failures = new List<string>();
+        foreach (var role in Enum.GetValues<SegmentRole>())
+        {
+            foreach (var highlight in highlights)
+            {
+                if (role is SegmentRole.Border or SegmentRole.Divider && highlight.IsSelected)
+                {
+                    continue;
+                }
+
+                var attribute = Palette.For(new StyledSegment("x", role), highlight, colors);
+                var foreground = Resolve(attribute.Foreground, terminal.Foreground);
+                var ratio = Contrast(foreground, Resolve(attribute.Background, terminal.Background));
+                var minimum = SelectionContrast.Minimum(MinimumFor(role), highlight.IsSelected, foreground, colors);
+                if (ratio < minimum)
+                {
+                    failures.Add($"{role} {highlight}: {ratio:F2}");
+                }
+            }
+        }
+
+        Assert.Empty(failures);
+    }
+
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void GivenATerminalPalette_WhenColouringLanesAndTheirLabels_ThenBothAreReadable(string name)
+    {
+        var terminal = SamplePalettes.Get(name);
+        var colors = TableOf(terminal);
+
+        for (var lane = 0; lane < colors.Lanes.Length; lane++)
+        {
+            var line = Palette.For(new StyledSegment("x", SegmentRole.Lane, lane), false, false, colors);
+            var label = Palette.For(new StyledSegment("x", SegmentRole.LaneLabel, lane), false, false, colors);
+
+            Assert.True(Contrast(ToRgb(line.Foreground), terminal.Background) >= ReadableRatio, $"lane {lane}");
+            Assert.True(Contrast(ToRgb(label.Foreground), ToRgb(label.Background)) >= ReadableRatio, $"label {lane}");
+        }
+    }
+
+    [Theory]
+    [InlineData("mocha")]
+    [InlineData("latte")]
+    [InlineData("xterm-dark")]
+    [InlineData("xterm-light")]
+    [InlineData("gruvbox-dark")]
+    [InlineData("solarized-dark")]
+    [InlineData("solarized-light")]
+    public void GivenATerminalPalette_WhenSelectingRows_ThenTheTintsStandOutInOrder(string name)
+    {
+        var terminal = SamplePalettes.Get(name);
+        var colors = TableOf(terminal);
+
+        var dim = Contrast(ToRgb(colors.SelectionDim), terminal.Background);
+        var selected = Contrast(ToRgb(colors.SelectionFocused), terminal.Background);
+        var range = Contrast(ToRgb(colors.RangeBackground), terminal.Background);
+
+        Assert.True(dim > 1.05 && selected > dim + 0.1 && range > selected, $"{dim:F2} {selected:F2} {range:F2}");
+    }
+
+    [Fact]
+    public void GivenAReadableTerminalForeground_WhenColouringPlainText_ThenPageAndTextStayTheTerminalsDefault()
+    {
+        var colors = TableOf(SamplePalettes.Get("mocha"));
+
+        var plain = Palette.For(new StyledSegment("x", SegmentRole.Plain), false, false, colors);
+
+        Assert.Equal(Color.None, plain.Foreground);
+        Assert.Equal(Color.None, plain.Background);
+    }
+
+    [Fact]
+    public void GivenAPaletteThatAlreadyReads_WhenBuildingTheTable_ThenItsColoursAreUsedAsTheyAre()
+    {
+        var terminal = SamplePalettes.Get("mocha");
+
+        var colors = TableOf(terminal);
+
+        Assert.Equal(terminal.Ansi[4], ToRgb(colors.Accent));
+        Assert.Equal(terminal.Ansi[2], ToRgb(colors.Good));
+        Assert.Equal(terminal.Ansi[1], ToRgb(colors.Bad));
+    }
+
+    [Theory]
+    [InlineData(ColorDepth.TrueColor)]
+    [InlineData(ColorDepth.Ansi256)]
+    public void GivenNoTerminalColours_WhenFollowingTheTerminal_ThenTheSixteenNamedColoursApply(ColorDepth depth)
+    {
+        var settings = new PaletteSettings(depth, false).FollowTerminal(null);
+
+        Assert.Equal(ColorDepth.Ansi16, settings.Depth);
+        Assert.Equal(new Color(ColorName16.BrightBlue), PaletteTable.For(settings).Accent);
+    }
+
+    [Theory]
+    [InlineData(ColorDepth.None)]
+    [InlineData(ColorDepth.Ansi16)]
+    public void GivenFewerColours_WhenFollowingTheTerminal_ThenTheDepthAndItsSchemeStay(ColorDepth depth)
+    {
+        var detected = new PaletteSettings(depth, false);
+
+        var settings = detected.FollowTerminal(SamplePalettes.Get("mocha"));
+
+        Assert.Equal(detected, settings);
+    }
+
+    [Fact]
+    public void GivenALightTerminalAndAForcedDarkTheme_WhenChoosing_ThenTheSchemePaintsItsOwnBase()
+    {
+        var themes = new ThemeCatalog("no-themes");
+
+        var settings = new PaletteSettings(ColorDepth.TrueColor, false)
+            .OnTerminal(SamplePalettes.Get("latte"))
+            .WithTheme(new ThemeChoice(ThemeChoice.DarkName), themes);
+
+        Assert.True(settings.PaintsBase);
+        Assert.Null(settings.TerminalColors);
+    }
+
+    [Theory]
+    [InlineData(ThemeChoice.AutoName, true, ColorDepth.TrueColor, true)]
+    [InlineData(ThemeChoice.AutoName, false, ColorDepth.Ansi16, false)]
+    [InlineData("nord", true, ColorDepth.TrueColor, false)]
+    [InlineData("nord", false, ColorDepth.TrueColor, false)]
+    public void GivenATheme_WhenResolvingTheScheme_ThenOnlyAutoFollowsTheTerminal(
+        string theme,
+        bool isAnswered,
+        ColorDepth depth,
+        bool usesTerminalColours)
+    {
+        var colors = isAnswered ? SamplePalettes.Get("latte") : null;
+        var capabilities = new ConsoleCapabilities(true, ColorDepth.TrueColor, true);
+
+        var settings = PaletteSettings.Resolve(
+            capabilities,
+            true,
+            new ThemeChoice(theme),
+            new ThemeCatalog("no-themes"),
+            colors);
+
+        Assert.Equal(depth, settings.Depth);
+        Assert.Equal(usesTerminalColours, settings.TerminalColors is not null);
+    }
+
+    private static PaletteTable TableOf(TerminalColors terminal) =>
+        PaletteTable.For(new PaletteSettings(ColorDepth.TrueColor, false).FollowTerminal(terminal));
+
+    private static double MinimumFor(SegmentRole role) => role switch
+    {
+        SegmentRole.Border or SegmentRole.Divider => DecorationRatio,
+        SegmentRole.WhitespaceMark or SegmentRole.WhitespaceMarkAddedWord
+            or SegmentRole.WhitespaceMarkRemovedWord => SubtleRatio,
+        _ => ReadableRatio,
+    };
+
+    private static int Resolve(Color color, int fallback) => color == Color.None ? fallback : ToRgb(color);
+
+    private static int ToRgb(Color color) => (color.R << 16) | (color.G << 8) | color.B;
+
+    private static double Contrast(int first, int second)
+    {
+        var lighter = Math.Max(Luminance(first), Luminance(second));
+        var darker = Math.Min(Luminance(first), Luminance(second));
+
+        return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    private static double Luminance(int rgb) =>
+        (0.2126 * Linear((rgb >> 16) & 0xff)) + (0.7152 * Linear((rgb >> 8) & 0xff)) + (0.0722 * Linear(rgb & 0xff));
+
+    private static double Linear(int channel)
+    {
+        var value = channel / 255.0;
+
+        return value <= 0.03928 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+    }
+}

@@ -39,11 +39,11 @@ public sealed class ShellFoundation
         Platform = platform;
         GitExecutable = launch.GitExecutable;
 
-        // First of all: the background query below makes .NET switch the terminal to no-echo, line-less input.
+        // First of all: the colour query below makes .NET switch the terminal to no-echo, line-less input.
         var handOff = new TerminalHandOff(CaptureTerminalModes());
         var home = launch.HomeDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var startup = new ConfigStartup(platform.ConfigDirectory, home, ConfigStartup.DefaultLabelCaps(detected)).Load();
-        Config = new LiveConfig(startup, WithBackground(detected, startup, platform), home);
+        Config = CreateConfig(detected, startup, platform, home);
         Keys = new ChipKeys(startup.Keymap.Table);
         Engine = new KeymapEngine(startup.Keymap.Table);
         Store = new SessionStore(platform.StateDirectory);
@@ -140,17 +140,24 @@ public sealed class ShellFoundation
         return modes;
     }
 
-    private static ConsoleCapabilities WithBackground(
+    // The terminal is asked for its colours only when the theme follows it.
+    private static LiveConfig CreateConfig(
         ConsoleCapabilities detected,
         StartupConfig startup,
-        IPlatform platform)
+        IPlatform platform,
+        string home)
     {
-        if (startup.Theme == ThemeChoice.Auto && platform.QueryLightBackground(detected) is { } isLight)
+        var answer = startup.Theme == ThemeChoice.Auto ? platform.QueryColors(detected) : null;
+        var capabilities = detected;
+        if (answer?.IsLight is { } isLight)
         {
-            return detected with { IsLightBackground = isLight };
+            capabilities = detected with { IsLightBackground = isLight };
         }
 
-        return detected;
+        var config = new LiveConfig(startup, capabilities, home) { CanQueryColors = platform.CanQueryColors(detected) };
+        config.ChangeTerminalColors(answer?.Colors);
+
+        return config;
     }
 
     // The initial state: nothing open, and the home folder the settings screen expands `~` with.

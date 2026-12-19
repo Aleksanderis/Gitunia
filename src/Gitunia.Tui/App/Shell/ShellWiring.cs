@@ -103,6 +103,18 @@ public sealed class ShellWiring(ShellComposition shell)
         terminal.FocusGained += shell.Effects.Runner.CheckActiveTabNow;
         terminal.FocusGained += () => shell.Effects.AutoFetch.SetFocused(true);
         terminal.FocusLost += () => shell.Effects.AutoFetch.SetFocused(false);
+        ConnectTerminalColors(terminal);
+    }
+
+    // A change of the terminal's theme: a report or a focus-in asks again, and a new answer repaints every view.
+    private void ConnectTerminalColors(TerminalHost terminal)
+    {
+        var colors = shell.Effects.Colors;
+        terminal.FocusGained += colors.FocusGained;
+        terminal.SequenceReceived += colors.Receive;
+        terminal.Resumed += colors.Restart;
+        colors.Changed += terminal.ConfigurePalette;
+        colors.Changed += shell.Screen.View.RefreshPalette;
     }
 
     // Esc while a tab chip is dragged only puts the tab back; the keymap does not see it.

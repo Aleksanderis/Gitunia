@@ -7,14 +7,14 @@ namespace Gitunia.Tui.Views.Theme;
 
 /// <summary>
 /// Maps the renderer-agnostic <see cref="SegmentRole"/>s to Terminal.Gui colours and text styles. The colours themselves are in a
-/// <see cref="PaletteTable"/> chosen once at start-up from the terminal's capabilities (<see cref="Configure"/>); this class only
+/// <see cref="PaletteTable"/> chosen from the terminal's capabilities, the theme and the terminal's colours (<see cref="Configure"/>); this class only
 /// decides which role uses which colour. The selected row gets a background tint instead of inverse video, so the row keeps its own colours.
 /// </summary>
 public static class Palette
 {
     private static PaletteTable table = PaletteTable.For(PaletteSettings.Default);
 
-    /// <summary>Chooses the colour scheme; called once before the first frame (the UI is single-threaded).</summary>
+    /// <summary>Chooses the colour scheme: before the first frame and after a theme change (the UI is single-threaded).</summary>
     public static void Configure(PaletteSettings settings)
     {
         table = PaletteTable.For(settings);

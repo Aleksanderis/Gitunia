@@ -217,12 +217,16 @@ public sealed partial class PaletteTable
         ["white"] = ColorName16.White,
     };
 
-    /// <summary>The table for a terminal: a Catppuccin 24-bit set (Mocha dark, Latte light), the 16 named colours, or styles only.</summary>
+    /// <summary>
+    /// The table for a terminal: 24-bit from a theme file, from the terminal's own colours or a Catppuccin set (Mocha
+    /// dark, Latte light), the 16 named colours, or styles only.
+    /// </summary>
     public static PaletteTable For(PaletteSettings settings) => settings.Depth switch
     {
         ColorDepth.None => Monochrome(),
         ColorDepth.Ansi16 => Ansi16For(settings),
         _ when settings.Definition is { } definition => FromDefinition(definition),
+        _ when settings.TerminalColors is { } colors => FromTerminal(colors),
         _ => settings.IsLightBackground ? TrueColorLight(settings.PaintsBase) : TrueColorDark(settings.PaintsBase),
     };
 
