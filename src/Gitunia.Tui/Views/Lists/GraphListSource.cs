@@ -177,7 +177,7 @@ public sealed class GraphListSource(CommitGraph graph, GraphGlyphSet initialGlyp
         var top = CommitIndexOf(listView.Viewport.Y);
         var first = Math.Max(0, top);
         var cursor = CommitIndexOf(listView.SelectedItem ?? 0);
-        var firstHash = first >= 0 && first < graph.Count ? graph[first].Id.GetHashCode() : 0;
+        var firstHash = first < graph.Count ? graph[first].Id.GetHashCode() : 0;
         var columns = ScreenPadding.Columns(listView);
         var width = PanePadding.GraphTextWidth(listView.Viewport.Width, columns);
         var window = new JumpWindow(first, listView.Viewport.Height - (first - top), cursor);

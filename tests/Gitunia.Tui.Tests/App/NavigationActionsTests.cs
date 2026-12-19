@@ -9,6 +9,7 @@ using Gitunia.Core.Clipboard;
 using Gitunia.Core.Input;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
+using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Tui.App;
@@ -168,6 +169,35 @@ public class NavigationActionsTests
 
         Assert.True(handled);
         Assert.Equal(string.Empty, harness.Actions.Notice);
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(3, 3)]
+    [InlineData(99, CommitCount)]
+    public void GivenTheUncommittedRow_WhenPressingGWithACount_ThenTheCountNamesACommit(int count, int item)
+    {
+        using var harness = new NavigationHarness(isLoading: false);
+        harness.Session.Source.Uncommitted = new UncommittedChanges(1, 0, 0);
+
+        harness.Actions.TryExecute(ActionIds.ListBottom, count);
+        var fromBottom = harness.GraphList.SelectedItem;
+        harness.Actions.TryExecute(ActionIds.ListTop, count);
+
+        Assert.Equal(item, fromBottom);
+        Assert.Equal(item, harness.GraphList.SelectedItem);
+    }
+
+    [Fact]
+    public void GivenTheUncommittedRow_WhenPressingGgWithoutACount_ThenTheRowIsSelected()
+    {
+        using var harness = new NavigationHarness(isLoading: false);
+        harness.Session.Source.Uncommitted = new UncommittedChanges(1, 0, 0);
+        harness.GraphList.SelectedItem = 3;
+
+        harness.Actions.TryExecute(ActionIds.ListTop, null);
+
+        Assert.Equal(0, harness.GraphList.SelectedItem);
     }
 
     private sealed class NoTextKeys : ITextKeyHandler

@@ -407,10 +407,9 @@ public sealed class GraphTabBinder(
             return;
         }
 
-        if (tab.View.IsUncommittedRowSelected && session.Source.LeadingRows > 0)
+        if (tab.View.IsUncommittedRowSelected)
         {
-            SelectUncommittedRow();
-            _restorePending = false;
+            RestoreUncommittedRow(session, tab);
 
             return;
         }
@@ -437,6 +436,20 @@ public sealed class GraphTabBinder(
         _restorePending = false;
     }
 
+    // A row that left while the tab was not shown sends the cursor to HEAD, as on screen.
+    private void RestoreUncommittedRow(TerminalTabSession session, RepositoryState tab)
+    {
+        if (session.Source.LeadingRows == 0)
+        {
+            OpenAtHead(session, tab);
+
+            return;
+        }
+
+        SelectUncommittedRow();
+        _restorePending = false;
+    }
+
     // The first time a tab is shown it opens on HEAD, not on the selection saved by the last session.
     private void OpenAtHead(TerminalTabSession session, RepositoryState tab)
     {
@@ -455,8 +468,9 @@ public sealed class GraphTabBinder(
         _graph.EnsureSelectedItemVisible();
         _openedTabs.Add(tab.Id);
         _restorePending = false;
-        if (index < session.Graph.Count
-            && (tab.View.SelectedCommit != session.Graph[index].Id || tab.View.ScrollOffset != _graph.Viewport.Y))
+        var isStale = tab.View.IsUncommittedRowSelected
+            || tab.View.ScrollOffset != _graph.Viewport.Y;
+        if (index < session.Graph.Count && (isStale || tab.View.SelectedCommit != session.Graph[index].Id))
         {
             SelectAndRemember(session.Graph[index].Id, _graph.Viewport.Y);
         }

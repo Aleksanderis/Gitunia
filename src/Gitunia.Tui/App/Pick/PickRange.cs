@@ -10,7 +10,7 @@ public static class PickRange
     /// The commits of the rows, newest first as the graph shows them. The rows above the commits and rows past the loaded
     /// end are left out, so a range that reaches beyond the graph never reads outside it.
     /// </summary>
-    public static IReadOnlyList<string> Hashes(CommitGraph graph, RowRange range, int leadingRows = 0)
+    public static IReadOnlyList<string> Hashes(CommitGraph graph, RowRange range, int leadingRows)
     {
         var first = Math.Max(0, range.First - leadingRows);
         var last = Math.Min(graph.Count - 1, range.Last - leadingRows);

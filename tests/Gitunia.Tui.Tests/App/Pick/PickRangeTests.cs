@@ -36,7 +36,7 @@ public class PickRangeTests
     [Fact]
     public void GivenARangeOnlyOnReservedRows_WhenConverting_ThenNothingIsReturned()
     {
-        Assert.Empty(PickRange.Hashes(Graph(), new RowRange(-2, -1)));
+        Assert.Empty(PickRange.Hashes(Graph(), new RowRange(-2, -1), Lead));
     }
 
     private static CommitGraph Graph() => CommitFactory.Graph(

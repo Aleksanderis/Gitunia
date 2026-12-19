@@ -14,6 +14,7 @@ using Gitunia.Git.Status.Models;
 using Gitunia.Platform;
 using Gitunia.Platform.Terminal;
 using Gitunia.Tui.App.Shell;
+using Gitunia.Tui.Tests.Rendering.Graph;
 using Gitunia.Tui.Views.Lists;
 using Terminal.Gui.Drivers;
 using Xunit;
@@ -106,6 +107,44 @@ public sealed class UncommittedRowShellTests : IDisposable
         var source = Assert.IsType<GraphListSource>(_shell.Foundation.Panes.Graph.Source);
         Assert.Equal(0, source.LeadingRows);
         Assert.Equal(0, source.Count);
+    }
+
+    [Fact]
+    public void GivenTheRowAboveCommits_WhenSearchAndRefJumpMoveTheCursor_ThenRowsAreCommitNumbers()
+    {
+        var session = _shell.Foundation.Sessions.ActiveSession()!;
+        var graph = CommitFactory.Graph(CommitFactory.Commit(2, "two", [1]), CommitFactory.Commit(1, "one", []));
+        session.Append([graph[0], graph[1]]);
+        var view = new TerminalGraphView(_shell.Foundation);
+        var list = _shell.Foundation.Panes.Graph;
+
+        view.SelectRow(1);
+        var item = list.SelectedItem;
+        var row = view.SelectedRow();
+        view.SelectRow(-1);
+
+        Assert.Equal(2, item);
+        Assert.Equal(1, row);
+        Assert.Equal(0, list.SelectedItem);
+        Assert.Equal(-1, view.SelectedRow());
+    }
+
+    [Fact]
+    public void GivenAVisualRangeThatReachedTheRow_WhenVRunsAgain_ThenTheRangeEnds()
+    {
+        var session = _shell.Foundation.Sessions.ActiveSession()!;
+        var graph = CommitFactory.Graph(CommitFactory.Commit(2, "two", [1]), CommitFactory.Commit(1, "one", []));
+        session.Append([graph[0], graph[1]]);
+        var list = _shell.Foundation.Panes.Graph;
+        list.SelectedItem = 1;
+        Press(ActionIds.VisualToggle);
+        Press(ActionIds.ListUp);
+        Assert.NotNull(Host.State.Shell.Visual);
+
+        Press(ActionIds.VisualToggle);
+
+        Assert.Equal(0, list.SelectedItem);
+        Assert.Null(Host.State.Shell.Visual);
     }
 
     private void LoadStatus(params StatusEntry[] entries)

@@ -10,7 +10,7 @@ namespace Gitunia.Tui.App.Clipboard;
 public static class RangeTextBuilder
 {
     /// <summary>One commit hash per line for the commits the range covers (the rows above the commits hold none).</summary>
-    public static string Graph(CommitGraph graph, RowRange range, int leadingRows = 0)
+    public static string Graph(CommitGraph graph, RowRange range, int leadingRows)
     {
         var builder = new StringBuilder();
         for (var item = range.First; item <= range.Last; item++)

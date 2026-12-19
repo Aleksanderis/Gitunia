@@ -1,6 +1,7 @@
 using Gitunia.App;
 using Gitunia.App.Status;
 using Gitunia.Core.Graph;
+using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Workspaces;
 using Gitunia.Core.Workspaces.Panes;
@@ -36,7 +37,9 @@ public sealed class UncommittedRowActions(Dispatcher host, IPaneLists lists, Sta
             return true;
         }
 
-        if (!UncommittedRow.Refuses(action))
+        // An open range that reached the row still has to end.
+        var endsRange = action == ActionIds.VisualToggle && host.State.Shell.Visual is not null;
+        if (endsRange || !UncommittedRow.Refuses(action))
         {
             return false;
         }

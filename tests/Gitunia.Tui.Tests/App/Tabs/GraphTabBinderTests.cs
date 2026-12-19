@@ -78,6 +78,30 @@ public class GraphTabBinderTests
     }
 
     [Fact]
+    public async Task GivenTheRowLeftWhileTheTabWasHidden_WhenTheTabIsShownAgain_ThenTheCursorIsOnHeadAndTheRowForgotten()
+    {
+        using var repository = WordCommits(2);
+        repository.WriteFile("a.txt", "changed");
+        using var other = WordCommits(1);
+        using var harness = await Harness.LoadAsync(repository);
+        harness.Graph.SelectedItem = 0;
+        harness.Host.Dispatch(new TabCommand(harness.TabId, new SelectUncommittedRowCommand()));
+        var location = await TestGit.Services.Discovery.DiscoverAsync(other.WorkingTreePath, CancellationToken.None);
+        harness.Host.Dispatch(new OpenRepositoryCommand(location));
+        await harness.Pump.RunUntilAsync(() => !harness.Effects.SessionOf(harness.Host.Workspace.ActiveTabId!.Value)!.IsLoading);
+
+        var clean = new RepositoryStatusSummary(false, 0, 0);
+        harness.Host.Dispatch(new TabCommand(harness.TabId, new StatusLoadedCommand(clean)));
+        harness.Host.Dispatch(new ActivateTabCommand(harness.TabId));
+
+        var view = harness.Host.Workspace.FindTab(harness.TabId)!.View;
+        Assert.Equal(0, harness.Session.Source.LeadingRows);
+        Assert.Equal(0, harness.Graph.SelectedItem);
+        Assert.False(view.IsUncommittedRowSelected);
+        Assert.Equal(harness.Session.Graph[0].Id, view.SelectedCommit);
+    }
+
+    [Fact]
     public async Task GivenSelectedCommit_WhenTheGraphIsReplacedWithNewCommitsOnTop_ThenTheSameCommitStaysSelected()
     {
         using var repository = WordCommits(3);

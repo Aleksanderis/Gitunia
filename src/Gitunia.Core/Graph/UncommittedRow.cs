@@ -47,7 +47,6 @@ public static class UncommittedRow
         ActionIds.GraphCopyHash,
         ActionIds.GraphCompare,
         ActionIds.ToolDifftool,
-        ActionIds.ToolCommitEditor,
         ActionIds.VisualToggle,
     ];
 
