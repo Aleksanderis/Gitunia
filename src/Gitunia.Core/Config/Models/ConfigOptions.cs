@@ -29,6 +29,15 @@ public sealed record ConfigOptions(bool ShowBranchInTab, ImmutableArray<string>?
     /// <summary>The contrast of <c>theme = auto</c> (<c>contrast</c>); applied at once.</summary>
     public ContrastLevel Contrast { get; init; }
 
+    /// <summary>Whether the tabs of the last run come back (<c>reloadSession</c>, #1546); read at startup only.</summary>
+    public bool ReloadSession { get; init; } = true;
+
+    /// <summary>
+    /// Whether a start without a path opens the repository of the current directory (<c>openCurrentDirectory</c>,
+    /// #1546); read at startup only.
+    /// </summary>
+    public bool OpenCurrentDirectory { get; init; }
+
     /// <summary>The minutes between background fetches when the file sets nothing.</summary>
     public const int DefaultAutoFetchMinutes = 5;
 

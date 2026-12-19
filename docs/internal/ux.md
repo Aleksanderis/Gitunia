@@ -26,7 +26,7 @@ How decisions came about and which issue built what: `docs/internal/history/ux.m
 
 ## Workspace and tabs
 
-- The app opens with or without a repository: `gitunia` restores the last session (or shows the repository picker if there is none); `gitunia <path>` opens that repository as a tab, also from outside any repository (a subdirectory resolves to its repository root).
+- The app opens with or without a repository: `gitunia` restores the last session (or shows the repository picker if there is none); two settings change that (#1546): `reloadSession` off starts without the saved tabs and their commit drafts (recents and pins stay; the next save replaces them), `openCurrentDirectory` on makes a start without a path open the repository of the current directory (nothing outside a repository; another failure to open it is a warning, not an exit). `gitunia <path>` opens that repository as a tab, also from outside any repository (a subdirectory resolves to its repository root).
 - The tab bar shows each tab's name and a dirty/ahead/behind marker (details in workflow 0).
 - The repository picker is a fuzzy search over open, pinned, recent and discovered repositories, and also opens a typed path.
   A pinned repository stays at the top, right after the open tabs and above recents and discovered ones, however long ago it was opened; pins never expire, recents are limited to the last 50. Opening an already-open repository focuses its tab.

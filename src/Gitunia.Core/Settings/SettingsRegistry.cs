@@ -67,6 +67,12 @@ public static class SettingsRegistry
     /// <summary>The id of the scan roots setting.</summary>
     public const string ScanRootsId = "scan-roots";
 
+    /// <summary>The id of the session reload setting (#1546).</summary>
+    public const string ReloadSessionId = "reload-session";
+
+    /// <summary>The id of the current directory setting (#1546).</summary>
+    public const string OpenCurrentDirectoryId = "open-current-directory";
+
     /// <summary>The id of the read-only key reference.</summary>
     public const string KeyReferenceId = "key-reference";
 
@@ -124,6 +130,24 @@ public static class SettingsRegistry
             ["scanRoots"],
             "The folders the repository picker scans for repositories. An empty list turns the scan off.",
             "the conventional folders",
+            []),
+        new SettingDefinition(
+            ReloadSessionId,
+            SettingCategory.Repositories,
+            "Reload last session on startup",
+            SettingControl.Toggle,
+            ["reloadSession"],
+            "Off: no saved tabs or commit drafts at the next start. Recents and pins stay.",
+            "on",
+            []),
+        new SettingDefinition(
+            OpenCurrentDirectoryId,
+            SettingCategory.Repositories,
+            "Open the current working directory on startup",
+            SettingControl.Toggle,
+            ["openCurrentDirectory"],
+            "A start without a path opens the repository you are in. Applies at next start.",
+            "off",
             []),
         new SettingDefinition(
             AutoFetchId,

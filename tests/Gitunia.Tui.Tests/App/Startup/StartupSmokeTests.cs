@@ -1,9 +1,12 @@
+using Gitunia.Core.Config;
+using Gitunia.Core.Persistence;
+using Gitunia.Core.Workspaces;
 using Gitunia.Git.Execution.Exceptions;
-using Gitunia.Git.Repositories.Models;
 using Gitunia.Git.Tests.Fixtures;
 using Gitunia.Platform;
 using Gitunia.Platform.Terminal;
 using Gitunia.Tui.App;
+using Gitunia.Tui.App.Startup;
 using Terminal.Gui.Drivers;
 using Xunit;
 
@@ -25,7 +28,7 @@ public class StartupSmokeTests
             repository.WorkingTreePath,
             TestContext.Current.CancellationToken);
 
-        var result = Start(directories, Task.FromResult<RepositoryLocation?>(location));
+        var result = Start(directories, Task.FromResult(new StartupRepository(location)));
 
         Assert.Equal(0, result.ExitCode);
         Assert.Contains("NORMAL", result.Frame);
@@ -37,7 +40,7 @@ public class StartupSmokeTests
     {
         using var directories = new TempDirectories();
 
-        var result = Start(directories, Task.FromResult<RepositoryLocation?>(null));
+        var result = Start(directories, Task.FromResult(new StartupRepository(null)));
 
         Assert.Equal(0, result.ExitCode);
         Assert.Contains("no repository open", result.Frame);
@@ -51,8 +54,8 @@ public class StartupSmokeTests
         var location = await TestGit.Services.Discovery.DiscoverAsync(
             repository.WorkingTreePath,
             TestContext.Current.CancellationToken);
-        var pending = new TaskCompletionSource<RepositoryLocation?>();
-        _ = Task.Run(() => pending.SetResult(location), TestContext.Current.CancellationToken);
+        var pending = new TaskCompletionSource<StartupRepository>();
+        _ = Task.Run(() => pending.SetResult(new StartupRepository(location)), TestContext.Current.CancellationToken);
 
         var result = Start(directories, pending.Task);
 
@@ -64,22 +67,56 @@ public class StartupSmokeTests
     public void GivenDiscoveryFails_WhenStartingTheShell_ThenTheFailureReachesTheCallerAndANewShellStarts()
     {
         using var directories = new TempDirectories();
-        var failed = Task.FromException<RepositoryLocation?>(new GitException("not a git repository"));
+        var failed = Task.FromException<StartupRepository>(new GitException("not a git repository"));
 
         var exception = Assert.Throws<GitException>(() => Start(directories, failed));
 
         Assert.Equal("not a git repository", exception.Message);
 
         // The terminal driver was shut down with the shell: a second shell starts and draws.
-        var next = Start(directories, Task.FromResult<RepositoryLocation?>(null));
+        var next = Start(directories, Task.FromResult(new StartupRepository(null)));
         Assert.Contains("no repository open", next.Frame);
     }
 
-    private static StartResult Start(TempDirectories directories, Task<RepositoryLocation?> discovery)
+    [Theory]
+    [InlineData("""{ "theme": "dark" }""", true)]
+    [InlineData("""{ "theme": "dark", "reloadSession": false }""", false)]
+    public async Task GivenASavedSession_WhenStartingTheShell_ThenItsTabOpensOnlyWithSessionReloadOn(
+        string config,
+        bool reloads)
+    {
+        using var repository = TestRepository.CreateCommitted("root", new TestFile("a.txt", "one\n"));
+        using var directories = new TempDirectories();
+        await SaveSessionAsync(directories, repository.WorkingTreePath);
+
+        var result = Start(directories, Task.FromResult(new StartupRepository(null)), config);
+
+        Assert.Equal(reloads, result.Frame.Contains("History", StringComparison.Ordinal));
+        Assert.Equal(!reloads, result.Frame.Contains("no repository open", StringComparison.Ordinal));
+    }
+
+    private static async Task SaveSessionAsync(TempDirectories directories, string repositoryPath)
+    {
+        var location = await TestGit.Services.Discovery.DiscoverAsync(
+            repositoryPath,
+            TestContext.Current.CancellationToken);
+        var opened = WorkspaceReducer.Reduce(Workspace.Empty, new OpenRepositoryCommand(location));
+        using var store = new SessionStore(Path.Combine(directories.Root, "state"));
+        await store.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(await store.SaveAsync(opened.Workspace, TestContext.Current.CancellationToken));
+    }
+
+    private static StartResult Start(TempDirectories directories, Task<StartupRepository> discovery, string? config = null)
     {
         var capabilities = new ConsoleCapabilities(IsInteractive: true, Color: ColorDepth.TrueColor, Unicode: true);
         var platform = new TestPlatform(directories, capabilities);
         FixedThemeConfig.Write(platform.ConfigDirectory);
+        if (config is not null)
+        {
+            File.WriteAllText(Path.Combine(platform.ConfigDirectory, ConfigLoader.FileName), config);
+        }
+
         var frame = string.Empty;
         var application = new TuiApplication(TestGit.Services, capabilities, platform)
         {

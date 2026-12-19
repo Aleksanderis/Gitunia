@@ -44,6 +44,8 @@ The set of categories and settings is the table below; the screen is generated f
 | Appearance | Graph line style | choice (light, heavy) | `laneStyle` | owner request |
 | Tabs | Show branch in tab name | toggle | `tabs.showBranch` | #453 |
 | Repositories | Scan roots | path list | `scanRoots` | #453 |
+| Repositories | Reload last session on startup | toggle | `reloadSession` | #1546 |
+| Repositories | Open the current working directory on startup | toggle | `openCurrentDirectory` | #1546 |
 | Keys | Which-key popup | choice (on, off) | `hints.whichKey` | #837 |
 | Keys | Status bar hints | choice (full, minimal, off) | `hints.statusBar` | #837 |
 | Keys | Command level | choice (everyday, advanced, advanced+) | `commandLevel` | #839 |
@@ -95,7 +97,7 @@ Every mouse gesture maps to the action id a key produces (`DefaultMouseMap` rows
 
 **Persistence.**
 
-- A change is written when it is committed (toggle flip, `Enter` on a choice, number, path edit), never on each cursor move; the theme preview is not written until `Enter`. The write is applied to the running app at once, no restart.
+- A change is written when it is committed (toggle flip, `Enter` on a choice, number, path edit), never on each cursor move; the theme preview is not written until `Enter`. The write is applied to the running app at once, no restart (except `reloadSession` and `openCurrentDirectory`, read at startup only).
 - The write is a minimal text edit: `ConfigKeyLocator` (extended by #522 to return the last match and a result that tells found, absent, invalid file with line, parent not an object, and shadowed duplicate apart) finds the span of the value of the key; only that span is replaced, so comments, order, indentation and trailing commas stay byte-for-byte.
   The file is written to a temporary file in the same directory and renamed over `config.json` (keeping its permissions), so a crash never leaves half a file.
   A symlinked `config.json` is resolved and the temporary file is written next to its target (the link stays).
