@@ -87,7 +87,8 @@ public sealed partial class RepositoryWatcher
     private static void RetireWatchers(FileSystemWatcher[] retired)
     {
         // .NET on Linux never frees the inotify instance of a watcher whose directory was deleted while it was still
-        // enabled (#1566). The caller may delete the directory next, so the kernel watch is removed before returning.
+        // enabled (#1566). The caller may delete the directory next, so the watcher is stopped before returning, which removes the kernel watch at once (or, for a watcher started a
+        // moment ago, as soon as .NET's reader thread runs, which then exits).
         // Stopping does not wait for handlers there; elsewhere it can, so it stays off this thread.
         if (OperatingSystem.IsLinux())
         {

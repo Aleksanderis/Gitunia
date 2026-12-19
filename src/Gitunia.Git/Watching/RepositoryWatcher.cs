@@ -700,7 +700,7 @@ public sealed partial class RepositoryWatcher : IDisposable
                 return;
             }
 
-            if (result == WatchStart.Started)
+            if (result == WatchStart.Started && _pollTimer is null)
             {
                 _retryTimer?.Dispose();
                 _retryTimer = null;

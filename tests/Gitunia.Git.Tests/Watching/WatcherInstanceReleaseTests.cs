@@ -21,13 +21,19 @@ public class WatcherInstanceReleaseTests
         var discovery = new RepositoryDiscovery(IsolatedGit.CreateRunner());
         using var testRepository = TestRepositories.Linear(1);
         var location = await discovery.DiscoverAsync(testRepository.WorkingTreePath, token);
-        var inode = await ReadInodeAsync(Path.Combine(location.CommonDirectory, "refs"), token);
+        // Only the recursive working tree watcher holds a watch on the root, so its event proves that reader is running.
+        var inode = await ReadInodeAsync(testRepository.WorkingTreePath, token);
 
         // Repeated because a pool thread could remove the watches in time once by luck.
         for (var round = 0; round < Rounds; round++)
         {
             var watcher = new RepositoryWatcher(location, new WatchBudget(), RepositoryWatcherOptions.Default);
+            var recorder = new ChangeRecorder();
+            watcher.Changed += recorder.Record;
             watcher.Start();
+            // Until its thread runs, .NET cannot remove a watch for a stop (nothing leaks then).
+            testRepository.WriteFile("probe.txt", $"{round}");
+            await recorder.WaitForAsync(RepositoryChangeKinds.WorkingTree, token);
             var descriptors = Directory.GetFiles("/proc/self/fdinfo").Where(file => HasWatch(file, inode)).ToArray();
             Assert.NotEmpty(descriptors);
 
