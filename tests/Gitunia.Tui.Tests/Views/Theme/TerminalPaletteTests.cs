@@ -135,6 +135,13 @@ public sealed class TerminalPaletteTests
                 var glyph = cap.Style.HasFlag(TextStyle.Reverse) ? cap.Background : cap.Foreground;
                 var fill = label.Style.HasFlag(TextStyle.Reverse) ? label.Foreground : label.Background;
                 Assert.True(glyph == fill, $"lane {lane} {highlight}: cap {glyph}, body {fill}");
+
+                // With colours of its own the row's tint stays behind the cap.
+                if (depth == ColorDepth.TrueColor)
+                {
+                    var row = Palette.For(new StyledSegment("x", SegmentRole.Plain), highlight, colors);
+                    Assert.True(cap.Background == row.Background, $"lane {lane} {highlight}: behind the cap {cap.Background}");
+                }
             }
         }
     }

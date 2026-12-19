@@ -134,7 +134,8 @@ public static class Palette
             style = highlight.IsFocused ? colors.SelectionFocusedStyle : colors.SelectionDimStyle;
         }
 
-        if (background == Color.None)
+        // A selection without a tint of its own leaves the row's cells unpainted, so the cap does too.
+        if (background == Color.None && !highlight.IsSelected)
         {
             background = colors.BaseBackground;
         }
