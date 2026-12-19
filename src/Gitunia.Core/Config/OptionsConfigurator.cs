@@ -24,6 +24,7 @@ public static class OptionsConfigurator
     private const string AutoFetchMinutesKey = "autoFetchMinutes";
     private const string LabelCapsKey = "labelCaps";
     private const string LaneStyleKey = "laneStyle";
+    private const string ContrastKey = "contrast";
     private const string CommandLevelKey = "commandLevel";
     private const string HintsKey = "hints";
     private const string WhichKeyKey = "hints.whichKey";
@@ -74,6 +75,7 @@ public static class OptionsConfigurator
             ParseAutoFetch(document.AutoFetch, problems),
             ParseAutoFetchMinutes(document.AutoFetchMinutes, problems))
         {
+            Contrast = ParseContrast(document.Contrast, problems),
             DiffView = ParseDiff(document.Diff, problems),
         };
 
@@ -237,6 +239,28 @@ public static class OptionsConfigurator
         problems.Add(new ConfigProblem(LaneStyleKey, "laneStyle must be light or heavy, using light"));
 
         return LaneStyle.Light;
+    }
+
+    /// <summary>
+    /// The <c>contrast</c> option: terminal (default), readable or high (any case); anything else is reported and gives
+    /// terminal.
+    /// </summary>
+    public static ContrastLevel ParseContrast(JsonElement? value, ICollection<ConfigProblem> problems)
+    {
+        if (value is null or { ValueKind: JsonValueKind.Null })
+        {
+            return ContrastLevel.Terminal;
+        }
+
+        var text = value.Value.ValueKind == JsonValueKind.String ? value.Value.GetString() : null;
+        if (ContrastLevels.TryParse(text, out var level))
+        {
+            return level;
+        }
+
+        problems.Add(new ConfigProblem(ContrastKey, "contrast must be terminal, readable or high, using terminal"));
+
+        return ContrastLevel.Terminal;
     }
 
     /// <summary>The <c>copyOnSelect</c> flag: on unless the file says false; anything but true or false gives true.</summary>

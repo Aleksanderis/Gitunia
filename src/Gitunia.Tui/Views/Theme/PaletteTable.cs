@@ -174,6 +174,24 @@ public sealed partial class PaletteTable
     /// <summary>Added to chips (bold, reverse without colour).</summary>
     public TextStyle ChipStyle { get; init; } = TextStyle.Bold;
 
+    /// <summary>The contrast text is raised to where a row's tint would cost it: a Visual range, a tab key.</summary>
+    public double TextContrast { get; init; } = ReadableContrast;
+
+    /// <summary>The contrast whitespace marks are raised to in a Visual range.</summary>
+    public double MarkContrast { get; init; } = SubtleContrast;
+
+    /// <summary>
+    /// The contrast text is raised to where it is drawn on a tint or fill; 0 leaves it, where the table's colours
+    /// already read there.
+    /// </summary>
+    public double TintContrast { get; init; }
+
+    /// <summary>
+    /// What default-coloured text (<see cref="Color.None"/>) looks like, to judge it on a tint;
+    /// <see cref="Color.None"/> where unknown.
+    /// </summary>
+    public Color TerminalText { get; init; } = Color.None;
+
     /// <summary>The contrast text needs on its background.</summary>
     public const double ReadableContrast = 4.5;
 
@@ -226,7 +244,7 @@ public sealed partial class PaletteTable
         ColorDepth.None => Monochrome(),
         ColorDepth.Ansi16 => Ansi16For(settings),
         _ when settings.Definition is { } definition => FromDefinition(definition),
-        _ when settings.TerminalColors is { } colors => FromTerminal(colors, settings.PaintsBase),
+        _ when settings.TerminalColors is { } colors => FromTerminal(colors, settings.PaintsBase, settings.Contrast),
         _ => settings.IsLightBackground ? TrueColorLight(settings.PaintsBase) : TrueColorDark(settings.PaintsBase),
     };
 

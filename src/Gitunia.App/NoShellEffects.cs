@@ -50,6 +50,11 @@ public sealed class NoShellEffects : IShellEffects
     {
     }
 
+    public void ApplyContrast(ContrastLevel contrast)
+    {
+    }
+
+    /// <inheritdoc />
     public void ApplyTheme(ThemeChoice theme)
     {
     }

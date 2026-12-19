@@ -26,6 +26,9 @@ public sealed record ConfigOptions(bool ShowBranchInTab, ImmutableArray<string>?
     bool CopyOnSelect = true, bool UpdateCheck = true, LaneStyle LaneStyle = LaneStyle.Light,
     bool AutoFetch = true, int AutoFetchMinutes = ConfigOptions.DefaultAutoFetchMinutes)
 {
+    /// <summary>The contrast of <c>theme = auto</c> (<c>contrast</c>); applied at once.</summary>
+    public ContrastLevel Contrast { get; init; }
+
     /// <summary>The minutes between background fetches when the file sets nothing.</summary>
     public const int DefaultAutoFetchMinutes = 5;
 

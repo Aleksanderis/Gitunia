@@ -40,6 +40,12 @@ public sealed record ConfigDocument
     /// </summary>
     public JsonElement? LaneStyle { get; init; }
 
+    /// <summary>
+    /// <c>terminal</c> (default), <c>readable</c> or <c>high</c>: the contrast of <c>theme = auto</c>, read by
+    /// <c>OptionsConfigurator</c>.
+    /// </summary>
+    public JsonElement? Contrast { get; init; }
+
     /// <summary>The <c>hints</c> object (<c>whichKey</c>, <c>statusBar</c>), read by <c>OptionsConfigurator</c>.</summary>
     public JsonElement? Hints { get; init; }
 

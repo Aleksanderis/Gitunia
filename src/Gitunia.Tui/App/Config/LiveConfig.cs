@@ -44,6 +44,9 @@ public sealed class LiveConfig(StartupConfig startup, ConsoleCapabilities capabi
     /// <summary>The theme on screen.</summary>
     public ThemeChoice Theme => Startup.Theme;
 
+    /// <summary>The contrast of the auto theme on screen.</summary>
+    public ContrastLevel Contrast { get; private set; } = startup.Options.Contrast;
+
     /// <summary>The keymap with the config file applied.</summary>
     public KeymapBuildResult Keymap => Startup.Keymap;
 
@@ -62,6 +65,10 @@ public sealed class LiveConfig(StartupConfig startup, ConsoleCapabilities capabi
     /// <summary>Takes a new theme.</summary>
     /// <param name="theme">The theme the settings screen shows.</param>
     public void ChangeTheme(ThemeChoice theme) => Startup = Startup with { Theme = theme };
+
+    /// <summary>Takes a new contrast of the auto theme.</summary>
+    /// <param name="contrast">The contrast the settings screen shows.</param>
+    public void ChangeContrast(ContrastLevel contrast) => Contrast = contrast;
 
     /// <summary>Takes the glyph set of the label caps and the graph line style of new options.</summary>
     /// <param name="options">The options the settings screen saved.</param>

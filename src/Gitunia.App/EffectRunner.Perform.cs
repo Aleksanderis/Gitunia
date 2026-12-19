@@ -61,6 +61,9 @@ public sealed partial class EffectRunner<TSession>
             case ApplySettingsThemeEffect theme:
                 _shell.Session.ApplyTheme(theme.Theme);
                 break;
+            case ApplySettingsContrastEffect contrast:
+                _shell.Session.ApplyContrast(contrast.Contrast);
+                break;
             case OpenConfigEditorEffect:
                 _shell.Tools.OpenConfigEditor();
                 break;

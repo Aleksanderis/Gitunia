@@ -368,6 +368,7 @@ public class EffectPipelineTests
 
             Assert.Single(pipeline.Shell.AppliedOptions);
             Assert.Contains(ThemeChoice.Auto, pipeline.Shell.AppliedThemes);
+            Assert.Contains(ContrastLevel.Terminal, pipeline.Shell.AppliedContrasts);
             Assert.False(pipeline.Settings.IsBusy);
         }
         finally

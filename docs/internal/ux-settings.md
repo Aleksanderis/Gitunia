@@ -38,6 +38,7 @@ The set of categories and settings is the table below; the screen is generated f
 | Category | Setting | Control | Config key | From |
 |---|---|---|---|---|
 | Appearance | Theme | choice list with live preview | `theme` | #47, #61 |
+| Appearance | Auto theme contrast | choice (terminal, readable, high) with live preview | `contrast` | #1556 |
 | Appearance | Branch label caps | choice (none, rounded, angled) | `labelCaps` | #851 |
 | Appearance | Graph line style | choice (light, heavy) | `laneStyle` | owner request |
 | Tabs | Show branch in tab name | toggle | `tabs.showBranch` | #453 |
@@ -69,6 +70,7 @@ Per control:
   For the theme (options `auto`, then every theme file: the built-in ones, then the user's from the `themes` folder as found at startup) the cursor move previews it live (the whole UI is repainted with that theme behind the overlay, nothing is written); `Enter` keeps it and writes `theme`, `Esc`, closing the screen or clicking another row restores the previous theme.
   A kept theme stays on screen while its write is pending and is restored if the write is refused or fails.
   `auto` chosen at run time shows the terminal's colours last seen (else the 16 named ones) and asks the terminal again, so the colours arrive a moment later (ux-look.md, "Following the terminal").
+  The auto theme contrast previews the same way (#1556); it changes nothing while a theme other than `auto` is on screen.
 - Number: `Enter` starts typing (Insert mode), `Enter` saves, `Esc` leaves and keeps what was typed (opening the same box again brings it back); `+`/`-` step. Out of range is refused with a message naming the range, nothing is saved.
 - Path list: `a` add (prompt, `~` expanded, must be an existing directory), `d` remove (a question inside the overlay naming the path, Confirm mode: `y` removes, `n` or `Esc` keeps, or click its `y`/`n` row; the folder is untouched), `Enter` edit, `J`/`K` reorder. Saved on each change.
 - Key reference (category Key mapping): read-only.
@@ -87,7 +89,7 @@ The settings never open over another overlay.
 While the screen is open the file is the source of truth: it is read when the screen opens, a write that finds the file changed re-reads it, and the editor row re-reads it when the editor closes (key bindings still need a restart).
 Each applied change shows "Saved <name>" in the status bar; refusals and failures appear there too.
 
-**Mouse.** Click a category selects it; click a setting selects it, a second click (or a click on its control) edits it: toggle flips, choice opens the list, click on an option selects and keeps it (a theme option: the first click previews it, a second click on the same option keeps it); wheel scrolls the column under the pointer; click outside the overlay (Backdrop) closes it like `Esc`; a click on a path-list `[+]`/`[x]` adds or removes.
+**Mouse.** Click a category selects it; click a setting selects it, a second click (or a click on its control) edits it: toggle flips, choice opens the list, click on an option selects and keeps it (a theme or contrast option: the first click previews it, a second click on the same option keeps it); wheel scrolls the column under the pointer; click outside the overlay (Backdrop) closes it like `Esc`; a click on a path-list `[+]`/`[x]` adds or removes.
 Every mouse gesture maps to the action id a key produces (`DefaultMouseMap` rows added by the implementing issue).
 
 **Persistence.**

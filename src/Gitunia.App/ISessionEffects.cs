@@ -11,6 +11,10 @@ public interface ISessionEffects
     /// <summary>Shows a theme in the running app.</summary>
     void ApplyTheme(ThemeChoice theme);
 
+    /// <summary>Shows the contrast of the auto theme.</summary>
+    /// <param name="contrast">The contrast.</param>
+    void ApplyContrast(ContrastLevel contrast);
+
     /// <summary>Saves the session now; false when the save failed.</summary>
     bool FlushSession();
 

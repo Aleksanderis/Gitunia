@@ -1,3 +1,4 @@
+using Gitunia.Core.Config;
 using Gitunia.Core.Config.Models;
 using Gitunia.Core.Effects;
 using Gitunia.Core.Keymap;
@@ -86,15 +87,22 @@ public static partial class SettingsScreenReducer
             pending = SettingsValueReader.ThemeOf(commit.Value.Choice);
         }
 
+        var pendingContrast = session.PendingContrast;
+        if (commit.Definition.Id == SettingsRegistry.ContrastId
+            && ContrastLevels.TryParse(commit.Value.Choice, out var contrast))
+        {
+            pendingContrast = contrast;
+        }
+
         var json = commit.Value.ToJson(commit.Definition.Control);
         effects.Add(new WriteSettingEffect(commit, json, session.Snapshot));
 
-        return session with { IsBusy = true, Pending = pending };
+        return session with { IsBusy = true, Pending = pending, PendingContrast = pendingContrast };
     }
 
     private static SettingsSession Written(SettingsSession session, SettingsWritten written, List<AppEffect> effects)
     {
-        var next = session with { IsBusy = false, Pending = null };
+        var next = session with { IsBusy = false, Pending = null, PendingContrast = null };
         if (written.Read is { } read)
         {
             next = ApplyLoad(next with { Snapshot = read.Snapshot }, read.Load, effects);
@@ -128,7 +136,7 @@ public static partial class SettingsScreenReducer
     {
         effects.Add(new PostStatusEffect(text, StatusSeverity.Error));
 
-        return session with { IsBusy = false, Pending = null };
+        return session with { IsBusy = false, Pending = null, PendingContrast = null };
     }
 
     private static string SavedMessage(SettingsCommit commit)
@@ -169,7 +177,7 @@ public static partial class SettingsScreenReducer
 
         effects.Add(new ApplySettingsOptionsEffect(load.Options));
 
-        return session with { Committed = load.Theme };
+        return session with { Committed = load.Theme, CommittedContrast = load.Options.Contrast };
     }
 
     // Insert while a number, folder or filter is typed, Confirm while the removal question is up, else Normal.
@@ -192,6 +200,10 @@ public static partial class SettingsScreenReducer
         return session with { Mode = wanted };
     }
 
+    // The theme and the contrast on screen follow the previewed option, else the one just kept, else the file's.
+    private static SettingsSession SyncLook(SettingsSession session, List<AppEffect> effects) =>
+        SyncContrast(SyncTheme(session, effects), effects);
+
     private static SettingsSession SyncTheme(SettingsSession session, List<AppEffect> effects)
     {
         var wanted = session.Screen?.PreviewTheme ?? session.Pending ?? session.Committed;
@@ -203,5 +215,18 @@ public static partial class SettingsScreenReducer
         effects.Add(new ApplySettingsThemeEffect(theme));
 
         return session with { Shown = theme };
+    }
+
+    private static SettingsSession SyncContrast(SettingsSession session, List<AppEffect> effects)
+    {
+        var wanted = session.Screen?.PreviewContrast ?? session.PendingContrast ?? session.CommittedContrast;
+        if (wanted is not { } contrast || session.ShownContrast == contrast)
+        {
+            return session;
+        }
+
+        effects.Add(new ApplySettingsContrastEffect(contrast));
+
+        return session with { ShownContrast = contrast };
     }
 }

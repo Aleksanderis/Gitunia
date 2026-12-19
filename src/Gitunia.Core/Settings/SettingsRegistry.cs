@@ -1,3 +1,4 @@
+using Gitunia.Core.Config;
 using Gitunia.Core.Config.Models;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Settings.Models;
@@ -14,6 +15,9 @@ public static class SettingsRegistry
 {
     /// <summary>The id of the theme setting.</summary>
     public const string ThemeId = "theme";
+
+    /// <summary>The id of the contrast setting of <c>theme = auto</c>.</summary>
+    public const string ContrastId = "contrast";
 
     /// <summary>The id of the label caps setting.</summary>
     public const string LabelCapsId = "label-caps";
@@ -82,6 +86,16 @@ public static class SettingsRegistry
                 + "the rest are theme files. The cursor previews, Enter keeps, Esc restores.",
             ThemeChoice.AutoName,
             [ThemeChoice.AutoName, .. BuiltInThemes.Names]),
+        new SettingDefinition(
+            ContrastId,
+            SettingCategory.Appearance,
+            "Auto theme contrast",
+            SettingControl.Choice,
+            ["contrast"],
+            "Only for theme auto: terminal keeps the colours as the terminal has them, readable raises them "
+                + "to 4.5:1, high to about 7:1. Enter keeps, Esc restores.",
+            ContrastLevels.TerminalName,
+            [.. ContrastLevels.Names]),
         new SettingDefinition(
             LabelCapsId,
             SettingCategory.Appearance,
