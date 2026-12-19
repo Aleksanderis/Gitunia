@@ -317,6 +317,7 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `detail.copy-path` | Copy the file path | `y` | same | Everyday |  |
 | `diff.copy-file` | Copy the displayed rows of the current file | `Y` | same | Everyday |  |
 | `diff.copy-line` | Copy the current diff line | `y` | same | Everyday |  |
+| `branch.copy-name` | Copy the branch name | none | `<space>by` | Everyday | #1560 |
 | `graph.copy-hash` | Copy the commit hash | `y` | same | Everyday |  |
 | `sidebar.copy` | Copy the branch, tag, stash name or worktree path | `y` | same | Everyday |  |
 | `visual.copy` | Copy the selected range | `y` | same | Everyday |  |

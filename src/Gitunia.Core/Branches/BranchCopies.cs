@@ -8,7 +8,9 @@ using Gitunia.Git.Refs.Models;
 
 namespace Gitunia.Core.Branches;
 
-/// <summary>The copy-name action of <see cref="BranchReducer"/>: read-only, so a running operation does not stop it.</summary>
+/// <summary>
+/// The copy-name action of <see cref="BranchReducer"/>: read-only, so a running operation does not stop it.
+/// </summary>
 internal static class BranchCopies
 {
     private static readonly string NoMatch = UiTexts.NoMatch("branch");
@@ -23,7 +25,7 @@ internal static class BranchCopies
 
         if (target.RowKind is not null || target.CommitHash is not { } hash)
         {
-            return [BranchReducer.Post($"Select a commit first: {UiTexts.NothingWas("copied")}")];
+            return [BranchReducer.Post($"Select a branch or a graph commit: {UiTexts.NothingWas("copied")}")];
         }
 
         var names = NamesAt(context.Refs, hash);

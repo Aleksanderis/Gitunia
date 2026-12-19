@@ -88,7 +88,7 @@ Full table: [keymap.md](keymap.md). To rebind: [customising-keys.md](customising
 - **Read a diff:** `Enter` on a file, `]c` / `[c` jump hunks. `<space>vs` side-by-side.
 - **Commit:** `<space>s`, stage with `<space>a` (file, hunk or selected lines), message `<space>c`, commit `Ctrl-g`, `Alt-a` amend.
 - **Conflicts:** `Enter` on a `!` file opens the conflict editor. Press `?` there for its keys.
-- **Copy from the graph:** `y` copies the commit hash, `<space>by` the name of the branch on the commit (with several branches you pick one; with none nothing is copied). In the sidebar, `y` copies the row's name.
+- **Copy from the graph:** `y` copies the commit hash, `<space>by` the name of the branch on the commit (with several branches you pick one; with none nothing is copied). In the sidebar, `y` copies the row's name (the path for a worktree).
 - **Branches, tags, worktrees, stashes:** select in the sidebar, then `<space>b`, `t`, `w`, `k`, or `<space>.` for a menu.
 - **Interactive rebase:** `<space>bri` opens the todo editor.
 - **Line history:** in a diff (or the blame view, on the highlighted line), select lines with `v` (or stay on one line) and press `<space>L` to see the commits that changed exactly those lines, with each commit's hunk of the range; lines that shift position and renames are followed (a block cut and pasted elsewhere shows as added by the commit that moved it). In the Changes view the lines are numbered as `HEAD` has them, and uncommitted lines have no history. Keys as in the file history.

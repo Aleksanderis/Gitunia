@@ -88,7 +88,7 @@ public class BranchCopyNameReducerTests
 
         var effects = Reduce(new BranchCopyNameRequested(Tab, target), MainAndTopic());
 
-        Assert.StartsWith("Select a commit first", Warning(effects), StringComparison.Ordinal);
+        Assert.StartsWith("Select a branch or a graph commit", Warning(effects), StringComparison.Ordinal);
     }
 
     [Theory]
