@@ -170,7 +170,7 @@ The file is read once at startup and never modified by the loader; the settings 
   "reloadSession": true,
   // A start without a path opens the current directory's repository (default false).
   "openCurrentDirectory": false,
-  // Live file watching instead of polling (default false: each watcher takes a scarce inotify instance; read at startup).
+  // Live file watching instead of polling (default false: watches are a limited system resource; read at startup).
   "watchFiles": false,
   "keys": [
     // Bind a free key (mode defaults to Normal, view to Global).

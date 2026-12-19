@@ -23,9 +23,9 @@ namespace Gitunia.Git.Watching.Models;
 /// edit, which lies outside every watched directory (null: 5 minutes). A hidden tab reads once when it is shown again.
 /// </param>
 /// <param name="UseFileWatchers">
-/// Opt-in live watching with <see cref="RepositoryWatcher"/> (config <c>watchFiles</c>). Off by default: each .NET
-/// <c>FileSystemWatcher</c> takes an inotify instance, a scarce per-user resource, so tabs poll instead
-/// (see <c>TabPoller</c>). Only <c>TabRefresher</c> reads this flag; <see cref="RepositoryWatcher"/> always watches.
+/// Opt-in live watching with <see cref="RepositoryWatcher"/> (config <c>watchFiles</c>). Off by default: watches are a
+/// limited resource and polling is cheap, so tabs poll instead (see <c>TabPoller</c>). Only <c>TabRefresher</c> reads
+/// this flag; <see cref="RepositoryWatcher"/> always watches.
 /// </param>
 public sealed record RepositoryWatcherOptions(
     TimeSpan Debounce,

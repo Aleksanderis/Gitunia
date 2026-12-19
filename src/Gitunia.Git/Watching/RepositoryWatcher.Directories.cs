@@ -89,9 +89,8 @@ public sealed partial class RepositoryWatcher
     /// created outside the gate; only the bookkeeping happens under it. A subdirectory created after the first listing
     /// but before the new watchers were enabled raises no event anyone sees, so the listing is repeated a
     /// few times once the watchers are live. That narrows the window to almost nothing; the rescan covers the rest.
-    /// No more watchers are created than the per-tab cap leaves room for: every one takes an inotify instance, a
-    /// per-user resource, and a burst of dozens created only to be retired used up the limit, so the tab fell back to
-    /// polling although it could have watched what the cap allows (#1398).
+    /// No more watchers are created than the per-tab cap leaves room for: every one takes an inotify watch, a
+    /// per-user resource, and a burst of dozens created only to be retired could use up the limit (#1398).
     /// </summary>
     private void WatchNewDirectory(string path)
     {
@@ -182,9 +181,9 @@ public sealed partial class RepositoryWatcher
     /// Creates one non-recursive watcher per path without holding the gate (an inotify call each).
     /// A directory that vanished meanwhile is skipped; any other failure sets <paramref name="failed"/> and stops.
     /// </summary>
-    private Dictionary<string, FileSystemWatcher> CreateDirectoryWatchers(IEnumerable<string> paths, out bool failed)
+    private Dictionary<string, IDisposable> CreateDirectoryWatchers(IEnumerable<string> paths, out bool failed)
     {
-        var created = new Dictionary<string, FileSystemWatcher>(StringComparer.Ordinal);
+        var created = new Dictionary<string, IDisposable>(StringComparer.Ordinal);
         failed = false;
         foreach (var path in paths)
         {
@@ -221,10 +220,10 @@ public sealed partial class RepositoryWatcher
     /// Takes over watchers created outside the gate. Duplicates (another path watched the directory first) are retired.
     /// At the per-tab cap, either stops quietly or falls back to polling.
     /// </summary>
-    private int InstallLocked(Dictionary<string, FileSystemWatcher> created, bool stopAtLimit)
+    private int InstallLocked(Dictionary<string, IDisposable> created, bool stopAtLimit)
     {
         var added = 0;
-        var retired = new List<FileSystemWatcher>();
+        var retired = new List<IDisposable>();
         foreach (var (path, watcher) in created)
         {
             if (_directoryWatchers.ContainsKey(path))

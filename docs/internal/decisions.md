@@ -348,3 +348,5 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 
 **UI:** `theme = auto` draws the terminal's colours as they are by default (only below 2:1 moved); 4.5:1 (the #1548 behaviour) and 7:1 are the `contrast` levels `readable` and `high` (#1556, owner request: "similar dim as the terminal"). Supersedes "every text colour reaches 4.5" for `auto` only.
 **UI:** The history shows an `Uncommitted changes` row while the worktree is dirty (#1557, owner; supersedes "not a graph pane or pseudo-row" for the Changes view): a user could not find their changes. It only opens the Changes view; it is no commit, so commit actions on it are refused rather than falling back to HEAD.
+
+**Git layer:** Linux watching reads inotify itself, behind `IDirectoryWatching` (#1572): .NET's `FileSystemWatcher` takes an instance per watcher and never frees it when its directory is deleted, and its API cannot reach the reader thread. The per-tab directory cap follows `max_user_watches`, no longer `max_user_instances`. Supersedes the instance reason in the #543 entry; polling stays the default.

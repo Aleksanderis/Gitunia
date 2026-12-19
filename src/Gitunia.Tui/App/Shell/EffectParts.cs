@@ -168,7 +168,7 @@ public sealed class EffectParts : IDisposable
             startup.Keymap.Table);
     }
 
-    // Polling is the default; watching is opt-in and capped by the inotify instance limit (read at startup only).
+    // Polling is the default; watching is opt-in and capped by the inotify watch limit (read at startup only).
     private static RepositoryWatcherOptions WatcherOptionsFor(ConfigOptions options)
     {
         var defaults = RepositoryWatcherOptions.Default;
@@ -177,8 +177,8 @@ public sealed class EffectParts : IDisposable
             return defaults;
         }
 
-        var instances = InotifyLimit.ReadMaximumInstances();
-        var cap = InotifyLimit.DirectoryCap(instances, defaults.MaximumWorkingTreeDirectories);
+        var watches = InotifyLimit.ReadMaximumWatches();
+        var cap = InotifyLimit.DirectoryCap(watches, defaults.MaximumWorkingTreeDirectories);
 
         return defaults with { UseFileWatchers = true, MaximumWorkingTreeDirectories = cap };
     }

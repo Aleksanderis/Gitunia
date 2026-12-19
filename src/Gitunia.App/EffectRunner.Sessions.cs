@@ -119,7 +119,12 @@ public sealed partial class EffectRunner<TSession>
                 _services.WatchedDirectories,
                 _services.Config),
             new TabContext(_host, session, location, _statuses, _ui),
-            new TabWatching(_watchBudget, _watcherOptions, _pollOptions, _busy));
+            new TabWatching(
+                _watchBudget,
+                _watcherOptions,
+                _pollOptions,
+                _busy,
+                DirectoryWatching: _directoryWatching));
         _refreshers[tabId] = refresher;
         refresher.Start();
         refresher.SetActive(_host.Workspace.ActiveTabId == tabId);

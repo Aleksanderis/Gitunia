@@ -27,7 +27,7 @@ Each project is a layer. It is defined by what it may know about.
 
 | Project | Job | May depend on | Must not touch |
 |---|---|---|---|
-| `Gitunia.Platform` | OS and environment code only: config/state directory locations, console capability detection, launching external programs (`$EDITOR`, difftool), byte-exact file deletion. It knows nothing about git or the app. | the OS | git, state, UI |
+| `Gitunia.Platform` | OS and environment code only: config/state directory locations, console capability detection, launching external programs (`$EDITOR`, difftool), byte-exact file deletion, directory watching. It knows nothing about git or the app. | the OS | git, state, UI |
 | `Gitunia.Git` | Runs the `git` CLI and turns its output into typed results: process runner, parsers, readers (commits, refs, status, diff, stash, worktrees), the graph model. | Platform | state, UI |
 | `Gitunia.Core` | The app's logic: `AppState`, commands, reducers, effect definitions, keymap, mouse map, config models. Pure `(AppState, Command) -> (AppState, Effects)`; runs and tests without a terminal. | Git (its types) | the console, Terminal.Gui, spawning processes, timers; new file access goes to App (existing file helpers such as `AtomicFileWriter`, `ConfigLoader`, `ConfigWriter`, `SessionStore`, `RepositoryScanner` stay in Core until a migration issue moves them) |
 | `Gitunia.App` | The UI-free runtime: effect runner and handlers, stores and loaders for big data, pollers, file watching, session and config persistence, the dispatcher. It does the work Core asks for. | Core, Git, Platform | Terminal.Gui, rendering |
@@ -426,6 +426,7 @@ On a tag every leg publishes with `-p:Version=<tag without v>`; `Directory.Build
 - Machine-local state files in the state folder: `session.json` (tabs), `update-check.json` and `repo-view.json` (diff view choices per repository, #1527; `RepoViewStore` in `Gitunia.App/DiffPane`).
 - Config and state locations follow terminal-app convention on every OS, not the OS-native dirs: config in `$XDG_CONFIG_HOME/gitunia` or `~/.config/gitunia`, state in `$XDG_STATE_HOME/gitunia` or `~/.local/state/gitunia`. So the config folder can live in a dotfiles repository, and config stays apart from machine-local state.
 - Terminal features are capability-detected (truecolor/256/16, Unicode width, mouse, OSC 52), not assumed.
+- Directory watching (`Gitunia.Platform/Watching`): `DirectoryWatching.CreateForCurrentSystem()` gives inotify (libc P/Invoke, one instance) on Linux and `FileSystemWatcher` elsewhere. Disposing a watch never waits for a listener (`docs/git-layer.md`, "Refresh").
 - Terminal colours (#1548): `TerminalColorQuery` (Platform) asks before the driver starts; while it runs, `TerminalColorFollower` (Tui) writes the queries with `Driver.WriteRaw` and takes the replies and the `CSI ? 997` report from the input processor's `AnsiSequenceSwallowed`. Pitfalls: a reply split by more than 50 ms arrives as typed keys; on the `dotnet` driver focus reports are typed as F3 and PageUp (the default `ansi` driver swallows them); `Driver.Force16Colors` has to be cleared again when a later theme needs 24-bit.
 
 Design history (why things are the way they are, measurements, rejected options): `docs/internal/history/architecture.md`. Not needed for routine work.

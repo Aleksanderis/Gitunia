@@ -183,7 +183,7 @@ public sealed partial class RepositoryWatcher
         }
     }
 
-    private void CompleteListingLocked(bool listed, Dictionary<string, FileSystemWatcher> created)
+    private void CompleteListingLocked(bool listed, Dictionary<string, IDisposable> created)
     {
         if (!listed)
         {
