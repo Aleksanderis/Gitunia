@@ -1,3 +1,4 @@
+using System.Text;
 using Gitunia.Core.Diff;
 using Gitunia.Core.FileHistory;
 using Gitunia.Core.Mouse;
@@ -7,6 +8,7 @@ using Gitunia.Git.History.Models;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Overlays;
 using Gitunia.Tui.Rendering.Styling;
+using Gitunia.Tui.Tests.Fakes;
 using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Overlays;
@@ -24,7 +26,7 @@ public class FileHistoryFrameBuilderTests
         Assert.NotNull(frame);
         var lines = frame.Lines.Select(line => line.Text).ToList();
         Assert.Contains("File history: dir/a b.txt (from HEAD)", lines[0], StringComparison.Ordinal);
-        Assert.Contains("aaaaaaa 2026-11-02 commit 0", lines[1], StringComparison.Ordinal);
+        Assert.Contains("aaaaaaa Ann       commit 0", lines[1], StringComparison.Ordinal);
         Assert.Contains("│ ", lines[1], StringComparison.Ordinal);
         Assert.Contains("added line", lines[1], StringComparison.Ordinal);
         Assert.Contains("removed line", lines[2], StringComparison.Ordinal);
@@ -163,6 +165,144 @@ public class FileHistoryFrameBuilderTests
         Assert.Equal(DefaultMouseMap.FileHistorySelectButton, FileHistoryFrameBuilder.ActionAt(rows + 1, 24));
         Assert.Null(FileHistoryFrameBuilder.ActionAt(rows + 2, 24));
     }
+
+    [Theory]
+    [InlineData(200, "aaaaaaa 2026-11-02 09:30 Ann Example      commit subject")]
+    [InlineData(150, "aaaaaaa 2026-11-02 Ann Example      commit subject")]
+    [InlineData(120, "aaaaaaa Ann Example      commit subject")]
+    [InlineData(100, "aaaaaaa Ann Exam\u2026 commit subject")]
+    [InlineData(80, "aaaaaaa commit subject")]
+    public void GivenAScreenWidth_WhenRendering_ThenTheRowNamesTheAuthorUntilTheSubjectNeedsTheRoom(
+        int width,
+        string row)
+    {
+        var state = StateOf(HistoryCommits.Entry("commit subject"));
+
+        var frame = FileHistoryFrameBuilder.Build(state, width, 24, GraphGlyphSet.Unicode);
+
+        Assert.Contains(row, frame!.Lines[1].Text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GivenAMultiLineMessage_WhenRendering_ThenTheDetailsOfTheDetailsTabStandAboveTheDiff(bool isLineHistory)
+    {
+        var state = StateOf(HistoryCommits.Entry("subject\n\nfirst body line\nsecond body line")) with
+        {
+            Range = isLineHistory ? new LineRange(1, 2) : null,
+            Diff = Diff("+added line"),
+        };
+
+        var right = RightColumn(FileHistoryFrameBuilder.Build(state, 120, 40, GraphGlyphSet.Unicode)!);
+
+        Assert.Equal(
+            [
+                $"commit    {new string('a', 40)}",
+                "author    Ann Example <ann@example.com>  2026-11-02 09:30 +02:00",
+                "parents   none (root commit)",
+                string.Empty,
+                "  subject",
+                string.Empty,
+                "  first body line",
+                "  second body line",
+            ],
+            right.Take(8));
+        Assert.StartsWith("───", right[8], StringComparison.Ordinal);
+        Assert.Equal("+added line", right[9].TrimStart());
+    }
+
+    [Fact]
+    public void GivenALongSubject_WhenRendering_ThenItWrapsAndNoWordIsLost()
+    {
+        var words = Enumerable.Range(0, 30).Select(index => $"word{index:00}").ToList();
+        var state = StateOf(HistoryCommits.Entry(string.Join(' ', words)));
+
+        var right = RightColumn(FileHistoryFrameBuilder.Build(state, 100, 40, GraphGlyphSet.Unicode)!);
+
+        var shown = string.Join(' ', right).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(words, shown.Where(word => word.StartsWith("word", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData(80, 12)]
+    [InlineData(100, 9)]
+    public void GivenASmallTerminalAndALongMessage_WhenScrolling_ThenTheDiffStaysOnScreenAndEveryLineCanBeRead(
+        int width,
+        int height)
+    {
+        var body = string.Join('\n', Enumerable.Range(0, 25).Select(index => $"body{index:00}"));
+        var state = StateOf(HistoryCommits.Entry($"subject\n\n{body}")) with { Diff = Diff("+added line", "+more") };
+        var overflow = FileHistoryFrameBuilder.RightSideOf(state, width, height, GraphGlyphSet.Unicode).DetailsOverflow;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        for (var scroll = 0; scroll <= overflow; scroll++)
+        {
+            var frame = FileHistoryFrameBuilder.Build(state with { DiffScroll = scroll }, width, height, GraphGlyphSet.Unicode);
+
+            var right = RightColumn(frame!);
+            Assert.Contains(right, line => line.Contains("added line", StringComparison.Ordinal));
+            Assert.All(frame!.Lines, line => Assert.Equal(frame.Width, TextWidth.Of(line.Text)));
+            seen.UnionWith(right.Select(line => line.Trim()));
+        }
+
+        Assert.Contains("subject", seen);
+        Assert.All(Enumerable.Range(0, 25), index => Assert.Contains($"body{index:00}", seen));
+        var past = FileHistoryFrameBuilder.Build(state with { DiffScroll = overflow + 1 }, width, height, GraphGlyphSet.Unicode);
+        Assert.DoesNotContain(RightColumn(past!), line => line.Contains("added line", StringComparison.Ordinal));
+        Assert.Contains(RightColumn(past!), line => line.Contains("more", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void GivenALongMessage_WhenRendering_ThenTheRuleSaysHowManyLinesAreBelow()
+    {
+        var body = string.Join('\n', Enumerable.Range(0, 30).Select(index => $"body{index}"));
+        var state = StateOf(HistoryCommits.Entry($"subject\n\n{body}"));
+        var overflow = FileHistoryFrameBuilder.RightSideOf(state, 100, 24, GraphGlyphSet.Unicode).DetailsOverflow;
+
+        var right = RightColumn(FileHistoryFrameBuilder.Build(state, 100, 24, GraphGlyphSet.Unicode)!);
+
+        Assert.Contains(right, line => line.Contains($"{overflow} more lines", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void GivenAScrollPastTheDiff_WhenRendering_ThenTheLastDiffRowStaysShown()
+    {
+        var state = StateOf(HistoryCommits.Entry("subject")) with { Diff = Diff("+first", "+last"), DiffScroll = 40 };
+
+        var right = RightColumn(FileHistoryFrameBuilder.Build(state, 120, 40, GraphGlyphSet.Unicode)!);
+
+        Assert.Contains("+last", right.Select(line => line.TrimStart()));
+    }
+
+    [Fact]
+    public void GivenAColumnTooNarrowForTheLabel_WhenRendering_ThenTheValueIsNotCutOff()
+    {
+        var state = StateOf(HistoryCommits.Entry("subject"));
+        var seen = new StringBuilder();
+        var overflow = FileHistoryFrameBuilder.RightSideOf(state, 46, 24, GraphGlyphSet.Unicode).DetailsOverflow;
+
+        for (var scroll = 0; scroll <= overflow; scroll++)
+        {
+            var frame = FileHistoryFrameBuilder.Build(state with { DiffScroll = scroll }, 46, 24, GraphGlyphSet.Unicode);
+
+            seen.Append(RightColumn(frame!)[0].Trim());
+        }
+
+        Assert.DoesNotContain('\u2026', seen.ToString());
+    }
+
+    private static FileHistoryState StateOf(FileHistoryEntry entry) =>
+        new(new TabId(1), "a.txt", "HEAD", [entry]);
+
+    // The rows right of the divider of the frame, without the action row, the hints and the edges.
+    private static List<string> RightColumn(OverlayFrame frame) =>
+        [.. frame.Lines
+            .Skip(1)
+            .SkipLast(3)
+            .Select(line => line.Text.Split('│'))
+            .Select(parts => parts[^2].TrimEnd())
+            .Select(text => text.StartsWith(' ') ? text[1..] : text)];
 
     private static FileHistoryState State(int count) =>
         new(new TabId(1), "dir/a b.txt", "HEAD", [.. Enumerable.Range(0, count).Select(Entry)]);

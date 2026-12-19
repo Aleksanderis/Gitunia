@@ -58,7 +58,8 @@ public sealed class FileHistoryInput(Dispatcher host, GraphGlyphSet glyphs, Chip
         var tabIsOpen = host.Workspace.FindTab(history.TabId) is not null;
         var rows = FileHistoryFrameBuilder.VisibleRows(Screen.Height);
         var widest = IsSideways(action) ? WidestColumnsFor(history) : 0;
-        host.Dispatch(new FileHistoryActionPressed(action, count, rows, widest));
+        var right = FileHistoryFrameBuilder.RightSideOf(history, Screen.Width, Screen.Height, glyphs);
+        host.Dispatch(new FileHistoryActionPressed(action, count, rows, widest, right.DetailsOverflow, right.DiffRows));
 
         return tabIsOpen;
     }

@@ -288,6 +288,45 @@ public class FileHistoryReducerTests
     }
 
     [Fact]
+    public void GivenDetailsThatOverflow_WhenScrollingDown_ThenTheScrollReachesPastThemToTheLastDiffRow()
+    {
+        var opened = Open(Opened("alpha"), 2);
+        var diff = Assert.IsType<ReadFileHistoryDiffEffect>(Assert.Single(opened.Effects));
+        var loaded = AppReducer.Reduce(opened.State, new FileHistoryDiffLoaded(diff.Generation, Document(30))).State;
+        var press = new FileHistoryActionPressed(ActionIds.DiffScrollDown, 100, Page, DetailsOverflow: 12);
+
+        var past = AppReducer.Reduce(loaded, press).State;
+
+        Assert.Equal(29 + 12, past.Shell.FileHistory.History!.DiffScroll);
+    }
+
+    [Fact]
+    public void GivenADiffShorterThanTheList_WhenHalfPagingDown_ThenTheStepIsHalfTheDiffRows()
+    {
+        var opened = Open(Opened("alpha"), 2);
+        var diff = Assert.IsType<ReadFileHistoryDiffEffect>(Assert.Single(opened.Effects));
+        var loaded = AppReducer.Reduce(opened.State, new FileHistoryDiffLoaded(diff.Generation, Document(30))).State;
+        var press = new FileHistoryActionPressed(ActionIds.DiffScrollHalfPageDown, null, Page, DiffRows: 4);
+
+        var down = AppReducer.Reduce(loaded, press).State;
+
+        Assert.Equal(2, down.Shell.FileHistory.History!.DiffScroll);
+    }
+
+    [Fact]
+    public void GivenDetailsScrolledBeforeTheDiffArrives_WhenItLoads_ThenTheScrollStays()
+    {
+        var opened = Open(Opened("alpha"), 2);
+        var diff = Assert.IsType<ReadFileHistoryDiffEffect>(Assert.Single(opened.Effects));
+        var press = new FileHistoryActionPressed(ActionIds.DiffScrollDown, 3, Page, DetailsOverflow: 12);
+        var scrolled = AppReducer.Reduce(opened.State, press).State;
+
+        var loaded = AppReducer.Reduce(scrolled, new FileHistoryDiffLoaded(diff.Generation, Document(30))).State;
+
+        Assert.Equal(3, loaded.Shell.FileHistory.History!.DiffScroll);
+    }
+
+    [Fact]
     public void GivenAClickOnARow_WhenReducing_ThenThatCommitIsHighlightedAndItsDiffRead()
     {
         var opened = Open(Opened("alpha"), 4).State;
