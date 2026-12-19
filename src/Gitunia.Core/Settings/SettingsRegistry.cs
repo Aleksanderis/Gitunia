@@ -92,8 +92,8 @@ public static class SettingsRegistry
             "Auto theme contrast",
             SettingControl.Choice,
             ["contrast"],
-            "Only for theme auto: terminal draws the terminal's colours as they are (only an invisible one is moved), "
-                + "readable raises them to 4.5:1, high to about 7:1. The cursor previews, Enter keeps, Esc restores.",
+            "Only for theme auto: terminal keeps the colours as the terminal has them, readable raises them "
+                + "to 4.5:1, high to about 7:1. Enter keeps, Esc restores.",
             ContrastLevels.TerminalName,
             [.. ContrastLevels.Names]),
         new SettingDefinition(
