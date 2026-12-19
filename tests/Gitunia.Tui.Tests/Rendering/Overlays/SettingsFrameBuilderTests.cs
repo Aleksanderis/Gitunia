@@ -50,7 +50,7 @@ public class SettingsFrameBuilderTests
                 "│  Keys          │  Auto theme contrast                           [terminal ▾] │",
                 "│  Key mapping   │  Branch label caps                              [rounded ▾] │",
                 "│  Repositories  │  Graph line style                                 [light ▾] │",
-                "│  Git           │                                                             │",
+                "│  Git           │  Uncommitted changes row                                [x] │",
                 "│  Tabs          │                                                             │",
                 "│ ──────────────────────────────────────────────────────────────────────────── │",
                 "│ Enter or l opens the category; j and k move between categories.              │",
@@ -129,8 +129,8 @@ public class SettingsFrameBuilderTests
     {
         var state = Open().WithLayout(collapsed: true);
 
-        var frame = SettingsFrameBuilder.Build(state, 60, 24, GraphGlyphSet.Unicode)!;
-        var body = frame.Lines.Skip(2).Take(13).Select(line => line.Text).ToList();
+        var frame = SettingsFrameBuilder.Build(state, 60, 30, GraphGlyphSet.Unicode)!;
+        var body = frame.Lines.Skip(2).Take(15).Select(line => line.Text).ToList();
 
         Assert.Contains(body, line => line.Contains("Appearance", StringComparison.Ordinal));
         Assert.Contains(body, line => line.Contains("Repositories", StringComparison.Ordinal));

@@ -51,7 +51,7 @@ public sealed class EffectParts : IDisposable
         Colors = new TerminalColorFollower(foundation.Config, terminal);
         var options = new OptionsApplier(
             foundation.Config,
-            new OptionTargets(keys.Overlays, panes.Picker, terminal, screen.View, Colors),
+            new OptionTargets(keys.Overlays, panes.Picker, terminal, screen.View, Colors, screen.Binder),
             foundation.SessionFactory,
             foundation.Registry,
             foundation.Panes,

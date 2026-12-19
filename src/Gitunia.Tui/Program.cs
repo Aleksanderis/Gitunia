@@ -92,7 +92,7 @@ public static class Program
             var configuredOptions = configured.Load().Options;
             var hasColors = options.Colors is not null && options.Colors.Depth != ColorDepth.None;
             // The headless frame print is a one-shot command-line path; nothing else is running, so blocking is safe.
-            new FramePrinter(services).PrintAsync(
+            new FramePrinter(services) { ShowsUncommittedRow = configuredOptions.ShowUncommittedRow }.PrintAsync(
                 location!,
                 options.FrameWidth!.Value,
                 options.FrameHeight!.Value,

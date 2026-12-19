@@ -25,6 +25,9 @@ public static class SettingsRegistry
     /// <summary>The id of the graph line style setting.</summary>
     public const string LaneStyleId = "lane-style";
 
+    /// <summary>The id of the setting of the <c>Uncommitted changes</c> row (#1574).</summary>
+    public const string UncommittedRowId = "uncommitted-row";
+
     /// <summary>The id of the which-key popup setting.</summary>
     public const string WhichKeyId = "hints-which-key";
 
@@ -122,6 +125,16 @@ public static class SettingsRegistry
                 + "corners).",
             "light",
             ["light", "heavy"]),
+        new SettingDefinition(
+            UncommittedRowId,
+            SettingCategory.Appearance,
+            "Uncommitted changes row",
+            SettingControl.Toggle,
+            ["showUncommittedRow"],
+            "A row above the history graph while the worktree has changes; it opens the Changes view. "
+                + "<space>s opens it either way.",
+            "on",
+            []),
         new SettingDefinition(
             ScanRootsId,
             SettingCategory.Repositories,

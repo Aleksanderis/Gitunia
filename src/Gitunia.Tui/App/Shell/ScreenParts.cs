@@ -63,7 +63,10 @@ public sealed class ScreenParts
             foundation.Registry,
             foundation.Panes,
             new GraphListSource(new CommitGraph(), config.Glyphs),
-            foundation.Chrome);
+            foundation.Chrome)
+        {
+            ShowsUncommittedRow = config.Options.ShowUncommittedRow,
+        };
         Focus = new PaneFocusCoordinator(host, foundation.Panes, View);
         Picker = new PickerPresenter(panes.Picker, keys.Keys, panes.Visual, View, Focus);
         PopupTracker = new PromptPopupTracker(overlays.Prompts, foundation.Chrome);

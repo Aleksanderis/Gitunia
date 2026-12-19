@@ -26,6 +26,7 @@ public static class OptionsConfigurator
     private const string OpenCurrentDirectoryKey = "openCurrentDirectory";
     private const string LabelCapsKey = "labelCaps";
     private const string LaneStyleKey = "laneStyle";
+    private const string ShowUncommittedRowKey = "showUncommittedRow";
     private const string ContrastKey = "contrast";
     private const string CommandLevelKey = "commandLevel";
     private const string HintsKey = "hints";
@@ -81,6 +82,7 @@ public static class OptionsConfigurator
             ReloadSession = ParseReloadSession(document.ReloadSession, problems),
             OpenCurrentDirectory = ParseOpenCurrentDirectory(document.OpenCurrentDirectory, problems),
             DiffView = ParseDiff(document.Diff, problems),
+            ShowUncommittedRow = ParseShowUncommittedRow(document.ShowUncommittedRow, problems),
         };
 
     /// <summary>
@@ -463,6 +465,26 @@ public static class OptionsConfigurator
             "openCurrentDirectory must be true or false, using false"));
 
         return false;
+    }
+
+    /// <summary>
+    /// The <c>showUncommittedRow</c> flag (#1574): on unless the file says false; anything else gives true.
+    /// </summary>
+    public static bool ParseShowUncommittedRow(JsonElement? value, ICollection<ConfigProblem> problems)
+    {
+        if (value is null or { ValueKind: JsonValueKind.Null })
+        {
+            return true;
+        }
+
+        if (value.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            return value.Value.GetBoolean();
+        }
+
+        problems.Add(new ConfigProblem(ShowUncommittedRowKey, "showUncommittedRow must be true or false, using true"));
+
+        return true;
     }
 
     /// <summary>The <c>watchFiles</c> flag; anything but true or false gives false.</summary>

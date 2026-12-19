@@ -11,7 +11,9 @@ namespace Gitunia.Tui.App.Shell;
 
 /// <summary>Makes the options and the theme of the settings screen take effect in the running app (ux-settings.md, "Settings screen").</summary>
 /// <param name="config">The configuration the app follows.</param>
-/// <param name="targets">What a change reaches: the overlays, the picker, the terminal and the main view.</param>
+/// <param name="targets">
+/// What a change reaches: the overlays, the picker, the terminal, the main view and the graph's binder.
+/// </param>
 /// <param name="factory">Builds the sessions of new tabs with the current glyphs.</param>
 /// <param name="registry">The open tabs, whose graphs are redrawn with new glyphs.</param>
 /// <param name="panes">The graph list and the screen to lay out again.</param>
@@ -42,6 +44,7 @@ public sealed class OptionsApplier(
         repoViews.Defaults = options.DiffView;
         autoFetch.Configure(options.AutoFetch, TimeSpan.FromMinutes(options.AutoFetchMinutes));
         ApplyGlyphs(options);
+        targets.Binder.ShowsUncommittedRow = options.ShowUncommittedRow;
         targets.Overlays.OnOptionsChanged();
         if (!SameRoots(targets.Picker.ScanRoots, options.ScanRoots))
         {

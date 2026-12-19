@@ -99,6 +99,20 @@ public sealed class SettingsScreenInputTests : IDisposable
     }
 
     [Fact]
+    public async Task GivenTheUncommittedRowToggle_WhenTurningItOff_ThenTheFileAndTheRunningAppSayOff()
+    {
+        await _harness.OpenAsync();
+        _harness.Run(ActionIds.SettingsActivate);
+        _harness.Run(ActionIds.ListDown, 4);
+
+        _harness.Run(ActionIds.SettingsActivate);
+        await _harness.PumpAsync();
+
+        Assert.Contains("\"showUncommittedRow\": false", _harness.ReadConfig(), StringComparison.Ordinal);
+        Assert.False(_harness.Applied.Last().ShowUncommittedRow);
+    }
+
+    [Fact]
     public async Task GivenAToggle_WhenPressingXTwice_ThenTheFileEndsUpFlippedBackAndBothWritesApplied()
     {
         await _harness.OpenAsync();

@@ -42,6 +42,7 @@ The set of categories and settings is the table below; the screen is generated f
 | Appearance | Auto theme contrast | choice (terminal, readable, high) with live preview | `contrast` | #1556 |
 | Appearance | Branch label caps | choice (none, rounded, angled) | `labelCaps` | #851 |
 | Appearance | Graph line style | choice (light, heavy) | `laneStyle` | owner request |
+| Appearance | Uncommitted changes row | toggle | `showUncommittedRow` | #1574 |
 | Tabs | Show branch in tab name | toggle | `tabs.showBranch` | #453 |
 | Repositories | Scan roots | path list | `scanRoots` | #453 |
 | Repositories | Reload last session on startup | toggle | `reloadSession` | #1546 |

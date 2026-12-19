@@ -73,6 +73,12 @@ public sealed record ConfigDocument
     public JsonElement? CopyOnSelect { get; init; }
 
     /// <summary>
+    /// <c>true</c> (default) shows the <c>Uncommitted changes</c> row above the history graph, read by
+    /// <c>OptionsConfigurator</c>.
+    /// </summary>
+    public JsonElement? ShowUncommittedRow { get; init; }
+
+    /// <summary>
     /// <c>true</c> (default) lets the app look for a newer release once a day and say so in the status bar, read by
     /// <c>OptionsConfigurator</c>.
     /// </summary>
