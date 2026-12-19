@@ -12,9 +12,9 @@ public static class TerminalColorQuery
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMilliseconds(50);
 
     /// <summary>
-    /// Whether the terminal can be asked: interactive and <c>TERM</c> not <c>dumb</c> or <c>linux</c>. On Windows it has to
-    /// be Windows Terminal (conhost gives no reliable answer), which sets no <c>TERM</c>; elsewhere <c>TERM</c> has to
-    /// be set.
+    /// Whether the terminal can be asked: interactive and <c>TERM</c> not <c>dumb</c> or <c>linux</c>. On Windows it
+    /// has to be Windows Terminal (conhost gives no reliable answer), which sets no <c>TERM</c>; elsewhere <c>TERM</c>
+    /// has to be set.
     /// </summary>
     /// <param name="interactive">Input and output are a terminal.</param>
     /// <param name="term">The <c>TERM</c> value, null when unset.</param>

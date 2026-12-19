@@ -85,7 +85,7 @@ Limits:
 - A terminal that answers slower than the startup timeout gets the 16 named colours.
 - A detached tmux answers nothing: 16 named colours until a report or a restart.
 - kitty, Alacritty, WezTerm and foot were checked in their source only (#1547).
-- Windows Terminal (1.25, #1549) answers all 18 queries and reports focus, but after a scheme change the owner's probe still read the old colours (cause not established); a live change may not be picked up there, and that is accepted. Reading the new colours after a restart is unverified. Other Windows terminals (conhost, any without `WT_SESSION`) are not asked.
+- Windows Terminal (1.25, #1549) answers all 18 queries and reports focus, but after a scheme change the owner's probe still read the old colours (cause not established); a live change may not be picked up there, and that is accepted. Only the owner's probe script ran there: Gitunia's own reading of the replies, the re-query on focus and reading the new colours after a restart are unverified. Other Windows terminals (conhost, any without `WT_SESSION`) are not asked.
 
 The `theme` setting overrides all this (`light` or `dark`; a theme file's `variant` does the same) at every colour depth except `NO_COLOR`; it tells Gitunia what the terminal looks like, so `light` at 16 colours (where the terminal's own background is kept) is only readable on a light terminal, while at 24 bits the scheme paints its own backgrounds and works on either.
 
