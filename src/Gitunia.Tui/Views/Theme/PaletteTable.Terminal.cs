@@ -132,7 +132,8 @@ public sealed partial class PaletteTable
             BaseBackground = paintsBase ? page : Color.None,
             RangeBackground = range,
             Lanes = lanes,
-            LaneLabelForegrounds = ReadableOn(lanes, page, chipText),
+            // Black or white, whichever reads better: nothing else can beat both on a fill (#1561).
+            LaneLabelForegrounds = ReadableOn(lanes, Color.None),
             SelectionFocusedStyle = TextStyle.Bold,
             TextContrast = targets.Text,
             MarkContrast = targets.Mark,

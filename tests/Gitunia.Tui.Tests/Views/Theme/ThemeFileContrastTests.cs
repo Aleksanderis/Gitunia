@@ -43,7 +43,8 @@ public sealed class ThemeFileContrastTests
         {
             foreach (var highlight in new SegmentHighlight[] { new(false, false), new(true, true), new(true, false), new(true, true, true) })
             {
-                if (role is SegmentRole.Border or SegmentRole.Divider && highlight.IsSelected)
+                // A cap is the fill of a label, not text (#1561).
+                if (role is SegmentRole.LaneCap || (role is SegmentRole.Border or SegmentRole.Divider && highlight.IsSelected))
                 {
                     continue;
                 }

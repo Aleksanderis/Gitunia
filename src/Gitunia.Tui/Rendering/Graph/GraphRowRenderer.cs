@@ -264,7 +264,7 @@ public static class GraphRowRenderer
             case RefKind.LocalBranch or RefKind.RemoteBranch:
                 var prefix = BranchPrefix(label, glyphs);
                 var suffix = RemoteSuffix(label, glyphs);
-                // The caps are lane-coloured text on the row background (the Lane role), so they meet the box on a
+                // The caps are lane-coloured text on the row background (the LaneCap role), so they meet the box on a
                 // selected row too.
                 AppendCap(builder, glyphs.LabelCapLeft, colorIndex);
                 // The caps already round the box off, so with them the text sits tight against them (#854).
@@ -319,7 +319,7 @@ public static class GraphRowRenderer
     {
         if (cap.Length > 0)
         {
-            builder.Add(new StyledSegment(cap, SegmentRole.Lane, colorIndex));
+            builder.Add(new StyledSegment(cap, SegmentRole.LaneCap, colorIndex));
         }
     }
 

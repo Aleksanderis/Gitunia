@@ -302,6 +302,7 @@ public class PaletteTests
     [InlineData(SegmentRole.Tag)]
     [InlineData(SegmentRole.DiffAdded)]
     [InlineData(SegmentRole.Lane)]
+    [InlineData(SegmentRole.LaneCap)]
     public void GivenTrueColorScheme_WhenSelectingARow_ThenTheTextKeepsItsOwnColour(SegmentRole role)
     {
         var colors = PaletteTable.For(PaletteSettings.Default);
@@ -760,7 +761,8 @@ public class PaletteTests
         var colors = PaletteTable.For(new PaletteSettings(ColorDepth.TrueColor, isLight));
         var terminalText = isLight ? LightText : DarkText;
         var failures = new List<string>();
-        foreach (var role in Enum.GetValues<SegmentRole>())
+        // A cap is the fill of a label, not text (#1561).
+        foreach (var role in Enum.GetValues<SegmentRole>().Where(role => role != SegmentRole.LaneCap))
         {
             var attribute = Palette.For(new StyledSegment("x", role), RangeHighlight, colors);
             var foreground = attribute.Foreground == Color.None ? terminalText : ToRgb(attribute.Foreground);

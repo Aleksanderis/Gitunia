@@ -64,6 +64,11 @@ public static class Palette
         bool isRange = false,
         bool isRangeCursor = false)
     {
+        if (segment.Role == SegmentRole.LaneCap)
+        {
+            return CapAttribute(segment, new SegmentHighlight(isSelected, isFocused, isRange, isRangeCursor), colors);
+        }
+
         var role = Role(segment, colors);
         var foreground = role.Foreground == Color.None ? colors.BaseForeground : role.Foreground;
         var background = role.Background;
@@ -78,6 +83,11 @@ public static class Palette
         if (isRange)
         {
             var range = RangeAttribute(segment, role, foreground, background, style, colors, isRangeCursor);
+            if (segment.Role == SegmentRole.LaneLabel && HasLaneColor(segment, colors))
+            {
+                // Reverse video would swap the fill and the text of a label, so it would no longer match its caps.
+                return new Attribute(range.Foreground, range.Background, range.Style & ~TextStyle.Reverse);
+            }
 
             return new Attribute(
                 OnTint(segment, range.Foreground, range.Background, colors),
@@ -106,6 +116,38 @@ public static class Palette
 
         return new Attribute(foreground, background, style | (isFocused ? colors.SelectionFocusedStyle : colors.SelectionDimStyle));
     }
+
+    // A label's cap is the label's fill colour drawn as text, so no contrast rule of the row may move it (#1561).
+    private static Attribute CapAttribute(StyledSegment segment, SegmentHighlight highlight, PaletteTable colors)
+    {
+        var fill = colors.Lanes[segment.ColorIndex % colors.Lanes.Length];
+        var background = BackgroundOf(segment, Color.None, colors);
+        var style = TextStyle.None;
+        if (highlight.IsRange)
+        {
+            background = colors.RangeBackground;
+            style = colors.RangeStyle | (highlight.IsRangeCursor ? colors.RangeCursorStyle : TextStyle.None);
+        }
+        else if (highlight.IsSelected)
+        {
+            background = highlight.IsFocused ? colors.SelectionFocused : colors.SelectionDim;
+            style = highlight.IsFocused ? colors.SelectionFocusedStyle : colors.SelectionDimStyle;
+        }
+
+        // A selection without a tint of its own leaves the row's cells unpainted, so the cap does too.
+        if (background == Color.None && !highlight.IsSelected)
+        {
+            background = colors.BaseBackground;
+        }
+
+        // Under reverse video the two are given swapped, so the glyph still comes out in the fill colour.
+        return style.HasFlag(TextStyle.Reverse) && HasLaneColor(segment, colors)
+            ? new Attribute(colors.BaseForeground, fill, style)
+            : new Attribute(fill == Color.None ? colors.BaseForeground : fill, background, style);
+    }
+
+    private static bool HasLaneColor(StyledSegment segment, PaletteTable colors) =>
+        colors.Lanes[segment.ColorIndex % colors.Lanes.Length] != Color.None;
 
     // The terminal level judges its colours on the page, so a tint or fill that would hide one raises it here. Default
     // text stays the terminal's own unless it has to move.

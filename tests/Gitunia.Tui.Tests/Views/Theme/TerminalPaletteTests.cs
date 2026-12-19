@@ -49,7 +49,8 @@ public sealed class TerminalPaletteTests
         {
             foreach (var highlight in highlights)
             {
-                if (role is SegmentRole.Border or SegmentRole.Divider && highlight.IsSelected)
+                // A cap is part of a label's fill, not text (#1561).
+                if (role is SegmentRole.LaneCap || (role is SegmentRole.Border or SegmentRole.Divider && highlight.IsSelected))
                 {
                     continue;
                 }
@@ -87,7 +88,79 @@ public sealed class TerminalPaletteTests
             var labelRatio = Contrast(ToRgb(label.Foreground), ToRgb(label.Background));
 
             Assert.True(lineRatio >= targets.Text, $"lane {lane}: {lineRatio:F2}");
-            Assert.True(labelRatio >= Math.Min(targets.Text, ReadableRatio), $"label {lane}: {labelRatio:F2}");
+            Assert.True(labelRatio >= ReadableRatio, $"label {lane}: {labelRatio:F2}");
+        }
+    }
+
+    public static TheoryData<string, ContrastLevel?, ColorDepth> CapCases
+    {
+        get
+        {
+            var cases = new TheoryData<string, ContrastLevel?, ColorDepth>();
+            foreach (var level in Enum.GetValues<ContrastLevel>())
+            {
+                cases.Add("ubuntu", level, ColorDepth.TrueColor);
+                cases.Add("dim-dark", level, ColorDepth.TrueColor);
+            }
+
+            cases.Add("mocha", null, ColorDepth.TrueColor);
+            cases.Add("mocha", null, ColorDepth.Ansi16);
+            cases.Add("latte", null, ColorDepth.Ansi16);
+
+            return cases;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(CapCases))]
+    public void GivenABranchLabel_WhenDrawingItsRowInAnyState_ThenTheCapsHaveTheColourOfItsBody(
+        string name,
+        ContrastLevel? level,
+        ColorDepth depth)
+    {
+        var colors = level is { } contrast
+            ? TableOf(SamplePalettes.Get(name), contrast)
+            : PaletteTable.For(new PaletteSettings(depth, name == "latte"));
+        SegmentHighlight[] highlights =
+            [new(false, false), new(true, true), new(true, false), new(true, true, true), new(true, true, true, true)];
+
+        for (var lane = 0; lane < colors.Lanes.Length; lane++)
+        {
+            foreach (var highlight in highlights)
+            {
+                var cap = Palette.For(new StyledSegment("x", SegmentRole.LaneCap, lane), highlight, colors);
+                var label = Palette.For(new StyledSegment("x", SegmentRole.LaneLabel, lane), highlight, colors);
+
+                // Reverse video swaps the two colours on screen.
+                var glyph = cap.Style.HasFlag(TextStyle.Reverse) ? cap.Background : cap.Foreground;
+                var fill = label.Style.HasFlag(TextStyle.Reverse) ? label.Foreground : label.Background;
+                Assert.True(glyph == fill, $"lane {lane} {highlight}: cap {glyph}, body {fill}");
+
+                // With colours of its own the row's tint stays behind the cap.
+                if (depth == ColorDepth.TrueColor)
+                {
+                    var row = Palette.For(new StyledSegment("x", SegmentRole.Plain), highlight, colors);
+                    Assert.True(cap.Background == row.Background, $"lane {lane} {highlight}: behind the cap {cap.Background}");
+                }
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(ContrastLevel.Terminal)]
+    [InlineData(ContrastLevel.Readable)]
+    [InlineData(ContrastLevel.High)]
+    public void GivenADimBlue_WhenColouringItsLabel_ThenTheTextIsNotTheDarkPage(ContrastLevel level)
+    {
+        var colors = TableOf(SamplePalettes.Get("ubuntu"), level);
+
+        for (var lane = 0; lane < colors.Lanes.Length; lane++)
+        {
+            var label = Palette.For(new StyledSegment("x", SegmentRole.LaneLabel, lane), false, false, colors);
+            var fill = ToRgb(label.Background);
+            var best = Math.Max(Contrast(0x000000, fill), Contrast(0xffffff, fill));
+
+            Assert.Equal(best, Contrast(ToRgb(label.Foreground), fill), 6);
         }
     }
 
@@ -262,7 +335,7 @@ public sealed class TerminalPaletteTests
         Assert.True(Contrast(ToRgb(colors.SelectionFocused), page) >= 1.15);
         Assert.True(Contrast(ToRgb(colors.SelectionFocused), page) > Contrast(ToRgb(colors.SelectionDim), page));
         var texts = Enum.GetValues<SegmentRole>()
-            .Where(role => role is not (SegmentRole.WhitespaceMark or SegmentRole.WhitespaceMarkAddedWord
+            .Where(role => role is not (SegmentRole.LaneCap or SegmentRole.WhitespaceMark or SegmentRole.WhitespaceMarkAddedWord
                 or SegmentRole.WhitespaceMarkRemovedWord or SegmentRole.Border or SegmentRole.Divider));
         foreach (var role in texts)
         {

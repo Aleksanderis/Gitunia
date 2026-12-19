@@ -214,8 +214,8 @@ public class GraphRowRendererTests
         foreach (var box in boxes)
         {
             var at = segments.IndexOf(box);
-            Assert.Equal(new StyledSegment(left, SegmentRole.Lane, box.ColorIndex), segments[at - 1]);
-            Assert.Equal(new StyledSegment(right, SegmentRole.Lane, box.ColorIndex), segments[at + 1]);
+            Assert.Equal(new StyledSegment(left, SegmentRole.LaneCap, box.ColorIndex), segments[at - 1]);
+            Assert.Equal(new StyledSegment(right, SegmentRole.LaneCap, box.ColorIndex), segments[at + 1]);
             Assert.Matches(@"^\S.*\S$", box.Text);
         }
 
