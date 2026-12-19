@@ -4,10 +4,10 @@ using Gitunia.Core.Graph;
 using Gitunia.Core.Jump.Models;
 using Gitunia.Core.Lists;
 using Gitunia.Core.Search.Models;
+using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Git;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Panes;
-using Gitunia.Tui.Rendering.Screen;
 using Gitunia.Tui.Rendering.Styling;
 using Gitunia.Tui.Views.Theme;
 using Terminal.Gui.Views;
@@ -26,11 +26,40 @@ public sealed class GraphListSource(CommitGraph graph, GraphGlyphSet initialGlyp
     private IReadOnlySet<string>? _upstreamGoneBranches;
     private IReadOnlySet<string>? _remoteNamedBranches;
     private ObjectId? _markedCommit;
+    private UncommittedChanges? _uncommitted;
 
     public event NotifyCollectionChangedEventHandler? CollectionChanged;
 
-    /// <summary>Items of the list: the reserved leading rows plus the loaded commits.</summary>
-    public int Count => ScreenLayout.ReservedLeadingRows + graph.Count + (ShowsCutMarker ? 1 : 0);
+    /// <summary>Items of the list: the <c>Uncommitted changes</c> row, the loaded commits and the cut marker.</summary>
+    public int Count => LeadingRows + graph.Count + (ShowsCutMarker ? 1 : 0);
+
+    /// <summary>Items before the first commit: one while the worktree has changes, else none.</summary>
+    public int LeadingRows => Uncommitted is null ? 0 : 1;
+
+    /// <summary>The counts of the <c>Uncommitted changes</c> row above the commits, null for no row (#1557).</summary>
+    public UncommittedChanges? Uncommitted
+    {
+        get => _uncommitted;
+        set
+        {
+            if (_uncommitted == value)
+            {
+                return;
+            }
+
+            var isShifted = (_uncommitted is null) != (value is null);
+            _uncommitted = value;
+            if (!isShifted)
+            {
+                return;
+            }
+
+            // Every item now stands for another row.
+            _cachedOptions = null;
+            RangeInvalidated?.Invoke();
+            NotifyAppended();
+        }
+    }
 
     /// <summary>
     /// The log is cut at the soft row limit and idle: one extra item after the last commit shows the continues-below
@@ -116,15 +145,19 @@ public sealed class GraphListSource(CommitGraph graph, GraphGlyphSet initialGlyp
 
     public RowRange? Range { get; set; }
 
-    // The graph only grows at the end, so a range over it never changes meaning.
-    public event Action? RangeInvalidated
-    {
-        add { }
-        remove { }
-    }
+    // The graph only grows at the end; only the row above it moves what a range covers.
+    public event Action? RangeInvalidated;
 
-    /// <summary>The commit shown by a list item, or -1 for a reserved leading row or an item past the loaded end.</summary>
-    public static int CommitIndexOf(int item) => item - ScreenLayout.ReservedLeadingRows;
+    /// <summary>The commit shown by a list item: -1 for the <c>Uncommitted changes</c> row; past the loaded end it is the graph count.</summary>
+    public int CommitIndexOf(int item) => item - LeadingRows;
+
+    /// <summary>The list item that shows a commit.</summary>
+    /// <param name="commitIndex">The index in the graph.</param>
+    public int ItemOf(int commitIndex) => commitIndex + LeadingRows;
+
+    /// <summary>The item is the <c>Uncommitted changes</c> row.</summary>
+    /// <param name="item">The list item.</param>
+    public bool IsUncommittedRow(int item) => item >= 0 && item < LeadingRows;
 
     /// <summary>Tells the list that commits were appended to the graph.</summary>
     public void NotifyAppended()
@@ -141,12 +174,13 @@ public sealed class GraphListSource(CommitGraph graph, GraphGlyphSet initialGlyp
     /// <param name="text">The typed text.</param>
     public IReadOnlyList<JumpLabel> JumpLabels(ListView listView, string text)
     {
-        var first = CommitIndexOf(listView.Viewport.Y);
+        var top = CommitIndexOf(listView.Viewport.Y);
+        var first = Math.Max(0, top);
         var cursor = CommitIndexOf(listView.SelectedItem ?? 0);
-        var firstHash = first >= 0 && first < graph.Count ? graph[first].Id.GetHashCode() : 0;
+        var firstHash = first < graph.Count ? graph[first].Id.GetHashCode() : 0;
         var columns = ScreenPadding.Columns(listView);
         var width = PanePadding.GraphTextWidth(listView.Viewport.Width, columns);
-        var window = new JumpWindow(first, listView.Viewport.Height, cursor);
+        var window = new JumpWindow(first, listView.Viewport.Height - (first - top), cursor);
 
         return _jump.Labels(text, window, HashCode.Combine(graph.Count, firstHash, width), () => new GraphJumpRows(graph, OptionsFor(width)));
     }
@@ -193,6 +227,11 @@ public sealed class GraphListSource(CommitGraph graph, GraphGlyphSet initialGlyp
         if (ShowsCutMarker && commitIndex == graph.Count)
         {
             return GraphRowRenderer.RenderCutMarker(options, selected);
+        }
+
+        if (commitIndex < 0 && Uncommitted is { } changes)
+        {
+            return GraphRowRenderer.RenderUncommitted(changes, options, selected);
         }
 
         return GraphRowRenderer.RenderEmpty(options, selected);

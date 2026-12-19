@@ -18,6 +18,9 @@ public abstract record RepositoryCommand
 /// <param name="Commit">The commit id.</param>
 public sealed record SelectCommitCommand(ObjectId? Commit) : RepositoryCommand;
 
+/// <summary>The graph cursor moved to the <c>Uncommitted changes</c> row; the selected commit is remembered.</summary>
+public sealed record SelectUncommittedRowCommand : RepositoryCommand;
+
 /// <summary>Set the first visible graph row; negative values clamp to zero.</summary>
 /// <param name="Offset">The row index.</param>
 public sealed record ScrollToCommand(int Offset) : RepositoryCommand;

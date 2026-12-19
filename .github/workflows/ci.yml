@@ -46,7 +46,8 @@ concurrency:
 jobs:
   linux-x64:
     if: ${{ github.event.pull_request.draft != true && (github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'linux') }}
-    runs-on: ubuntu-latest
+    # The image release.yml builds the linux-x64 binary on, pinned there for old CPUs (#1559).
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -83,7 +84,7 @@ jobs:
           # Always on schedule/manual runs; on PRs only when projects, props or tooling changed.
           if [ "${{ github.event_name }}" != "pull_request" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           changed="$(git diff --name-only "$BASE" HEAD)"
-          if grep -E '(\.csproj$|\.props$|\.targets$|(^|/)Directory\.|^global\.json$|^dotnet-tools\.json$|^\.github/workflows/)' <<<"$changed"; then
+          if grep -E '(\.csproj$|\.props$|\.targets$|(^|/)Directory\.|^global\.json$|^dotnet-tools\.json$|^\.github/workflows/|^scripts/check-cpu-level\.sh$)' <<<"$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"; echo "AOT publish skipped: no project/dependency files changed"
@@ -94,6 +95,11 @@ jobs:
           dotnet publish src/Gitunia.Tui -c Release -r linux-x64 -p:TreatWarningsAsErrors=true -o out 2>&1 | tee publish.log
           test "${PIPESTATUS[0]}" -eq 0
           if grep -E "warning IL[0-9]+" publish.log; then echo "::error::trim/AOT warnings found"; exit 1; fi
+      - name: Starts on a baseline x86-64 CPU (#1559)
+        if: steps.aot.outputs.run == 'true'
+        run: |
+          sudo apt-get install -y --no-install-recommends qemu-user
+          scripts/check-cpu-level.sh out/gitunia
       - name: Smoke run
         if: steps.aot.outputs.run == 'true'
         run: |

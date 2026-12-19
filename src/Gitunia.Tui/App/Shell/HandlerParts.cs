@@ -163,6 +163,7 @@ public sealed class HandlerParts
             .Add(InputHandler.ExternalTools, new ExternalToolInput(host, panes.Graph))
             .Add(InputHandler.WorkspaceActions, panes.WorkspaceActions)
             .Add(InputHandler.IssueLinks, new IssueLinkInput(host, panes.Detail))
+            .Add(InputHandler.UncommittedRow, new UncommittedRowActions(host, foundation.Panes, foundation.Statuses))
             .Add(InputHandler.Overlays, keys.Overlays)
             .Add(InputHandler.Creation, panes.Creation)
             .Add(InputHandler.CreationEscape, new CreationEscapeActions(panes.Creation));

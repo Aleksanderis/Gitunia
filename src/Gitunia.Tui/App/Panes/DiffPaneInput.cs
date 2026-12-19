@@ -14,6 +14,7 @@ using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git;
 using Gitunia.Git.Commits.Models;
 using Gitunia.Git.Diff.Models;
+using Gitunia.Tui.App.Stash;
 using Gitunia.Tui.App.Tabs;
 using Gitunia.Tui.Input;
 using Gitunia.Tui.Search;
@@ -126,9 +127,16 @@ public sealed class DiffPaneInput : IActionHandler, ITextKeyHandler, IActionNoti
             diff.Store.Status == DiffStatus.Loaded,
             CurrentFilePath(diff),
             CursorOf(session),
-            ContentOf(session));
+            ContentOf(session),
+            IsOnUncommittedRow(session, tab));
 
         DispatchIfEffective(new DiffFollowed(tab.Id, facts));
+
+        // Clearing the store raises no change event.
+        if (facts.IsOnUncommittedRow)
+        {
+            _view.Refresh();
+        }
     }
 
     /// <summary>
@@ -431,6 +439,12 @@ public sealed class DiffPaneInput : IActionHandler, ITextKeyHandler, IActionNoti
 
     // The commit the diff shows: the selected one, or the newer commit of a comparison.
     private static ObjectId DiffCommit(CommitDetails details, ObjectId selected) => details.CompareNewer ?? selected;
+
+    // A shown stash takes the place of the graph selection; a remembered row that is gone counts for nothing.
+    private static bool IsOnUncommittedRow(TerminalTabSession session, RepositoryState tab) =>
+        tab.View.IsUncommittedRowSelected
+        && session.Source.LeadingRows > 0
+        && StashViewController.ShownName(session) is null;
 
     private DiffCursor CursorOf(TerminalTabSession session)
     {

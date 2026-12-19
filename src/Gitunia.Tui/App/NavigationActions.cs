@@ -13,7 +13,6 @@ using Gitunia.Tui.App.Tabs;
 using Gitunia.Tui.Input;
 using Gitunia.Tui.Views;
 using Gitunia.Tui.Rendering.Details;
-using Gitunia.Tui.Rendering.Screen;
 using Gitunia.Tui.Views.Lists;
 using Terminal.Gui.Views;
 
@@ -52,7 +51,7 @@ public sealed class NavigationActions(
         var itemCount = list.Source?.Count ?? 0;
         if (ListMotion.TryMove(action, count, list.SelectedItem ?? 0, itemCount, list.Viewport.Height, out var target))
         {
-            Select(list, target);
+            Select(list, SkipLeadingRows(list, action, count, target));
             MarkLoadingEnd(action, count);
         }
         else if (action == ActionIds.GraphJumpToHead)
@@ -96,6 +95,18 @@ public sealed class NavigationActions(
         }
 
         return true;
+    }
+
+    // A counted gg or G names a commit: the row above the commits does not count.
+    private static int SkipLeadingRows(ListView list, ActionId action, int? count, int target)
+    {
+        var isCounted = count is not null && (action == ActionIds.ListTop || action == ActionIds.ListBottom);
+        if (!isCounted || list.Source is not GraphListSource source)
+        {
+            return target;
+        }
+
+        return Math.Min(source.ItemOf(target), Math.Max(0, source.Count - 1));
     }
 
     // The toolkit's focus is the truth (a mouse click moves it without us), the tab's FocusedPane is kept in step by
@@ -165,7 +176,7 @@ public sealed class NavigationActions(
     private void CopySelectedHash()
     {
         var session = sessions.ActiveSession();
-        var commitIndex = _graphList.SelectedItem is { } item ? GraphListSource.CommitIndexOf(item) : -1;
+        var commitIndex = _graphList.SelectedItem is { } item && session is not null ? session.Source.CommitIndexOf(item) : -1;
         if (session is null || commitIndex < 0 || commitIndex >= session.Graph.Count)
         {
             Notice = "No commit selected";
@@ -201,6 +212,6 @@ public sealed class NavigationActions(
             return;
         }
 
-        Select(_graphList, index + ScreenLayout.ReservedLeadingRows);
+        Select(_graphList, session.Source.ItemOf(index));
     }
 }

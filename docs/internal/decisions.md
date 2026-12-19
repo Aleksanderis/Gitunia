@@ -347,3 +347,4 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 ## 2026-12-19
 
 **UI:** `theme = auto` draws the terminal's colours as they are by default (only below 2:1 moved); 4.5:1 (the #1548 behaviour) and 7:1 are the `contrast` levels `readable` and `high` (#1556, owner request: "similar dim as the terminal"). Supersedes "every text colour reaches 4.5" for `auto` only.
+**UI:** The history shows an `Uncommitted changes` row while the worktree is dirty (#1557, owner; supersedes "not a graph pane or pseudo-row" for the Changes view): a user could not find their changes. It only opens the Changes view; it is no commit, so commit actions on it are refused rather than falling back to HEAD.

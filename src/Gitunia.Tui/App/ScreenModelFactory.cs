@@ -40,7 +40,10 @@ public static class ScreenModelFactory
         var tab = workspace.ActiveTab;
         var tabIndex = tab is null ? 0 : workspace.Tabs.IndexOf(tab);
         var loaded = session?.Graph.Count ?? 0;
-        var position = selectedItem is { } item && loaded > 0 ? Math.Clamp(item - ScreenLayout.ReservedLeadingRows, 0, loaded - 1) + 1 : 0;
+        var leading = session?.Source.LeadingRows ?? 0;
+
+        // The row above the commits is none of them: position 0.
+        var position = selectedItem is { } item && item >= leading && loaded > 0 ? Math.Min(item - leading, loaded - 1) + 1 : 0;
         if (tab is { View.Mode: TabViewMode.WorkingTree })
         {
             // The Changes view counts the files of the list the cursor is in.

@@ -12,7 +12,7 @@ One line, installs the latest release and updates it when run again. Downloads a
 curl -fsSL https://raw.githubusercontent.com/Aleksanderis/Gitunia/main/scripts/install.sh | sh
 ```
 
-It puts the binary in `~/.local/bin` (no root), so `gitunia update` can replace it itself; add that folder to your `PATH` if it is not there (the script tells you). The native package (pacman, apt or dnf, needs root or sudo) is opt-in with `GITUNIA_METHOD=package`. If another `gitunia` (for example the package) is already on your `PATH`, the script names it and how to remove it, so you do not end up with two copies by surprise. Every download is checked against its `.sha256`. Options are environment variables on the `sh` side of the pipe: `curl -fsSL <url> | GITUNIA_METHOD=package sh` installs the release package instead, `GITUNIA_INSTALL_DIR` sets its folder, `GITUNIA_FORCE=1` reinstalls. The checksum comes from the same release, so it catches a damaged download, not a compromised release. The Linux builds need glibc (not Alpine). Read the script first if you prefer: `scripts/install.sh`.
+It puts the binary in `~/.local/bin` (no root), so `gitunia update` can replace it itself; add that folder to your `PATH` if it is not there (the script tells you). The native package (pacman, apt or dnf, needs root or sudo) is opt-in with `GITUNIA_METHOD=package`. If another `gitunia` (for example the package) is already on your `PATH`, the script names it and how to remove it, so you do not end up with two copies by surprise. Every download is checked against its `.sha256`. Options are environment variables on the `sh` side of the pipe: `curl -fsSL <url> | GITUNIA_METHOD=package sh` installs the release package instead, `GITUNIA_INSTALL_DIR` sets its folder, `GITUNIA_FORCE=1` reinstalls. The checksum comes from the same release, so it catches a damaged download, not a compromised release. The Linux builds need glibc (not Alpine); releases up to v0.22.0 may fail on x64 CPUs without AVX2 with `CPU ISA level is lower than required` (#1559); such a copy cannot run `gitunia update`, so re-run the install command above (or install the newer package). Read the script first if you prefer: `scripts/install.sh`.
 
 **Windows (PowerShell):**
 
@@ -69,7 +69,7 @@ Gitunia looks for a newer release in the background, at most once a day (the ans
 
 - Sidebar (branches, remotes, tags, stashes, worktrees), commit graph, detail pane (Details, Changes, Files).
 - `Tab` or `Ctrl-w h/j/k/l` moves between panes. `<space>z` zooms one.
-- `<space>s` toggles the Changes view.
+- `<space>s` toggles the Changes view. While the worktree has changes, the history also has an `Uncommitted changes` row above the commits with the staged, unstaged and conflicted counts: `Enter` or a double-click on it opens the Changes view, and `Esc` there returns to it.
 - In the Changes view `<space>i` on an untracked file or folder offers the lines to add to `.gitignore` (this path, its extension, its folder) and shows each before you pick one with a key; the file leaves the list at once.
 
 | Key | Does |

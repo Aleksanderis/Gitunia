@@ -7,7 +7,6 @@ using Gitunia.Tui.App.Tabs;
 using Gitunia.Tui.Rendering.Diff;
 using Gitunia.Tui.Tests.Fakes;
 using Gitunia.Tui.Rendering.Graph;
-using Gitunia.Tui.Views.Lists;
 using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Tabs;
@@ -27,7 +26,7 @@ public class TabSessionTests
         session.Complete();
         Assert.True(session.Source.ShowsCutMarker);
         Assert.Equal(1, session.Source.Count);
-        Assert.Equal(session.Graph.Count, GraphListSource.CommitIndexOf(session.Source.Count - 1));
+        Assert.Equal(session.Graph.Count, session.Source.CommitIndexOf(session.Source.Count - 1));
 
         session.RequestExpand(true);
         Assert.False(session.Source.ShowsCutMarker);
