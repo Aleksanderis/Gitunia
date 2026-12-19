@@ -45,7 +45,8 @@ public static class ScreenComposer
         DiffPaneModel? diff = null,
         PaneArrangement? arrangement = null,
         IReadOnlySet<string>? upstreamGoneBranches = null,
-        IReadOnlySet<string>? remoteNamedBranches = null)
+        IReadOnlySet<string>? remoteNamedBranches = null,
+        UncommittedChanges? uncommitted = null)
     {
         var lines = new List<StyledLine>(height);
         var bannerRows = BannerRenderer.Rows(model, height);
@@ -104,7 +105,8 @@ public static class ScreenComposer
                 padding,
                 showsCutMarker,
                 upstreamGoneBranches,
-                remoteNamedBranches);
+                remoteNamedBranches,
+                uncommitted);
         }
 
         for (var row = ScreenLayout.FrameTop; row < frameHeight - 1; row++)
@@ -258,7 +260,8 @@ public static class ScreenComposer
         int paddingColumns,
         bool showsCutMarker,
         IReadOnlySet<string>? upstreamGoneBranches,
-        IReadOnlySet<string>? remoteNamedBranches)
+        IReadOnlySet<string>? remoteNamedBranches,
+        UncommittedChanges? uncommitted)
     {
         var showDetail = detail is not null && !rects.Detail.IsEmpty;
         var showDiff = diff is not null && !rects.Diff.IsEmpty;
@@ -277,8 +280,10 @@ public static class ScreenComposer
             for (var offset = 0; offset < graphHeight; offset++)
             {
                 var item = topItem + offset;
-                var commitIndex = item - ScreenLayout.ReservedLeadingRows;
-                var graphRow = GraphRowAt(graph, commitIndex, options, item == selectedItem, showsCutMarker);
+                var commitIndex = item - (uncommitted is null ? 0 : 1);
+                var graphRow = commitIndex < 0 && uncommitted is not null
+                    ? GraphRowRenderer.RenderUncommitted(uncommitted, options, item == selectedItem)
+                    : GraphRowAt(graph, commitIndex, options, item == selectedItem, showsCutMarker);
                 graphLines.Add(PanePadding.WrapGraph(graphRow, paddingColumns));
             }
 

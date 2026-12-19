@@ -49,7 +49,7 @@ public sealed class RangeCopier(
         switch (pane)
         {
             case PaneKind.Graph:
-                text = RangeTextBuilder.Graph(session.Graph, range);
+                text = RangeTextBuilder.Graph(session.Graph, range, session.Source.LeadingRows);
                 description = "commit hashes";
                 break;
             case PaneKind.Detail:

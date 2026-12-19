@@ -23,9 +23,6 @@ public static class ScreenLayout
     /// <summary>Columns taken by the frame's left and right edges.</summary>
     public const int FrameColumns = PaneSizing.FrameColumns;
 
-    /// <summary>Rows of the graph list that precede the first commit: the slot reserved for the working-tree pseudo-row (none yet).</summary>
-    public const int ReservedLeadingRows = 0;
-
     /// <summary>Shortest terminal that gives the operation banner a row of its own; below it the status bar carries the
     /// text and the frame keeps the full height.</summary>
     public const int MinimumHeightWithBanner = PaneSizing.MinimumHeightWithBanner;

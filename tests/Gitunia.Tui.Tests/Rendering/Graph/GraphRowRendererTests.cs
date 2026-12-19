@@ -2,6 +2,7 @@ using Gitunia.Core.Config.Models;
 using Gitunia.Core.Graph;
 using Gitunia.Core.Jump.Models;
 using Gitunia.Core.Search.Models;
+using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Git;
 using Gitunia.Git.Commits.Models;
 using Gitunia.Git.Refs.Models;
@@ -28,6 +29,26 @@ public class GraphRowRendererTests
         CommitFactory.Commit(3, "side work", [1]),
         CommitFactory.Commit(1, "root", []),
     ];
+
+    [Fact]
+    public void GivenUncommittedChanges_WhenRendering_ThenTheRowNamesTheCountsThatAreNotZero()
+    {
+        var options = new GraphRowOptions(60, 1, GraphGlyphSet.Unicode);
+
+        var row = GraphRowRenderer.RenderUncommitted(new UncommittedChanges(2, 1, 0), options, false);
+
+        Assert.Equal("○  Uncommitted changes  2 staged  1 unstaged", row.Text.TrimEnd());
+    }
+
+    [Fact]
+    public void GivenConflictsAndANarrowPane_WhenRendering_ThenTheRowIsCutToTheWidth()
+    {
+        var options = new GraphRowOptions(16, 1, GraphGlyphSet.Ascii);
+
+        var row = GraphRowRenderer.RenderUncommitted(new UncommittedChanges(0, 0, 3), options, true);
+
+        Assert.Equal("o  Uncommitted ~", row.Text);
+    }
 
     [Fact]
     public void GivenMergeOfTwoBranches_WhenRendering_ThenLanesForkAndJoin()

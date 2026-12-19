@@ -131,12 +131,18 @@ public static class DiffPaneReducer
         if (diff.IsShowingContent)
         {
             // A file of one commit's tree stays on screen only while that commit is selected.
-            if (facts.GraphCommit is { } onGraph && onGraph != diff.ContentCommit)
+            var isLeft = facts.GraphCommit is { } onGraph && onGraph != diff.ContentCommit;
+            if (isLeft || facts.IsOnUncommittedRow)
             {
                 return Set(pane, CloseContent(diff, pane.ShowsWithChanges), new ClearFileContentEffect(pane.Tab.Id));
             }
 
             return pane.Unchanged;
+        }
+
+        if (facts.IsOnUncommittedRow)
+        {
+            return Set(pane, diff, new ClearDiffEffect(pane.Tab.Id));
         }
 
         if (!DiffPaneRules.IsShown(diff, pane.ShowsWithChanges)

@@ -17,7 +17,6 @@ using Gitunia.Tui.App.Panes;
 using Gitunia.Tui.Input;
 using Gitunia.Tui.App.Tabs;
 using Gitunia.Tui.Rendering.Graph;
-using Gitunia.Tui.Rendering.Screen;
 using Gitunia.Tui.Tests.Rendering.Graph;
 using Terminal.Gui.Views;
 using Xunit;
@@ -36,7 +35,7 @@ public class NavigationActionsTests
         harness.Actions.TryExecute(ActionIds.ListBottom, null);
 
         Assert.Equal(NavigationActions.StillLoadingNotice, harness.Actions.Notice);
-        Assert.Equal(CommitCount - 1 + ScreenLayout.ReservedLeadingRows, harness.GraphList.SelectedItem);
+        Assert.Equal(CommitCount - 1, harness.GraphList.SelectedItem);
     }
 
     [Fact]
@@ -52,7 +51,7 @@ public class NavigationActionsTests
         Assert.Equal(1, requests);
         Assert.True(harness.Session.IsLoading);
         Assert.Equal(NavigationActions.StillLoadingNotice, harness.Actions.Notice);
-        Assert.Equal(CommitCount - 1 + ScreenLayout.ReservedLeadingRows, harness.GraphList.SelectedItem);
+        Assert.Equal(CommitCount - 1, harness.GraphList.SelectedItem);
     }
 
     [Fact]

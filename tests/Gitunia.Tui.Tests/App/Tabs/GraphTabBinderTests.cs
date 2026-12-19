@@ -22,6 +22,62 @@ namespace Gitunia.Tui.Tests.App.Tabs;
 public class GraphTabBinderTests
 {
     [Fact]
+    public async Task GivenACursorOnHead_WhenTheTreeGetsDirty_ThenTheRowShowsAtTheTopAndTheCommitStaysSelected()
+    {
+        using var repository = WordCommits(3);
+        using var harness = await Harness.LoadAsync(repository);
+        var head = harness.Session.Graph[0].Id;
+        Assert.Equal(0, harness.Session.Source.LeadingRows);
+
+        repository.WriteFile("a.txt", "changed").WriteFile("new.txt", "new");
+        repository.Git("add", "new.txt");
+        await harness.RefreshUntilAsync(() => harness.Session.Source.LeadingRows == 1);
+
+        Assert.Equal(new UncommittedChanges(1, 1, 0), harness.Session.Source.Uncommitted);
+        Assert.Equal(1, harness.Graph.SelectedItem);
+        Assert.Equal(0, harness.Graph.Viewport.Y);
+        Assert.Equal(head, harness.Host.Workspace.FindTab(harness.TabId)!.View.SelectedCommit);
+    }
+
+    [Fact]
+    public async Task GivenTheCursorOnTheRow_WhenACommitCleansTheTree_ThenTheRowGoesAndHeadIsSelected()
+    {
+        using var repository = WordCommits(2);
+        repository.WriteFile("a.txt", "changed");
+        using var harness = await Harness.LoadAsync(repository);
+        Assert.Equal(1, harness.Session.Source.LeadingRows);
+        harness.Graph.SelectedItem = 0;
+        harness.Host.Dispatch(new TabCommand(harness.TabId, new SelectUncommittedRowCommand()));
+
+        repository.Git("commit", "-am", "three");
+        await harness.RefreshUntilAsync(
+            () => harness.Session.Source.LeadingRows == 0 && harness.Session.Graph.Count == 3);
+
+        var view = harness.Host.Workspace.FindTab(harness.TabId)!.View;
+        Assert.Equal(0, harness.Graph.SelectedItem);
+        Assert.Equal(harness.Session.Graph[0].Id, view.SelectedCommit);
+        Assert.False(view.IsUncommittedRowSelected);
+    }
+
+    [Fact]
+    public async Task GivenTheCursorOnTheRow_WhenACommitArrivesAndTheTreeStaysDirty_ThenTheRowStaysSelected()
+    {
+        using var repository = WordCommits(2);
+        repository.WriteFile("other.txt", "untracked");
+        using var harness = await Harness.LoadAsync(repository);
+        harness.Graph.SelectedItem = 0;
+        harness.Host.Dispatch(new TabCommand(harness.TabId, new SelectUncommittedRowCommand()));
+
+        // Commits a tracked file only: the untracked one keeps the tree dirty.
+        repository.WriteFile("a.txt", "3").Git("commit", "-m", "three", "a.txt");
+        await harness.RefreshUntilAsync(() => harness.Session.Graph.Count == 3);
+
+        Assert.Equal(1, harness.Session.Source.LeadingRows);
+        Assert.Equal(0, harness.Graph.SelectedItem);
+        Assert.True(harness.Host.Workspace.FindTab(harness.TabId)!.View.IsUncommittedRowSelected);
+    }
+
+    [Fact]
     public async Task GivenSelectedCommit_WhenTheGraphIsReplacedWithNewCommitsOnTop_ThenTheSameCommitStaysSelected()
     {
         using var repository = WordCommits(3);
@@ -452,6 +508,12 @@ public class GraphTabBinderTests
             await pump.RunUntilAsync(() => statuses.Log.Latest?.Text.Contains("refreshed", StringComparison.Ordinal) == true);
 
             return harness;
+        }
+
+        public async Task RefreshUntilAsync(Func<bool> condition)
+        {
+            Effects.Refresh(TabId);
+            await Pump.RunUntilAsync(condition);
         }
 
         public void Dispose() => Effects.Dispose();

@@ -1,8 +1,10 @@
+using System.Globalization;
 using Gitunia.Core.Graph;
 using Gitunia.Core.Jump.Models;
 using Gitunia.Core.Search;
 using Gitunia.Core.Search.Models;
 using Gitunia.Core.Text;
+using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Git.Refs.Models;
 using Gitunia.Tui.Rendering.Styling;
 
@@ -108,7 +110,27 @@ public static class GraphRowRenderer
     public static string MessageText(GraphEntry entry, GraphRowOptions options) =>
         string.Concat(DecorationSegments(entry, options).Select(segment => segment.Text)) + entry.Subject;
 
-    /// <summary>A row without a commit: the slot reserved for the working-tree pseudo-row, and rows past the loaded end.</summary>
+    /// <summary>
+    /// The row above the newest commit while the worktree has changes (#1557): a hollow node, the title and the counts
+    /// that are not zero. It holds no commit.
+    /// </summary>
+    /// <param name="changes">The counts.</param>
+    /// <param name="options">The layout of the graph rows.</param>
+    /// <param name="isSelected">The cursor is on the row.</param>
+    public static StyledLine RenderUncommitted(UncommittedChanges changes, GraphRowOptions options, bool isSelected)
+    {
+        var builder = new LineBuilder(options.Width, options.Glyphs.Ellipsis);
+        builder.Append(options.Glyphs.MergeNode.ToString(), SegmentRole.Faint);
+        builder.Append(new string(' ', MinimumLaneGap), SegmentRole.Plain);
+        builder.Append(UncommittedRow.Title, SegmentRole.Heading);
+        AppendCount(builder, changes.Staged, "staged", SegmentRole.Faint);
+        AppendCount(builder, changes.Unstaged, "unstaged", SegmentRole.Faint);
+        AppendCount(builder, changes.Conflicted, "conflicted", SegmentRole.Warning);
+
+        return builder.Build(SegmentRole.Plain, isSelected);
+    }
+
+    /// <summary>A row past the loaded end.</summary>
     public static StyledLine RenderEmpty(GraphRowOptions options, bool isSelected) =>
         new LineBuilder(options.Width, options.Glyphs.Ellipsis).Build(SegmentRole.Plain, isSelected);
 
@@ -126,6 +148,17 @@ public static class GraphRowRenderer
         builder.Append(" more commits below, G loads the rest", SegmentRole.Faint);
 
         return builder.Build(SegmentRole.Plain, isSelected);
+    }
+
+    private static void AppendCount(LineBuilder builder, int count, string label, SegmentRole role)
+    {
+        if (count == 0)
+        {
+            return;
+        }
+
+        builder.Append(new string(' ', MinimumLaneGap), SegmentRole.Plain);
+        builder.Append($"{count.ToString(CultureInfo.InvariantCulture)} {label}", role);
     }
 
     private static GraphMessageLayout MessageLayoutOf(GraphEntry entry, GraphRowOptions options, RowDiagonals? diagonals)

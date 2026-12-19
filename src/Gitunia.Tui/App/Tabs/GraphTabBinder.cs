@@ -9,7 +9,6 @@ using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git;
 using Gitunia.Git.Refs.Models;
-using Gitunia.Tui.Rendering.Screen;
 using Gitunia.Tui.Views.Lists;
 using Terminal.Gui.Views;
 
@@ -36,6 +35,7 @@ public sealed class GraphTabBinder(
     private int _itemBeforeReplace;
     private int _rowBeforeReplace;
     private bool _followsHeadBeforeReplace;
+    private bool _wasOnUncommittedRowBeforeReplace;
 
     // Tabs that were put on HEAD once; a reloaded session (worktree switch, evicted tab) keeps the tab's own selection.
     private readonly HashSet<TabId> _openedTabs = [];
@@ -65,6 +65,7 @@ public sealed class GraphTabBinder(
         var session = activeId is { } shownId ? registry.GetValueOrDefault(shownId) : null;
         ShowUpstreamGone(session);
         ShowCompareMark(session);
+        ShowUncommitted(session);
 
         // A tab pointed at another worktree gets a new session under the same id: its graph is shown from here on.
         if (_hasShown && activeId == _shownTabId && session == _shownSession)
@@ -140,11 +141,102 @@ public sealed class GraphTabBinder(
         _graph.SetNeedsDraw();
     }
 
+    // The row above the commits comes from the tab's status (#1557).
+    private void ShowUncommitted(TerminalTabSession? session)
+    {
+        if (session is null || host.Workspace.ActiveTab is not { } tab)
+        {
+            return;
+        }
+
+        var source = session.Source;
+        var changes = UncommittedChanges.Of(tab);
+        if (source.Uncommitted == changes)
+        {
+            return;
+        }
+
+        // A list not on screen yet is restored after this, and new counts move no row.
+        var isKept = (source.Uncommitted is null) == (changes is null);
+        if (isKept || !ReferenceEquals(_graph.Source, source))
+        {
+            source.Uncommitted = changes;
+            _graph.SetNeedsDraw();
+
+            return;
+        }
+
+        ShiftRows(session, changes);
+    }
+
+    // The row appears or leaves: the cursor stays on its commit and the commits on their screen rows, except that a
+    // list at the top shows the new row. A cursor on a row that leaves goes to HEAD.
+    private void ShiftRows(TerminalTabSession session, UncommittedChanges? changes)
+    {
+        var source = session.Source;
+        var item = _graph.SelectedItem;
+        var top = _graph.Viewport.Y;
+        var appears = changes is not null;
+        var leavesCursor = !appears && item is { } selected && source.IsUncommittedRow(selected);
+        var headIndex = Math.Max(0, session.Graph.HeadIndex());
+
+        IsSuspended = true;
+        IsReplacing = true;
+        try
+        {
+            source.Uncommitted = changes;
+            var wanted = item + (appears ? 1 : -1);
+            if (leavesCursor)
+            {
+                wanted = source.ItemOf(headIndex);
+            }
+            else if (appears && session.Graph.Count == 0)
+            {
+                wanted = 0;
+            }
+
+            var count = source.Count;
+            _graph.SelectedItem = wanted is { } row && count > 0 ? Math.Clamp(row, 0, count - 1) : null;
+            var shiftedTop = ShiftedTop(top, appears);
+            var lastTop = Math.Max(0, count - _graph.Viewport.Height);
+            _graph.Viewport = _graph.Viewport with { Y = Math.Clamp(shiftedTop, 0, lastTop) };
+            if (_graph.SelectedItem is not null)
+            {
+                _graph.EnsureSelectedItemVisible();
+            }
+
+            SelectionReplaced?.Invoke();
+        }
+        finally
+        {
+            IsSuspended = false;
+            IsReplacing = false;
+        }
+
+        if (leavesCursor && headIndex < session.Graph.Count)
+        {
+            SelectAndRemember(session.Graph[headIndex].Id, _graph.Viewport.Y);
+        }
+
+        chrome.RefreshChrome();
+    }
+
+    private static int ShiftedTop(int top, bool appears)
+    {
+        if (!appears)
+        {
+            return top - 1;
+        }
+
+        return top > 0 ? top + 1 : 0;
+    }
+
     private void OnGraphReplacing()
     {
         _itemBeforeReplace = _graph.SelectedItem ?? 0;
         _rowBeforeReplace = Math.Max(0, _itemBeforeReplace - _graph.Viewport.Y);
         _followsHeadBeforeReplace = IsOnHead(_itemBeforeReplace);
+        _wasOnUncommittedRowBeforeReplace = _shownSession?.Source.IsUncommittedRow(_itemBeforeReplace) == true;
     }
 
     // A cursor on HEAD (on the newest commit when there is no HEAD yet) follows HEAD to its new place; a cursor in the history stays where it is.
@@ -155,7 +247,7 @@ public sealed class GraphTabBinder(
             return false;
         }
 
-        var commitIndex = GraphListSource.CommitIndexOf(item);
+        var commitIndex = session.Source.CommitIndexOf(item);
 
         if (commitIndex < 0 || commitIndex >= session.Graph.Count)
         {
@@ -189,11 +281,19 @@ public sealed class GraphTabBinder(
             return;
         }
 
+        if (_wasOnUncommittedRowBeforeReplace && session.Source.LeadingRows > 0)
+        {
+            SelectUncommittedRow();
+
+            return;
+        }
+
         var count = session.Source.Count;
         var wanted = host.Workspace.ActiveTab?.View.SelectedCommit;
         var headIndex = _followsHeadBeforeReplace ? session.Graph.HeadIndex() : -1;
         var index = headIndex >= 0 ? headIndex : IndexOfSelected(session, wanted);
-        var item = index >= 0 ? index + ScreenLayout.ReservedLeadingRows : Math.Min(_itemBeforeReplace, Math.Max(0, count - 1));
+        var kept = Math.Max(_itemBeforeReplace, session.Source.LeadingRows);
+        var item = index >= 0 ? session.Source.ItemOf(index) : Math.Min(kept, Math.Max(0, count - 1));
         var top = Math.Clamp(item - _rowBeforeReplace, 0, Math.Max(0, count - _graph.Viewport.Height));
         if ((headIndex >= 0 && item < _graph.Viewport.Height) || session.ReplaceShowsNewest)
         {
@@ -222,11 +322,25 @@ public sealed class GraphTabBinder(
         // The selected commit is gone: the row now shows another one, so the saved selection must follow even when the list raised no event.
         if (index < 0 && wanted is not null && host.Workspace.ActiveTabId is { } tabId)
         {
-            var commitIndex = item - ScreenLayout.ReservedLeadingRows;
+            var commitIndex = session.Source.CommitIndexOf(item);
             if (commitIndex >= 0 && commitIndex < session.Graph.Count)
             {
                 host.Dispatch(new TabCommand(tabId, new SelectCommitCommand(session.Graph[commitIndex].Id)));
             }
+        }
+    }
+
+    private void SelectUncommittedRow()
+    {
+        IsSuspended = true;
+        try
+        {
+            _graph.SelectedItem = 0;
+            _graph.Viewport = _graph.Viewport with { Y = 0 };
+        }
+        finally
+        {
+            IsSuspended = false;
         }
     }
 
@@ -274,15 +388,29 @@ public sealed class GraphTabBinder(
         }
 
         var count = session.Source.Count;
-        if (count == 0)
+        if (session.Graph.Count == 0)
         {
+            // The row above the commits of a repository without any is all there is.
             _restorePending = session.IsLoading;
+            if (!session.IsLoading && count > 0)
+            {
+                _graph.SelectedItem = 0;
+            }
+
             return;
         }
 
         if (!_openedTabs.Contains(tab.Id))
         {
             OpenAtHead(session, tab);
+
+            return;
+        }
+
+        if (tab.View.IsUncommittedRowSelected && session.Source.LeadingRows > 0)
+        {
+            SelectUncommittedRow();
+            _restorePending = false;
 
             return;
         }
@@ -296,7 +424,7 @@ public sealed class GraphTabBinder(
             return;
         }
 
-        var item = index >= 0 ? index + ScreenLayout.ReservedLeadingRows : 0;
+        var item = index >= 0 ? session.Source.ItemOf(index) : 0;
         _graph.SelectedItem = item;
         _graph.EnsureSelectedItemVisible();
         var offset = tab.View.ScrollOffset;
@@ -316,13 +444,13 @@ public sealed class GraphTabBinder(
         if (headIndex < 0 && session.IsLoading)
         {
             // HEAD may still be streaming in: show the newest commit meanwhile and decide when it arrives or the load ends.
-            _graph.SelectedItem ??= ScreenLayout.ReservedLeadingRows;
+            _graph.SelectedItem ??= session.Source.LeadingRows;
 
             return;
         }
 
         var index = Math.Max(0, headIndex);
-        _graph.SelectedItem = index + ScreenLayout.ReservedLeadingRows;
+        _graph.SelectedItem = session.Source.ItemOf(index);
         _graph.Viewport = _graph.Viewport with { Y = 0 };
         _graph.EnsureSelectedItemVisible();
         _openedTabs.Add(tab.Id);
