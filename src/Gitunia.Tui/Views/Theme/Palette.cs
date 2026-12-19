@@ -111,7 +111,7 @@ public static class Palette
     // text stays the terminal's own unless it has to move.
     private static Color OnTint(StyledSegment segment, Color foreground, Color background, PaletteTable colors)
     {
-        if (colors.TintContrast <= 0 || segment.Role == SegmentRole.WhitespaceMark)
+        if (colors.TintContrast <= 0 || IsDecoration(segment.Role))
         {
             return foreground;
         }
@@ -121,6 +121,11 @@ public static class Palette
 
         return raised == judged ? foreground : raised;
     }
+
+    // Whitespace marks and lines keep their own, lower floor.
+    private static bool IsDecoration(SegmentRole role) =>
+        role is SegmentRole.WhitespaceMark or SegmentRole.WhitespaceMarkAddedWord
+            or SegmentRole.WhitespaceMarkRemovedWord or SegmentRole.Border or SegmentRole.Divider;
 
     // A row of a Visual range: the range tint (or the style alone where the scheme has none) and the range style, whatever the focus.
     private static Attribute RangeAttribute(

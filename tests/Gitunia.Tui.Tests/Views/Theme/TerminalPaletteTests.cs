@@ -58,7 +58,7 @@ public sealed class TerminalPaletteTests
                 var foreground = Resolve(attribute.Foreground, terminal.Foreground);
                 var ratio = Contrast(foreground, Resolve(attribute.Background, terminal.Background));
                 var minimum = MinimumFor(role, level, highlight.IsSelected, foreground, colors);
-                if (ratio < minimum && !IsBlackOrWhite(foreground))
+                if (ratio < minimum)
                 {
                     failures.Add($"{role} {highlight}: {ratio:F2} < {minimum}");
                 }
@@ -86,7 +86,7 @@ public sealed class TerminalPaletteTests
             var lineRatio = Contrast(drawn, terminal.Background);
             var labelRatio = Contrast(ToRgb(label.Foreground), ToRgb(label.Background));
 
-            Assert.True(lineRatio >= targets.Text || IsBlackOrWhite(drawn), $"lane {lane}: {lineRatio:F2}");
+            Assert.True(lineRatio >= targets.Text, $"lane {lane}: {lineRatio:F2}");
             Assert.True(labelRatio >= Math.Min(targets.Text, ReadableRatio), $"label {lane}: {labelRatio:F2}");
         }
     }
@@ -398,8 +398,6 @@ public sealed class TerminalPaletteTests
             ? targets.AccentOnSelection
             : minimum;
     }
-
-    private static bool IsBlackOrWhite(int color) => color is 0x000000 or 0xffffff;
 
     private static int Resolve(Color color, int fallback) => color == Color.None ? fallback : ToRgb(color);
 

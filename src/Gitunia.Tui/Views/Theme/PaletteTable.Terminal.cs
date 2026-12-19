@@ -73,7 +73,6 @@ public sealed partial class PaletteTable
             texts = [page];
         }
 
-
         var accent = Accent24(blue, extreme, filled, selection, targets);
         var good = Accent24(Rgb(terminal.Ansi[AnsiGreen]), extreme, filled, selection, targets);
         var bad = Accent24(Rgb(terminal.Ansi[AnsiRed]), extreme, filled, selection, targets);
