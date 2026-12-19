@@ -97,7 +97,7 @@ public sealed class TerminalPaletteTests
     {
         var terminal = SamplePalettes.Get(name);
         var high = TableOf(terminal, ContrastLevel.High);
-        var readable = TableOf(terminal, ContrastLevel.Readable);
+        var readable = TableOf(terminal);
 
         Assert.Equal(readable.SelectionFocused, high.SelectionFocused);
         Assert.Equal(readable.SelectionDim, high.SelectionDim);
