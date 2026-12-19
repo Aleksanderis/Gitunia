@@ -8,7 +8,7 @@ namespace Gitunia.Tui.App.CommandLine;
 /// <summary>Parses <c>gitunia [--version] [path] [--single] [--print-frame WxH [--diff] [--zoom graph|detail|diff] [--tab details|changes|files] [--colors truecolor|16|none [--light]]]</c>.</summary>
 public static class CommandLineParser
 {
-    public const string Usage = "usage: gitunia [<repository path>] [--single] [--print-frame <columns>x<rows> [--diff] [--zoom graph|detail|diff] [--tab details|changes|files] [--colors truecolor|16|none [--light]]] | gitunia --version | gitunia update [--check]";
+    public const string Usage = "usage: gitunia [<repository path>] [--single] | gitunia <repository path> [--print-frame <columns>x<rows> [--diff] [--zoom graph|detail|diff] [--tab details|changes|files] [--colors truecolor|16|none [--light]]] | gitunia --version | gitunia update [--check]";
 
     private const string UpdateArgument = "update";
     private const string CheckArgument = "--check";
