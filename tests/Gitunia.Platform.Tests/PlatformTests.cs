@@ -98,6 +98,21 @@ public class DetectionTests
         Assert.Equal(ColorDepth.Ansi16, WithOs(false, new EnvironmentVariable("WT_SESSION", "x")).DetectColor(true));
     }
 
+    [Theory]
+    [InlineData("TMUX", "/run/tmux/default,1,0", true)]
+    [InlineData("TERM", "tmux-256color", true)]
+    [InlineData("TERM", "screen-256color", true)]
+    [InlineData("TERM", "xterm-256color", false)]
+    public void GivenAnEnvironment_WhenDetectingTheConsole_ThenOnlyMultiplexersCacheColors(
+        string name,
+        string value,
+        bool expected)
+    {
+        var platform = With(new EnvironmentVariable(name, value));
+
+        Assert.Equal(expected, platform.DetectConsole().CachesColors);
+    }
+
     private static TerminalPlatform WithOs(bool windows, params EnvironmentVariable[] environment)
     {
         var dictionary = environment.ToDictionary(entry => entry.Key, entry => entry.Value);

@@ -19,7 +19,13 @@ public sealed class TerminalPlatform(Func<string, string?>? getEnvironmentVariab
     public ConsoleCapabilities DetectConsole()
     {
         var interactive = !Console.IsOutputRedirected && !Console.IsInputRedirected;
-        return new ConsoleCapabilities(interactive, DetectColor(interactive), DetectUnicode(interactive), DetectLightBackground(), DetectClassicConsole());
+        return new ConsoleCapabilities(
+            interactive,
+            DetectColor(interactive),
+            DetectUnicode(interactive),
+            DetectLightBackground(),
+            DetectClassicConsole(),
+            DetectColorCache());
     }
 
     public bool CanQueryColors(ConsoleCapabilities capabilities) =>
@@ -47,6 +53,16 @@ public sealed class TerminalPlatform(Func<string, string?>? getEnvironmentVariab
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             return string.IsNullOrEmpty(home) ? Path.GetTempPath() : home;
         }
+    }
+
+    // TERM too: ssh from inside tmux forwards it, but not TMUX.
+    private bool DetectColorCache()
+    {
+        var term = ReadEnvironment("TERM") ?? string.Empty;
+
+        return ReadEnvironment("TMUX") is not null
+            || term.StartsWith("tmux", StringComparison.Ordinal)
+            || term.StartsWith("screen", StringComparison.Ordinal);
     }
 
     private string? ReadEnvironment(string name)

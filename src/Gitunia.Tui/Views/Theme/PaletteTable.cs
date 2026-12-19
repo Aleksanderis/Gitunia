@@ -226,7 +226,7 @@ public sealed partial class PaletteTable
         ColorDepth.None => Monochrome(),
         ColorDepth.Ansi16 => Ansi16For(settings),
         _ when settings.Definition is { } definition => FromDefinition(definition),
-        _ when settings.TerminalColors is { } colors => FromTerminal(colors),
+        _ when settings.TerminalColors is { } colors => FromTerminal(colors, settings.PaintsBase),
         _ => settings.IsLightBackground ? TrueColorLight(settings.PaintsBase) : TrueColorDark(settings.PaintsBase),
     };
 

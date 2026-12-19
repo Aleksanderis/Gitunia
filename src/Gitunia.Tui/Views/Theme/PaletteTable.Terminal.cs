@@ -5,7 +5,7 @@ namespace Gitunia.Tui.Views.Theme;
 
 // The 24-bit scheme built from the terminal's own colours: its palette for the accents, blends of its foreground and
 // background for the muted text and the tints, and every text colour moved until it reads where it is drawn. The page
-// and the body text stay the terminal's default.
+// and the body text stay the terminal's default, unless the settings say to paint them.
 public sealed partial class PaletteTable
 {
     // Palette indexes. The normal colours are used on light and dark alike: several themes put greys on the bright ones.
@@ -36,7 +36,7 @@ public sealed partial class PaletteTable
     private const double SubtleTextContrast = 2.2;
     private const double DividerContrast = 3.0;
 
-    private static PaletteTable FromTerminal(TerminalColors terminal)
+    private static PaletteTable FromTerminal(TerminalColors terminal, bool paintsBase)
     {
         var page = Rgb(terminal.Background);
         var text = Rgb(terminal.Foreground);
@@ -105,7 +105,8 @@ public sealed partial class PaletteTable
             MatchBackground = warn,
 
             // Default text is the terminal's own unless that does not read on the page or on a tinted row.
-            BaseForeground = body == text ? Color.None : body,
+            BaseForeground = body == text && !paintsBase ? Color.None : body,
+            BaseBackground = paintsBase ? page : Color.None,
             RangeBackground = range,
             Lanes = lanes,
             LaneLabelForegrounds = ReadableOn(lanes, page),

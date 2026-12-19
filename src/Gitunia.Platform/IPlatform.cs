@@ -23,8 +23,13 @@ public enum ColorDepth
 /// A Windows terminal that does not set <c>WT_SESSION</c>, in practice the classic console host (conhost): its default font has no Powerline or Nerd Font glyphs
 /// and its dark blue is hard to read. Always false off Windows.
 /// </param>
+/// <param name="CachesColors">
+/// The terminal is a multiplexer (tmux or screen) that can answer the foreground and background from a cache: after a
+/// theme change they may still be the old ones while the palette is already new.
+/// </param>
 public sealed record ConsoleCapabilities(
-    bool IsInteractive, ColorDepth Color, bool Unicode, bool IsLightBackground = false, bool IsClassicConsole = false);
+    bool IsInteractive, ColorDepth Color, bool Unicode, bool IsLightBackground = false, bool IsClassicConsole = false,
+    bool CachesColors = false);
 
 /// <summary>
 /// The only place OS-specific behaviour lives. Every member has an implementation

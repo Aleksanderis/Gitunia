@@ -155,6 +155,94 @@ public sealed class TerminalColorFollowerTests
         Assert.Empty(_port.Written);
     }
 
+    [Fact]
+    public void GivenAMultiplexer_WhenOnlyThePaletteIsNew_ThenThePreviousColoursStay()
+    {
+        var previous = SamplePalettes.Get("mocha");
+        var (follower, config) = Follower(ThemeChoice.Auto, previous, cachesColors: true);
+        var stale = SamplePalettes.Get("latte") with
+        {
+            Foreground = previous.Foreground,
+            Background = previous.Background,
+        };
+
+        follower.FocusGained();
+        _port.RunDue(TerminalColorFollower.Debounce);
+        Reply(follower, stale);
+
+        Assert.Equal(previous, config.TerminalColors);
+        Assert.True(config.PaintsTerminalPage);
+        Assert.Equal(1, _changes);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GivenAKeptPage_WhenAFreshAnswerArrives_ThenThePageIsTheTerminalsAgain(bool switchesBack)
+    {
+        var previous = SamplePalettes.Get("mocha");
+        var (follower, config) = Follower(ThemeChoice.Auto, previous, cachesColors: true);
+        var next = switchesBack ? previous : SamplePalettes.Get("latte");
+        follower.FocusGained();
+        _port.RunDue(TerminalColorFollower.Debounce);
+        Reply(follower, previous with { Ansi = SamplePalettes.Get("latte").Ansi });
+
+        follower.FocusGained();
+        _port.RunDue(TerminalColorFollower.Debounce);
+        Reply(follower, next);
+
+        Assert.False(config.PaintsTerminalPage);
+        Assert.Equal(next, config.TerminalColors);
+        Assert.Equal(2, _changes);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GivenAMultiplexer_WhenOnlyForegroundOrBackgroundIsNew_ThenItApplies(bool newForeground)
+    {
+        var previous = SamplePalettes.Get("mocha");
+        var (follower, config) = Follower(ThemeChoice.Auto, previous, cachesColors: true);
+        var changed = previous with { Background = 0x000000, Ansi = SamplePalettes.Get("latte").Ansi };
+        if (newForeground)
+        {
+            changed = previous with { Foreground = 0xffffff, Ansi = SamplePalettes.Get("latte").Ansi };
+        }
+
+        follower.FocusGained();
+        _port.RunDue(TerminalColorFollower.Debounce);
+        Reply(follower, changed);
+
+        Assert.Equal(changed, config.TerminalColors);
+    }
+
+    [Fact]
+    public void GivenAMultiplexer_WhenTheBackgroundIsNewToo_ThenTheNewColoursApply()
+    {
+        var (follower, config) = Follower(ThemeChoice.Auto, SamplePalettes.Get("mocha"), cachesColors: true);
+
+        follower.FocusGained();
+        _port.RunDue(TerminalColorFollower.Debounce);
+        Reply(follower, SamplePalettes.Get("latte"));
+
+        Assert.Equal(SamplePalettes.Get("latte"), config.TerminalColors);
+        Assert.Equal(1, _changes);
+    }
+
+    [Fact]
+    public void GivenNoMultiplexer_WhenOnlyThePaletteIsNew_ThenItApplies()
+    {
+        var previous = SamplePalettes.Get("mocha");
+        var (follower, config) = Follower(ThemeChoice.Auto, previous);
+        var changed = previous with { Ansi = SamplePalettes.Get("latte").Ansi };
+
+        follower.FocusGained();
+        _port.RunDue(TerminalColorFollower.Debounce);
+        Reply(follower, changed);
+
+        Assert.Equal(changed, config.TerminalColors);
+    }
+
     private static List<string> RepliesOf(TerminalColors colors)
     {
         List<string> replies =
@@ -177,10 +265,14 @@ public sealed class TerminalColorFollowerTests
         }
     }
 
-    private Fixture Follower(ThemeChoice theme, TerminalColors? colors, bool canQuery = true)
+    private Fixture Follower(
+        ThemeChoice theme,
+        TerminalColors? colors,
+        bool canQuery = true,
+        bool cachesColors = false)
     {
         var startup = new ConfigStartup(Path.Combine("no", "config"), "home", default).Load();
-        var capabilities = new ConsoleCapabilities(true, ColorDepth.TrueColor, true);
+        var capabilities = new ConsoleCapabilities(true, ColorDepth.TrueColor, true, CachesColors: cachesColors);
         var config = new LiveConfig(startup, capabilities, "home") { CanQueryColors = canQuery };
         config.ChangeTheme(theme);
         config.ChangeTerminalColors(colors);
