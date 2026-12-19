@@ -288,6 +288,19 @@ public class FileHistoryReducerTests
     }
 
     [Fact]
+    public void GivenDetailsThatOverflow_WhenScrollingDown_ThenTheScrollReachesPastThemToTheLastDiffRow()
+    {
+        var opened = Open(Opened("alpha"), 2);
+        var diff = Assert.IsType<ReadFileHistoryDiffEffect>(Assert.Single(opened.Effects));
+        var loaded = AppReducer.Reduce(opened.State, new FileHistoryDiffLoaded(diff.Generation, Document(30))).State;
+        var press = new FileHistoryActionPressed(ActionIds.DiffScrollDown, 100, Page, DetailsOverflow: 12);
+
+        var past = AppReducer.Reduce(loaded, press).State;
+
+        Assert.Equal(29 + 12, past.Shell.FileHistory.History!.DiffScroll);
+    }
+
+    [Fact]
     public void GivenAClickOnARow_WhenReducing_ThenThatCommitIsHighlightedAndItsDiffRead()
     {
         var opened = Open(Opened("alpha"), 4).State;

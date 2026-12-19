@@ -9,7 +9,10 @@ public static class CommitDetailsFormat
     private const string Separator = GitSeparators.UnitSeparatorPlaceholder;
 
     /// <summary>Hash, parents, author name, email, ISO time, committer name, email, ISO time, raw message (last, may contain anything but NUL).</summary>
-    public const string Format = $"tformat:%H{Separator}%P{Separator}%an{Separator}%ae{Separator}%aI{Separator}%cn{Separator}%ce{Separator}%cI{Separator}%B";
+    public const string Fields = $"%H{Separator}%P{Separator}%an{Separator}%ae{Separator}%aI{Separator}%cn{Separator}%ce{Separator}%cI{Separator}%B";
+
+    /// <summary><see cref="Fields"/> as a <c>--format</c> value.</summary>
+    public const string Format = $"tformat:{Fields}";
 
     private const string RootOption = "--root";
 

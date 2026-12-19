@@ -6,7 +6,7 @@ namespace Gitunia.Git.Tests.History;
 
 public class LineHistoryParserTests
 {
-    private const string Header = "\u001e1111111111111111111111111111111111111111\u001fAnn\u001f2026-11-02\u001fadd lines\n\n";
+    private static readonly string Header = HeaderOf('1', "add lines") + "\0\n\n";
 
     [Fact]
     public void GivenACreatedFilePatch_WhenParsing_ThenTheEntryKeepsThePatchAndTheNewPath()
@@ -35,7 +35,7 @@ public class LineHistoryParserTests
     [Fact]
     public void GivenARecordWithoutPatch_WhenParsing_ThenTheFollowedPathIsUsed()
     {
-        var result = LineHistoryParser.Parse("\u001e2222222222222222222222222222222222222222\u001fAnn\u001f2026-11-02\u001fempty", "f.txt");
+        var result = LineHistoryParser.Parse(HeaderOf('2', "empty"), "f.txt");
 
         var entry = Assert.Single(result.Items);
         Assert.Equal("f.txt", entry.Path);
@@ -50,4 +50,8 @@ public class LineHistoryParserTests
         Assert.Empty(result.Items);
         Assert.Single(result.Warnings);
     }
+
+    private static string HeaderOf(char hash, string subject) =>
+        $"\u001e2026-11-02\u001f{subject}\u001f{new string(hash, 40)}\u001f\u001fAnn\u001fa@example.com"
+        + $"\u001f2026-11-02T10:00:00+00:00\u001fAnn\u001fa@example.com\u001f2026-11-02T10:00:00+00:00\u001f{subject}\n";
 }

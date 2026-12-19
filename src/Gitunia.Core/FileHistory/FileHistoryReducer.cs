@@ -150,7 +150,7 @@ public static class FileHistoryReducer
             return With(session, history.ScrollSideways(shift, pressed.WidestColumns));
         }
 
-        return rows is { } scrolled ? With(session, history.ScrollBy(scrolled)) : null;
+        return rows is { } scrolled ? With(session, history.ScrollBy(scrolled, pressed.DetailsOverflow)) : null;
     }
 
     private static FileHistoryUpdate Move(

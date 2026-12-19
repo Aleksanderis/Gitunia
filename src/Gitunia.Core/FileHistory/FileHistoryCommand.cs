@@ -25,8 +25,13 @@ public sealed record FileHistoryOpenRequested(
 /// <param name="Count">The numeric prefix, null when none was typed.</param>
 /// <param name="PageRows">How many rows the list shows, for page motions.</param>
 /// <param name="WidestColumns">The columns of the widest diff line, where sideways scrolling stops; 0 when unknown.</param>
-public sealed record FileHistoryActionPressed(ActionId Action, int? Count, int PageRows, int WidestColumns = 0)
-    : FileHistoryCommand;
+/// <param name="DetailsOverflow">The lines of the commit details that do not fit above the diff.</param>
+public sealed record FileHistoryActionPressed(
+    ActionId Action,
+    int? Count,
+    int PageRows,
+    int WidestColumns = 0,
+    int DetailsOverflow = 0) : FileHistoryCommand;
 
 /// <summary>A click on a commit row.</summary>
 /// <param name="Index">The commit.</param>

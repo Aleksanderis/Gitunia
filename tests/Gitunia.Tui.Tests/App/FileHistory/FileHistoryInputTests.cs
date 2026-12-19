@@ -211,6 +211,30 @@ public sealed class FileHistoryInputTests : IDisposable
         Assert.Equal(0, Column());
     }
 
+    [Fact]
+    public void GivenALongMessageStillWithoutADiff_WhenScrollingDown_ThenTheScrollStopsAtTheEndOfTheMessage()
+    {
+        var tab = _host.Workspace.ActiveTabId!.Value;
+        _host.Dispatch(new FileHistoryOpenRequested(tab, "a.txt", "HEAD"));
+        var read = Assert.IsType<ReadFileHistoryEffect>(_effects.Last());
+        var message = string.Join('\n', Enumerable.Range(0, 40).Select(index => $"line {index}"));
+        _host.Dispatch(new FileHistoryLoaded(
+            read.TabId,
+            read.Generation,
+            read.Path,
+            read.Revision,
+            [HistoryCommits.Entry(message)]));
+        var input = new FileHistoryInput(_host, GraphGlyphSet.Unicode);
+
+        input.TryExecute(ActionIds.DiffScrollDown, 500);
+
+        var scroll = _host.State.Shell.FileHistory.History!.DiffScroll;
+        Assert.True(scroll > 0);
+        var lines = input.CurrentFrame()!.Lines.Select(line => line.Text).ToList();
+        Assert.Contains(lines, line => line.Contains("line 39", StringComparison.Ordinal));
+        Assert.DoesNotContain(lines, line => line.Contains("more line", StringComparison.Ordinal));
+    }
+
     private int Column() => _host.State.Shell.FileHistory.History!.DiffColumn;
 
     private static string DiffLine(FileHistoryInput input) =>

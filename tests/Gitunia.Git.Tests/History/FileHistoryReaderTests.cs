@@ -381,6 +381,30 @@ public class FileHistoryReaderTests
         Assert.Equal("a/b.txt", Assert.Single(entries).Path);
     }
 
+    [Fact]
+    public async Task GivenAMultiLineMessage_WhenReadingFileAndLineHistory_ThenEachEntryCarriesTheWholeMessage()
+    {
+        using var repository = TestRepository.Create().Commit("add", new TestFile("f.txt", "one\n"));
+        repository.WriteFile("f.txt", "two\n");
+        repository.Git("commit", "-q", "-a", "-m", "subject ü", "-m", "first body line\nsecond body line");
+
+        var whole = await ReadAsync(repository, "f.txt");
+        var range = await ReadRangeAsync(repository, "f.txt", new LineRange(1, 1));
+
+        foreach (var entries in new[] { whole, range })
+        {
+            var details = entries[0].Details!;
+            Assert.Equal("subject ü\n\nfirst body line\nsecond body line", details.Message);
+            Assert.Equal(entries[0].Hash, details.Id.ToString());
+            Assert.Equal(entries[1].Hash, Assert.Single(details.Parents).ToString());
+            Assert.Equal(entries[0].AuthorName, details.AuthorName);
+            Assert.Empty(entries[1].Details!.Parents);
+        }
+
+        Assert.Equal(FileChangeKind.Added, whole[1].Kind);
+        Assert.Contains("+two", range[0].Patch, StringComparison.Ordinal);
+    }
+
     private static async Task<IReadOnlyList<FileHistoryEntry>> ReadRangeAsync(
         TestRepository repository,
         string path,

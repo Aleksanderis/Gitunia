@@ -12,6 +12,7 @@ namespace Gitunia.Git.History.Models;
 /// <param name="Kind">What the commit did to the file.</param>
 /// <param name="Patch">For a line-range history: what the commit did to the range, as a unified diff; null for a
 /// whole-file history, whose diff is read per commit.</param>
+/// <param name="Details">The commit as the Details tab shows it (people, parents, full message), without files.</param>
 public sealed record FileHistoryEntry(
     string Hash,
     string AuthorName,
@@ -20,4 +21,5 @@ public sealed record FileHistoryEntry(
     string Path,
     string? OldPath,
     FileChangeKind Kind,
-    string? Patch = null);
+    string? Patch = null,
+    CommitDetails? Details = null);

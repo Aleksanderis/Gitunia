@@ -14,14 +14,14 @@ public class FileHistoryParserTests
     public void GivenAModifiedAndARenamedCommit_WhenParsing_ThenTheOlderCommitKeepsTheOldName()
     {
         var output =
-            $"{Record}aaa{Unit}Ann{Unit}2026-11-02{Unit}edit new{Nul}M{Nul}new name.txt{Nul}"
-            + $"{Record}bbb{Unit}Bob{Unit}2026-11-01{Unit}rename{Nul}R100{Nul}old ü.txt{Nul}new name.txt{Nul}"
-            + $"{Record}ccc{Unit}Cy{Unit}2026-10-31{Unit}add{Nul}A{Nul}old ü.txt{Nul}";
+            $"{Header('a', "Ann", "2026-11-02", "edit new")}{Nul}M{Nul}new name.txt{Nul}"
+            + $"{Header('b', "Bob", "2026-11-01", "rename")}{Nul}\nR100{Nul}old ü.txt{Nul}new name.txt{Nul}"
+            + $"{Header('c', "Cy", "2026-10-31", "add")}{Nul}A{Nul}old ü.txt{Nul}";
 
         var result = FileHistoryParser.Parse(output, "new name.txt");
 
         Assert.Empty(result.Warnings);
-        Assert.Equal(["aaa", "bbb", "ccc"], result.Items.Select(entry => entry.Hash));
+        Assert.Equal(["aaaaaaa", "bbbbbbb", "ccccccc"], result.Items.Select(entry => entry.Hash[..7]));
         Assert.Equal(["new name.txt", "new name.txt", "old ü.txt"], result.Items.Select(entry => entry.Path));
         Assert.Equal([null, "old ü.txt", null], result.Items.Select(entry => entry.OldPath));
         Assert.Equal(
@@ -35,7 +35,7 @@ public class FileHistoryParserTests
     [Fact]
     public void GivenACommitWithoutAStatusLine_WhenParsing_ThenItTakesTheFollowedPath()
     {
-        var output = $"{Record}aaa{Unit}Ann{Unit}2026-11-02{Unit}merge{Nul}";
+        var output = $"{Header('a', "Ann", "2026-11-02", "merge")}{Nul}{Nul}";
 
         var result = FileHistoryParser.Parse(output, "kept.txt");
 
@@ -63,4 +63,19 @@ public class FileHistoryParserTests
         Assert.Empty(result.Items);
         Assert.Empty(result.Warnings);
     }
+
+    private static string Header(char hash, string author, string date, string subject) =>
+        string.Join(
+            Unit,
+            $"{Record}{date}",
+            subject,
+            new string(hash, 40),
+            string.Empty,
+            author,
+            "a@example.com",
+            $"{date}T10:00:00+00:00",
+            author,
+            "a@example.com",
+            $"{date}T10:00:00+00:00",
+            $"{subject}\n\nbody\n");
 }
