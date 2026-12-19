@@ -26,4 +26,22 @@ public class StartupOptionsTests
         Assert.Equal(opensCurrentDirectory, options.OpenCurrentDirectory);
         Assert.Equal(expectedProblems, problems.Count);
     }
+
+    [Theory]
+    [InlineData("{}", true, 0)]
+    [InlineData("""{ "showUncommittedRow": false }""", false, 0)]
+    [InlineData("""{ "showUncommittedRow": "no" }""", true, 1)]
+    public void GivenAConfig_WhenReadingTheOptions_ThenTheUncommittedRowFlagFollowsIt(
+        string text,
+        bool shows,
+        int expectedProblems)
+    {
+        var problems = new List<ConfigProblem>();
+        var document = ConfigLoader.Parse(text, problems);
+
+        var options = OptionsConfigurator.Read(document, "/home/someone", _ => true, problems);
+
+        Assert.Equal(shows, options.ShowUncommittedRow);
+        Assert.Equal(expectedProblems, problems.Count);
+    }
 }

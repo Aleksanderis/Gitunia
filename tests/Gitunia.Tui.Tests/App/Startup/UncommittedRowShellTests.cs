@@ -4,6 +4,7 @@ using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Mouse;
 using Gitunia.Core.Overlays;
+using Gitunia.Core.Settings;
 using Gitunia.Core.Workspaces;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Tabs;
@@ -28,30 +29,21 @@ public sealed class UncommittedRowShellTests : IDisposable
     private readonly ShellComposition _shell;
     private readonly TabId _tabId;
 
+    private static readonly StatusEntry Untracked = new(
+        StatusEntryKind.Untracked,
+        "a.txt",
+        null,
+        FileChangeKind.Unmodified,
+        FileChangeKind.Unmodified,
+        null,
+        ConflictKind.None,
+        null);
+
     public UncommittedRowShellTests()
     {
-        var capabilities = new ConsoleCapabilities(IsInteractive: true, Color: ColorDepth.TrueColor, Unicode: true);
-        FixedThemeConfig.Write(Path.Combine(_root, "config"));
-        _shell = new ShellComposition(
-            TestGit.Services,
-            new TestPlatform(_root, capabilities),
-            capabilities,
-            new TuiLaunch(DriverRegistry.Names.ANSI, _root));
-        new ShellWiring(_shell).Connect();
-
-        var gitDirectory = Path.Combine(_root, ".git");
-        var location = new RepositoryLocation(_root, gitDirectory, gitDirectory, false, false);
-        Host.Dispatch(new OpenRepositoryCommand(location));
+        _shell = Compose(string.Empty);
         _tabId = Host.Workspace.ActiveTabId!.Value;
-        LoadStatus(new StatusEntry(
-            StatusEntryKind.Untracked,
-            "a.txt",
-            null,
-            FileChangeKind.Unmodified,
-            FileChangeKind.Unmodified,
-            null,
-            ConflictKind.None,
-            null));
+        LoadStatus(Untracked);
     }
 
     private Dispatcher Host => _shell.Foundation.Host;
@@ -63,6 +55,37 @@ public sealed class UncommittedRowShellTests : IDisposable
         _shell.Dispose();
 
         Directory.Delete(_root, true);
+    }
+
+    [Fact]
+    public void GivenTheRow_WhenTheSettingIsTurnedOffAndOn_ThenTheRowLeavesAndReturnsAtOnce()
+    {
+        var session = _shell.Foundation.Sessions.ActiveSession()!;
+        var graph = CommitFactory.Graph(CommitFactory.Commit(2, "two", [1]), CommitFactory.Commit(1, "one", []));
+        session.Append([graph[0], graph[1]]);
+        var list = _shell.Foundation.Panes.Graph;
+        list.SelectedItem = 0;
+
+        ApplyRowSetting(false);
+        var hidden = (session.Source.LeadingRows, session.Source.Count, list.SelectedItem);
+        ApplyRowSetting(true);
+
+        Assert.Equal((0, 2, 0), hidden);
+        Assert.Equal((1, 3), (session.Source.LeadingRows, session.Source.Count));
+        Assert.Equal(1, list.SelectedItem);
+    }
+
+    [Fact]
+    public void GivenTheSettingOffInTheConfig_WhenTheAppStartsOnADirtyTree_ThenThereIsNoRow()
+    {
+        using var restarted = Compose(""", "showUncommittedRow": false""");
+        var host = restarted.Foundation.Host;
+
+        LoadStatus(host, host.Workspace.ActiveTabId!.Value, Untracked);
+
+        var source = Assert.IsType<GraphListSource>(restarted.Foundation.Panes.Graph.Source);
+        Assert.Equal(0, source.LeadingRows);
+        Assert.NotNull(UncommittedChanges.Of(host.Workspace.ActiveTab!));
     }
 
     [Fact]
@@ -147,12 +170,36 @@ public sealed class UncommittedRowShellTests : IDisposable
         Assert.Null(Host.State.Shell.Visual);
     }
 
-    private void LoadStatus(params StatusEntry[] entries)
+    private static void LoadStatus(Dispatcher host, TabId tabId, params StatusEntry[] entries)
     {
         var branch = new StatusBranch(new HeadState(HeadKind.Branch, "main", null), null, null, null);
         var snapshot = new StatusSnapshot(branch, [.. entries], []);
-        Host.Dispatch(new TabCommand(_tabId, new WorkingTreeLoadedCommand(snapshot)));
+        host.Dispatch(new TabCommand(tabId, new WorkingTreeLoadedCommand(snapshot)));
     }
+
+    private ShellComposition Compose(string configOptions)
+    {
+        var capabilities = new ConsoleCapabilities(IsInteractive: true, Color: ColorDepth.TrueColor, Unicode: true);
+        FixedThemeConfig.Write(Path.Combine(_root, "config"), configOptions);
+        var shell = new ShellComposition(
+            TestGit.Services,
+            new TestPlatform(_root, capabilities),
+            capabilities,
+            new TuiLaunch(DriverRegistry.Names.ANSI, _root));
+        new ShellWiring(shell).Connect();
+
+        var gitDirectory = Path.Combine(_root, ".git");
+        var location = new RepositoryLocation(_root, gitDirectory, gitDirectory, false, false);
+        shell.Foundation.Host.Dispatch(new OpenRepositoryCommand(location));
+
+        return shell;
+    }
+
+    private void ApplyRowSetting(bool shows) =>
+        _shell.Effects.Runner.Run(new ApplySettingsOptionsEffect(
+            _shell.Foundation.Config.Options with { ShowUncommittedRow = shows }));
+
+    private void LoadStatus(params StatusEntry[] entries) => LoadStatus(Host, _tabId, entries);
 
     private void Press(ActionId action) =>
         Host.Dispatch(new ActionInvoked(action, null, new InputFocus(OverlayKind.None, true)));

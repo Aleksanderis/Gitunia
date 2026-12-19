@@ -36,6 +36,9 @@ public sealed class FramePrinter
         _services = services;
     }
 
+    /// <summary>Whether the frame of a dirty worktree has the <c>Uncommitted changes</c> row (#1574).</summary>
+    public bool ShowsUncommittedRow { get; init; } = true;
+
     public async Task PrintAsync(
         RepositoryLocation location,
         int width,
@@ -111,7 +114,7 @@ public sealed class FramePrinter
             string.Empty);
         var repositoryState = await ReadTabAsync(location, head, cancellationToken);
         var sidebar = new SidebarModel(SidebarBuilder.Build(repositoryState), 0, 0, string.Empty, false, false);
-        var uncommitted = UncommittedChanges.Of(repositoryState);
+        var uncommitted = ShowsUncommittedRow ? UncommittedChanges.Of(repositoryState) : null;
         var lines = ScreenComposer.Compose(
             model,
             graph,

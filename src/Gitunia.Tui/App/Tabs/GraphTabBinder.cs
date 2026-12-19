@@ -36,6 +36,7 @@ public sealed class GraphTabBinder(
     private int _rowBeforeReplace;
     private bool _followsHeadBeforeReplace;
     private bool _wasOnUncommittedRowBeforeReplace;
+    private bool _showsUncommittedRow = true;
 
     // Tabs that were put on HEAD once; a reloaded session (worktree switch, evicted tab) keeps the tab's own selection.
     private readonly HashSet<TabId> _openedTabs = [];
@@ -57,6 +58,24 @@ public sealed class GraphTabBinder(
 
     /// <summary>True while a reloaded graph is put back under the selection; the row moves without the user.</summary>
     public bool IsReplacing { get; private set; }
+
+    /// <summary>
+    /// Whether a dirty worktree gets the <c>Uncommitted changes</c> row (#1574); a change shows on the list at once.
+    /// </summary>
+    public bool ShowsUncommittedRow
+    {
+        get => _showsUncommittedRow;
+        set
+        {
+            if (_showsUncommittedRow == value)
+            {
+                return;
+            }
+
+            _showsUncommittedRow = value;
+            ShowUncommitted(_shownSession);
+        }
+    }
 
     /// <summary>Call after every workspace change: does nothing unless the active tab changed.</summary>
     public void Sync()
@@ -141,7 +160,7 @@ public sealed class GraphTabBinder(
         _graph.SetNeedsDraw();
     }
 
-    // The row above the commits comes from the tab's status (#1557).
+    // The row above the commits comes from the tab's status (#1557), unless the setting hides it (#1574).
     private void ShowUncommitted(TerminalTabSession? session)
     {
         if (session is null || host.Workspace.ActiveTab is not { } tab)
@@ -150,7 +169,7 @@ public sealed class GraphTabBinder(
         }
 
         var source = session.Source;
-        var changes = UncommittedChanges.Of(tab);
+        var changes = _showsUncommittedRow ? UncommittedChanges.Of(tab) : null;
         if (source.Uncommitted == changes)
         {
             return;

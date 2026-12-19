@@ -48,6 +48,7 @@ public static class SettingsValueReader
         values[SettingsRegistry.ContrastId] = SettingValue.OfChoice(ContrastLevels.NameOf(options.Contrast));
         values[SettingsRegistry.LabelCapsId] = SettingValue.OfChoice(LabelCapName(options.LabelCaps));
         values[SettingsRegistry.LaneStyleId] = SettingValue.OfChoice(LaneStyleName(options.LaneStyle));
+        values[SettingsRegistry.UncommittedRowId] = SettingValue.OfFlag(options.ShowUncommittedRow);
         values[SettingsRegistry.WhichKeyId] = SettingValue.OfChoice(options.WhichKeyPopup ? "on" : "off");
         values[SettingsRegistry.StatusBarHintsId] = SettingValue.OfChoice(StatusBarHintName(options.StatusBarHints));
         values[SettingsRegistry.CommandLevelId] = SettingValue.OfChoice(CommandLevels.NameOf(options.CommandLevel));

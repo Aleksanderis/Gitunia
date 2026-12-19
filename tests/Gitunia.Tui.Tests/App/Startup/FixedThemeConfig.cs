@@ -6,9 +6,9 @@ namespace Gitunia.Tui.Tests.App.Startup;
 /// </summary>
 internal static class FixedThemeConfig
 {
-    public static void Write(string configDirectory)
+    public static void Write(string configDirectory, string options = "")
     {
         Directory.CreateDirectory(configDirectory);
-        File.WriteAllText(Path.Combine(configDirectory, "config.json"), """{ "theme": "dark" }""");
+        File.WriteAllText(Path.Combine(configDirectory, "config.json"), $$"""{ "theme": "dark"{{options}} }""");
     }
 }

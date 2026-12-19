@@ -42,6 +42,7 @@ public sealed class OptionsApplier(
         repoViews.Defaults = options.DiffView;
         autoFetch.Configure(options.AutoFetch, TimeSpan.FromMinutes(options.AutoFetchMinutes));
         ApplyGlyphs(options);
+        targets.Binder.ShowsUncommittedRow = options.ShowUncommittedRow;
         targets.Overlays.OnOptionsChanged();
         if (!SameRoots(targets.Picker.ScanRoots, options.ScanRoots))
         {

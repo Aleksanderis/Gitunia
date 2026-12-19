@@ -38,6 +38,12 @@ public sealed record ConfigOptions(bool ShowBranchInTab, ImmutableArray<string>?
     /// </summary>
     public bool OpenCurrentDirectory { get; init; }
 
+    /// <summary>
+    /// Whether the history shows the <c>Uncommitted changes</c> row of a dirty worktree (<c>showUncommittedRow</c>,
+    /// #1574).
+    /// </summary>
+    public bool ShowUncommittedRow { get; init; } = true;
+
     /// <summary>The minutes between background fetches when the file sets nothing.</summary>
     public const int DefaultAutoFetchMinutes = 5;
 

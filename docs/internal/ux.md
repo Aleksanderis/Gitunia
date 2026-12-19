@@ -19,7 +19,7 @@ How decisions came about and which issue built what: `docs/internal/history/ux.m
 
 - **Modal and discoverable.** Normal mode navigates, actions are short mnemonic chords, `?` shows the keys of the current view, `:` or `Ctrl-p` opens a command palette that lists every action with its binding.
 - **Vim-like motions everywhere:** `h j k l`, `gg`/`G`, `Ctrl-d`/`Ctrl-u`, `/` search, `n`/`N`, counts (`5j`). Arrow keys and PageUp/Down also work. Bindings are data (mode, view, key sequence, action id); remapping is done in the config file (see "Config file" in [ux-look.md](ux-look.md)).
-- **Layout.** History view: left sidebar (branches, remotes, tags, stashes, worktrees), centre commit graph, bottom detail pane (commit info, files, diff). The Changes view is a separate view of the tab (workflow 2); while the worktree has changes the graph has a doorway to it, the `Uncommitted changes` row (workflow 1).
+- **Layout.** History view: left sidebar (branches, remotes, tags, stashes, worktrees), centre commit graph, bottom detail pane (commit info, files, diff). The Changes view is a separate view of the tab (workflow 2); while the worktree has changes the graph has a doorway to it, the `Uncommitted changes` row (workflow 1; a setting hides it, #1574).
 - **Branches and worktrees are first-class:** always visible in the sidebar, and every branch shows which worktree holds it.
 - **Destructive actions confirm,** say what they will do and what is lost, with no restore or undo note (#1480).
 - **Mouse is optional but complete.** Click to focus/select, double-click to open, wheel to scroll, clickable tabs and buttons, drag to select ranges and resize panes. Nothing is keyboard-only or mouse-only.
