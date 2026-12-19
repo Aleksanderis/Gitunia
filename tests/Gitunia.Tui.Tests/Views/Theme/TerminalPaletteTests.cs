@@ -261,7 +261,10 @@ public sealed class TerminalPaletteTests
 
         Assert.True(Contrast(ToRgb(colors.SelectionFocused), page) >= 1.15);
         Assert.True(Contrast(ToRgb(colors.SelectionFocused), page) > Contrast(ToRgb(colors.SelectionDim), page));
-        foreach (var role in Enum.GetValues<SegmentRole>().Where(role => role is not SegmentRole.WhitespaceMark))
+        var texts = Enum.GetValues<SegmentRole>()
+            .Where(role => role is not (SegmentRole.WhitespaceMark or SegmentRole.WhitespaceMarkAddedWord
+                or SegmentRole.WhitespaceMarkRemovedWord or SegmentRole.Border or SegmentRole.Divider));
+        foreach (var role in texts)
         {
             var attribute = Palette.For(new StyledSegment("x", role), true, true, colors);
             var foreground = Resolve(attribute.Foreground, terminal.Foreground);
