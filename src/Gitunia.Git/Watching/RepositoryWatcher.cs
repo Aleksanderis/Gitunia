@@ -473,7 +473,9 @@ public sealed partial class RepositoryWatcher : IDisposable
             HandleEvent(arguments.OldFullPath, isCreation: false, isWorkingTreeRoot);
             HandleEvent(arguments.FullPath, isCreation: true, isWorkingTreeRoot);
         };
-        watcher.Error += (_, arguments) => OnWatcherError(arguments.GetException(), isWorkingTreeRoot);
+        // Off the raising thread: .NET on Linux raises some errors while holding the lock that stopping the watcher takes,
+        // and the watcher is stopped under the gate (see RetireWatchers).
+        watcher.Error += (_, arguments) => Task.Run(() => OnWatcherError(arguments.GetException(), isWorkingTreeRoot));
 
         return watcher;
     }
