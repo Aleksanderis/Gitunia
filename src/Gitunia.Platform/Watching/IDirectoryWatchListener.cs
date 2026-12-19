@@ -4,7 +4,8 @@ namespace Gitunia.Platform.Watching;
 public interface IDirectoryWatchListener
 {
     /// <summary>
-    /// A file or directory was created, changed, deleted or renamed (once for the old and the new name).
+    /// A file or directory was created, changed, deleted or renamed (once for the old and the new name). One
+    /// operation may report a path several times in any order: macOS can report a new file as changed before created.
     /// </summary>
     void OnChanged(string fullPath, bool isCreation);
 

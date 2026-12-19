@@ -16,7 +16,16 @@ internal sealed class RecordingListener : IDirectoryWatchListener
     public void OnError(Exception exception) => _changes.Writer.TryComplete(exception);
 
     /// <summary>Reads changes until one for <paramref name="path"/> arrives, and returns those read.</summary>
-    public async Task<IReadOnlyList<ReportedChange>> ReadUntilAsync(string path)
+    public Task<IReadOnlyList<ReportedChange>> ReadUntilAsync(string path) =>
+        ReadUntilAsync(change => change.Path == path);
+
+    /// <summary>
+    /// Reads changes until <paramref name="path"/> is reported as created. Other reports for it may come first.
+    /// </summary>
+    public Task<IReadOnlyList<ReportedChange>> ReadUntilCreationAsync(string path) =>
+        ReadUntilAsync(change => change.Path == path && change.IsCreation);
+
+    private async Task<IReadOnlyList<ReportedChange>> ReadUntilAsync(Func<ReportedChange, bool> isLast)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(Limit);
@@ -25,7 +34,7 @@ internal sealed class RecordingListener : IDirectoryWatchListener
         {
             read.Add(await _changes.Reader.ReadAsync(timeout.Token));
         }
-        while (read[^1].Path != path);
+        while (!isLast(read[^1]));
 
         return read;
     }
