@@ -1,0 +1,67 @@
+name: Code inspection
+
+# JetBrains inspectcode (scripts/inspect.sh) once a day on main instead of in every task (#1579). Findings go into one
+# issue; the build analyzers stay the pre-merge gate. A pull request that changes the inspection itself runs it without
+# touching the issue.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/inspect.yml, scripts/inspect.sh, scripts/inspect-issue.sh, scripts/test-inspect-issue.sh, dotnet-tools.json]
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+# One run at a time, so two runs cannot both open an issue.
+concurrency:
+  group: inspect-${{ github.ref }}
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # A scheduled run does nothing when main is where the last successful run left it; a dispatch always inspects.
+      - name: Check whether main changed
+        id: changed
+        run: |
+          last=""
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            last="$(gh run list --workflow inspect.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // ""')"
+          fi
+          if [ "$last" = "$GITHUB_SHA" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "Skipped: main is still at $GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.changed.outputs.run == 'true'
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        if: steps.changed.outputs.run == 'true'
+        with:
+          global-json-file: global.json
+      - name: Issue script test (fake gh)
+        if: steps.changed.outputs.run == 'true'
+        run: scripts/test-inspect-issue.sh
+      - name: Build
+        if: steps.changed.outputs.run == 'true'
+        run: dotnet build
+      - name: Inspect
+        if: steps.changed.outputs.run == 'true'
+        # Exit code 1 means findings, not a failure; a run that did not get as far as its "N issue(s)" line failed.
+        run: |
+          scripts/inspect.sh > "$RUNNER_TEMP/inspect.txt" || true
+          cat "$RUNNER_TEMP/inspect.txt"
+          tail -n 1 "$RUNNER_TEMP/inspect.txt" | grep -qE '^[0-9]+ issue\(s\)$' || { echo "::error::inspectcode did not finish"; exit 1; }
+          { echo '```text'; cat "$RUNNER_TEMP/inspect.txt"; echo '```'; } | head -c 900000 >> "$GITHUB_STEP_SUMMARY"
+      - name: Open or update the findings issue
+        if: steps.changed.outputs.run == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: scripts/inspect-issue.sh "$RUNNER_TEMP/inspect.txt"

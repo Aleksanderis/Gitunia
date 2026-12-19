@@ -13,7 +13,7 @@
 - build: `dotnet build` (analyzers on, warnings are errors; also the lint step)
 - test: `dotnet test`
 - test, one project/filter: `dotnet test <project> --filter <expr>`
-- lint / inspect: `scripts/inspect.sh` (`--changed` variant, ~10 s; full run ~40 s once before a PR)
+- lint: `dotnet build`; no code inspection step in a task or review (the daily `inspect.yml` does it, `docs/testing.md`)
 - extra gate when dependencies or project files change: `dotnet publish src/Gitunia.Tui -c Release -o <outdir>` (Native AOT, fails on any `IL*` warning)
 - start/smoke the real app: `<outdir>/gitunia` (see `tui-smoke-testing`)
 

@@ -47,6 +47,10 @@ CI (`.github/workflows/ci.yml`) runs build, test, the install script tests (`scr
 
 Local verification and push rules for agents: `.claude/workflow.md` (Agent run-time rules, Policy). A change to `ci.yml` that moves build or output paths is tried locally first with the same environment variables (`UseArtifactsOutput=true`, `ArtifactsPath=<dir outside the repo>`, then `dotnet test`); tests must not assume the binaries sit inside the repo (#663).
 
+## Code inspection
+
+JetBrains inspectcode (the Rider inspections) reports what the compiler and `.editorconfig` cannot. It is not part of a task or review; the build analyzers, with warnings as errors, are the pre-merge gate. `.github/workflows/inspect.yml` runs `scripts/inspect.sh` daily on `main` (skipped when `main` has not changed since the last successful run) and on dispatch (`gh workflow run inspect.yml`). With findings it opens the issue "Code inspection findings" in M11, or rewrites it while it is open; without findings it changes nothing. `scripts/inspect.sh` (`scripts/inspect.ps1`) also runs by hand. The issue step is `scripts/inspect-issue.sh`, tested by `scripts/test-inspect-issue.sh` (fake `gh`, run by the workflow and by hand).
+
 ## Performance checks
 
 A benchmark (BenchmarkDotNet, not part of the normal test run) for graph load and layout on a generated 100k-commit repo. Record numbers in `docs/internal/performance.md` when targets are verified.
