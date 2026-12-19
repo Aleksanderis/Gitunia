@@ -360,7 +360,7 @@ scenario_marker() { # scenario_marker SCENARIO: text the captured frame must hol
     working-resolve) echo "Mark conflict resolved" ;;
     working-empty-staged) echo "─ Unstaged 1" ;;
     settings) echo "Settings" ;;
-    settings-choice) echo "Theme" ;;
+    settings-choice) echo "tokyo-night" ;; # a row of the open list; "Theme" is on the closed screen too
     settings-narrow) echo "Settings" ;;
     settings-keys) echo "Key reference" ;;
     settings-keys-entry) echo "config.json keys entry" ;;
@@ -496,7 +496,7 @@ render() {
       working-resolve) keys="Space s" keys_after="Space a" ;;
       working-empty-staged) keys="Space s" ;;
       settings) keys="Space ," ;;
-      settings-choice) keys="Space , Enter Enter j" ;;
+      settings-choice) keys="Space ," keys_after="Enter Enter j" ;;
       settings-narrow) columns=64 rows=24 keys="Space ," ;;
       settings-keys) keys="Space ," keys_after="j j" ;;
       settings-keys-entry) keys="Space ," keys_after="j j Enter j Enter" ;;
