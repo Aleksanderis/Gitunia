@@ -4,6 +4,7 @@ using Gitunia.Git.Repositories;
 using Gitunia.Git.Tests.Fixtures;
 using Gitunia.Git.Watching;
 using Gitunia.Git.Watching.Models;
+using Gitunia.Platform.Watching;
 using Xunit;
 
 namespace Gitunia.Git.Tests.Watching;
@@ -44,6 +45,53 @@ public class WatcherInstanceReleaseTests
             Assert.DoesNotContain(descriptors, file => HasWatch(file, inode));
         }
     }
+
+    [Fact]
+    public async Task GivenWatchingTab_WhenWatchedDirectoriesAreDeleted_ThenNoInotifyInstanceIsAdded()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "inotify is Linux only.");
+        var token = TestContext.Current.CancellationToken;
+        var discovery = new RepositoryDiscovery(IsolatedGit.CreateRunner());
+        using var testRepository = TestRepositories.Linear(1);
+        testRepository.WriteFile("nested/deeper/file.txt", "x");
+        var linked = $"{testRepository.WorkingTreePath}-linked";
+        testRepository.Git("worktree", "add", "--detach", linked);
+        var location = await discovery.DiscoverAsync(testRepository.WorkingTreePath, token);
+        var lister = new WorkingTreeDirectoryLister(IsolatedGit.CreateRunner());
+        var before = CountInstances();
+
+        // One watching for the process, as the effect runner holds it.
+        using var watching = DirectoryWatching.CreateForCurrentSystem();
+        using var watcher = new RepositoryWatcher(
+            location,
+            new WatchBudget(),
+            RepositoryWatcherOptions.Default,
+            directoryLister: lister,
+            directoryWatching: watching);
+        var recorder = new ChangeRecorder();
+        watcher.Changed += recorder.Record;
+        watcher.Start();
+        await WatcherWait.UntilAsync(() => watcher.WorkingTreeDirectoryCount == 2, watcher);
+        Assert.Equal(before + 1, CountInstances());
+
+        Directory.Delete(Path.Combine(testRepository.WorkingTreePath, "nested"), recursive: true);
+        await WatcherWait.UntilAsync(() => watcher.WorkingTreeDirectoryCount == 0, watcher);
+        testRepository.Git("worktree", "remove", "--force", linked);
+        await recorder.WaitForAsync(RepositoryChangeKinds.Worktrees, token);
+        Assert.False(watcher.IsPolling);
+        Assert.Equal(before + 1, CountInstances());
+
+        // The repository of an open tab is removed.
+        Directory.Delete(location.GitDirectory, recursive: true);
+        await recorder.WaitForAsync(RepositoryChangeKinds.Head, token);
+
+        Assert.Equal(before + 1, CountInstances());
+    }
+
+    private static int CountInstances() =>
+        new DirectoryInfo("/proc/self/fd")
+            .EnumerateFileSystemInfos()
+            .Count(entry => entry.LinkTarget == "anon_inode:inotify");
 
     private static async Task<string> ReadInodeAsync(string path, CancellationToken cancellationToken)
     {

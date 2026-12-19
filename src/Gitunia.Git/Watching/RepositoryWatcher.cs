@@ -1,10 +1,12 @@
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Git.Watching.Models;
+using Gitunia.Platform.Watching;
+using Gitunia.Platform.Watching.Models;
 
 namespace Gitunia.Git.Watching;
 
 /// <summary>
-/// The watcher set of one tab: file system watchers on the git directory, the common directory (when linked), refs, linked worktrees'
+/// The watcher set of one tab: directory watches (<see cref="IDirectoryWatching"/>) on the git directory, the common directory (when linked), refs, linked worktrees'
 /// git directories and the working tree. Events are classified, merged and debounced; <see cref="Changed"/> reports what may have changed.
 /// A background tab (<see cref="IsActive"/> false) does not raise <see cref="Changed"/>: it keeps the pending changes and reports them when it is
 /// activated. When the shared <see cref="WatchBudget"/> is exhausted, or a watcher cannot be created or fails, the tab polls instead.
@@ -20,18 +22,16 @@ public sealed partial class RepositoryWatcher : IDisposable
     private const int WorkingTreeBufferSize = 64 * 1024;
     private const int GitDirectoryBufferSize = 16 * 1024;
 
-    private static readonly NotifyFilters GitDirectoryFilters = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size;
-
     private readonly RepositoryLocation _location;
     private readonly WatchBudget _budget;
     private readonly RepositoryWatcherOptions _options;
     private readonly Action<Action> _queueNotification;
     private readonly object _gate = new();
-    private readonly List<FileSystemWatcher> _watchers = [];
+    private readonly List<IDisposable> _watchers = [];
     private readonly HashSet<string> _watchedPaths = new(StringComparer.Ordinal);
     private readonly Timer _debounceTimer;
     private readonly IWorkingTreeDirectoryLister? _directoryLister;
-    private readonly Dictionary<string, FileSystemWatcher> _directoryWatchers = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IDisposable> _directoryWatchers = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _disposal = new();
     private Timer? _pollTimer;
     private TimeSpan _pollInterval;
@@ -63,6 +63,10 @@ public sealed partial class RepositoryWatcher : IDisposable
     private bool _reloadIgnoredAgain;
     private Timer? _ignoredTimer;
     private bool _ignoredReloadDue;
+    private readonly IDirectoryWatching _directoryWatching;
+    private readonly bool _ownsDirectoryWatching;
+    private readonly Listener _workingTreeRootListener;
+    private readonly Listener _listener;
 
     public RepositoryWatcher(
         RepositoryLocation location,
@@ -71,8 +75,13 @@ public sealed partial class RepositoryWatcher : IDisposable
         Action<Action>? queueNotification = null,
         IWorkingTreeDirectoryLister? directoryLister = null,
         IRepositoryFingerprintReader? fingerprintReader = null,
-        Action? creatingWatchers = null)
+        Action? creatingWatchers = null,
+        IDirectoryWatching? directoryWatching = null)
     {
+        _ownsDirectoryWatching = directoryWatching is null;
+        _directoryWatching = directoryWatching ?? DirectoryWatching.CreateForCurrentSystem();
+        _workingTreeRootListener = new Listener(this, isWorkingTreeRoot: true);
+        _listener = new Listener(this, isWorkingTreeRoot: false);
         _creatingWatchers = creatingWatchers;
         _fingerprintReader = fingerprintReader ?? new DiskFingerprintReader();
         _directoryLister = directoryLister;
@@ -136,7 +145,7 @@ public sealed partial class RepositoryWatcher : IDisposable
     /// <summary>Number of ignored directories whose events the recursive working tree watcher drops (zero until git listed them).</summary>
     public int IgnoredDirectoryCount => _ignoredDirectories?.Count ?? 0;
 
-    /// <summary>Number of file system watchers this tab currently holds.</summary>
+    /// <summary>Number of watches this tab currently holds, the per-directory ones of the working tree not included.</summary>
     public int WatcherCount
     {
         get
@@ -149,7 +158,7 @@ public sealed partial class RepositoryWatcher : IDisposable
     }
 
     /// <summary>
-    /// How many directory watchers were created in total, kept or retired again. Every one takes an inotify instance
+    /// How many directory watchers were created in total, kept or retired again. Every one takes an inotify watch
     /// while it exists, so tests use it to check that creation stays within the per-tab cap.
     /// </summary>
     public int CreatedDirectoryWatcherCount => Volatile.Read(ref _createdDirectoryWatchers);
@@ -255,7 +264,7 @@ public sealed partial class RepositoryWatcher : IDisposable
             attempt = _attempt;
         }
 
-        var created = new List<FileSystemWatcher>(plan.Count);
+        var created = new List<IDisposable>(plan.Count);
         try
         {
             _creatingWatchers?.Invoke();
@@ -273,7 +282,7 @@ public sealed partial class RepositoryWatcher : IDisposable
                 throw;
             }
 
-            // Typically the inotify watch limit: give the slots back; the caller polls.
+            // Typically an inotify limit: give the slots back; the caller polls.
             lock (_gate)
             {
                 // An attempt that Dispose or a fallback already ended has nothing to release (a newer one may hold slots now).
@@ -396,6 +405,10 @@ public sealed partial class RepositoryWatcher : IDisposable
 
         _debounceTimer.Dispose();
         _disposal.Dispose();
+        if (_ownsDirectoryWatching)
+        {
+            _directoryWatching.Dispose();
+        }
     }
 
     private List<WatchTarget> CreatePlan()
@@ -439,45 +452,15 @@ public sealed partial class RepositoryWatcher : IDisposable
         }
     }
 
-    private FileSystemWatcher CreateWatcher(string path, bool isRecursive)
-    {
-        var watcher = BuildWatcher(path, isRecursive);
-        try
-        {
-            watcher.EnableRaisingEvents = true;
-        }
-        catch
-        {
-            watcher.Dispose();
-            throw;
-        }
-
-        return watcher;
-    }
-
-    private FileSystemWatcher BuildWatcher(string path, bool isRecursive)
+    private IDisposable CreateWatcher(string path, bool isRecursive)
     {
         var isWorkingTreeRoot = isRecursive && IsWorkingTreeRoot(path);
-        var watcher = new FileSystemWatcher(path)
-        {
-            IncludeSubdirectories = isRecursive,
-            NotifyFilter = GitDirectoryFilters,
-            InternalBufferSize = isWorkingTreeRoot ? WorkingTreeBufferSize : GitDirectoryBufferSize,
-        };
+        var request = new DirectoryWatchRequest(
+            path,
+            isRecursive,
+            isWorkingTreeRoot ? WorkingTreeBufferSize : GitDirectoryBufferSize);
 
-        watcher.Created += (_, arguments) => HandleEvent(arguments.FullPath, isCreation: true, isWorkingTreeRoot);
-        watcher.Changed += (_, arguments) => HandleEvent(arguments.FullPath, isCreation: false, isWorkingTreeRoot);
-        watcher.Deleted += (_, arguments) => HandleEvent(arguments.FullPath, isCreation: false, isWorkingTreeRoot);
-        watcher.Renamed += (_, arguments) =>
-        {
-            HandleEvent(arguments.OldFullPath, isCreation: false, isWorkingTreeRoot);
-            HandleEvent(arguments.FullPath, isCreation: true, isWorkingTreeRoot);
-        };
-        // Off the raising thread: .NET on Linux raises some errors while holding the lock that stopping the watcher takes,
-        // and the watcher is stopped under the gate (see RetireWatchers).
-        watcher.Error += (_, arguments) => Task.Run(() => OnWatcherError(arguments.GetException(), isWorkingTreeRoot));
-
-        return watcher;
+        return _directoryWatching.Watch(request, isWorkingTreeRoot ? _workingTreeRootListener : _listener);
     }
 
     private void HandleEvent(string fullPath, bool isCreation, bool isWorkingTreeRoot)

@@ -6,16 +6,16 @@ namespace Gitunia.Git.Tests.Watching;
 public class InotifyLimitTests
 {
     [Theory]
+    [InlineData(8192, 4096, 2048)]
     [InlineData(1024, 2048, 256)]
-    [InlineData(128, 2048, 32)]
     [InlineData(8, 2048, 16)]
-    [InlineData(65536, 2048, 2048)]
-    public void GivenAnInstanceLimit_WhenTheCapIsComputed_ThenItIsAQuarterWithinTheConfiguredMaximum(
-        int instances,
+    [InlineData(524288, 2048, 2048)]
+    public void GivenAWatchLimit_WhenTheCapIsComputed_ThenItIsAQuarterWithinTheConfiguredMaximum(
+        int watches,
         int configured,
         int expected)
     {
-        Assert.Equal(expected, InotifyLimit.DirectoryCap(instances, configured));
+        Assert.Equal(expected, InotifyLimit.DirectoryCap(watches, configured));
     }
 
     [Fact]

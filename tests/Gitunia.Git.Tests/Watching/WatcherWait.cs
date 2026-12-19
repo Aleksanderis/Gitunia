@@ -66,8 +66,8 @@ public static class WatcherWait
             return string.Empty;
         }
 
-        return "Usually the per-user inotify instance limit is used up "
-            + "(fs.inotify.max_user_instances, shared with every other process of the user). ";
+        return "Usually a per-user inotify limit is used up "
+            + "(fs.inotify.max_user_instances or max_user_watches, shared with every other process of the user). ";
     }
 
     private static string Describe(ChangeRecorder? recorder) =>

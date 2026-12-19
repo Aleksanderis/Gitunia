@@ -2,6 +2,7 @@ using Gitunia.App.Tabs.Models;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Watching;
 using Gitunia.Git.Watching.Models;
+using Gitunia.Platform.Watching;
 
 namespace Gitunia.App.Tabs;
 
@@ -11,7 +12,8 @@ public sealed record TabWatching(
     RepositoryWatcherOptions Options,
     PollOptions? Poll = null,
     ITabBusySource? Busy = null,
-    TimeProvider? Time = null);
+    TimeProvider? Time = null,
+    IDirectoryWatching? DirectoryWatching = null);
 
 internal sealed class NeverBusy : ITabBusySource
 {

@@ -86,7 +86,8 @@ public sealed class TabRefresher : IDisposable, IPollTarget
                 _location,
                 watching.Budget,
                 watching.Options,
-                directoryLister: services.DirectoryLister);
+                directoryLister: services.DirectoryLister,
+                directoryWatching: watching.DirectoryWatching);
 
             // Subscribed before Start, so no change is reported to nobody.
             _watcher.Changed += OnWatcherChanged;

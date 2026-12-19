@@ -75,7 +75,6 @@ public sealed partial class RepositoryWatcher
 
     private void ReleaseWatchers()
     {
-        // Disposing can wait for in-flight handlers, which take the gate, so it happens off this thread.
         RetireWatchers([.. _watchers, .. _directoryWatchers.Values]);
         _watchers.Clear();
         _directoryWatchers.Clear();
@@ -84,32 +83,12 @@ public sealed partial class RepositoryWatcher
         _heldSlots = 0;
     }
 
-    private static void RetireWatchers(FileSystemWatcher[] retired)
+    // Safe under the gate: disposing a watch never waits for a handler (see IDirectoryWatching).
+    private static void RetireWatchers(IDisposable[] retired)
     {
-        // .NET on Linux never frees the inotify instance of a watcher whose directory was deleted while it was still
-        // enabled (#1566). The caller may delete the directory next, so the watcher is stopped before returning, which removes the kernel watch at once (or, for a watcher started a
-        // moment ago, as soon as .NET's reader thread runs, which then exits).
-        // Stopping does not wait for handlers there; elsewhere it can, so it stays off this thread.
-        if (OperatingSystem.IsLinux())
+        foreach (var watch in retired)
         {
-            Disable(retired);
-        }
-
-        Task.Run(() =>
-        {
-            Disable(retired);
-            foreach (var watcher in retired)
-            {
-                watcher.Dispose();
-            }
-        });
-    }
-
-    private static void Disable(FileSystemWatcher[] watchers)
-    {
-        foreach (var watcher in watchers)
-        {
-            watcher.EnableRaisingEvents = false;
+            watch.Dispose();
         }
     }
 

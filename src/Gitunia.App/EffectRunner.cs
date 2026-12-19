@@ -70,6 +70,7 @@ using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Core.Worktrees;
 using Gitunia.Git.Watching;
 using Gitunia.Git.Watching.Models;
+using Gitunia.Platform.Watching;
 using Gitunia.Platform.Urls;
 
 namespace Gitunia.App;
@@ -136,6 +137,7 @@ public sealed partial class EffectRunner<TSession> : IDisposable, ITabSessions, 
     private readonly List<TabId> _recent = [];
     private readonly int _warmTabLimit;
     private readonly WatchBudget _watchBudget;
+    private readonly IDirectoryWatching _directoryWatching;
     private readonly RepositoryWatcherOptions _watcherOptions;
     private readonly PollOptions _pollOptions;
 
@@ -193,6 +195,7 @@ public sealed partial class EffectRunner<TSession> : IDisposable, ITabSessions, 
         _warmTabLimit = Math.Max(1, options.WarmTabLimit);
         _watcherOptions = options.Watcher ?? RepositoryWatcherOptions.Default;
         _watchBudget = new WatchBudget();
+        _directoryWatching = DirectoryWatching.CreateForCurrentSystem();
         _detailDebounce = TimeSpan.FromMilliseconds(80);
         _services = services;
         _host = host;
@@ -295,6 +298,7 @@ public sealed partial class EffectRunner<TSession> : IDisposable, ITabSessions, 
         }
 
         _refreshers.Clear();
+        _directoryWatching.Dispose();
         _shutdown.Cancel();
 
         // The refreshes, the graph loads, the issue links, blame, the staging, discard, commit, sync, worktree, creation, picker and settings work and the stores may still run git or file calls in the repositories: cancel all,
