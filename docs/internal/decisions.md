@@ -339,3 +339,7 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 ## 2026-12-14
 
 **UI:** `h`/`l` scroll text sideways and `0` returns in every view of file contents (diffs, file content, Blame, File history, the conflict editor's version panes), like in Vim; `Esc` is the only back there (#1531, owner; supersedes the "`h` steps back" of #834 for these screens). Views where `h`/`l` mean something else (graph, sidebar, trees, pickers, reflog, rebase todo, settings) keep them; the conflict result keeps `h`/`l` as its text cursor, and Visual selection keeps them as character moves. `zh`/`zl` stay as aliases.
+
+## 2026-12-19
+
+**UI:** `theme = auto` takes the terminal's own colours (#1548, owner; supersedes the Catppuccin default of #216 for `auto` and the OSC 11-only query of #527): a 24-bit table computed from OSC 10, 11 and 4;0..15, re-read on a mode 2031 report or focus-in, the 16 named colours unless all 18 answer. Catppuccin stays as the `dark`/`light` values and theme files. No palette indexes and no polling (spike #1547): indexes next to stale 24-bit tints give unreadable rows after a dark-to-light switch. Windows is not asked yet (#1549). Detail: `ux-look.md`, "Following the terminal".

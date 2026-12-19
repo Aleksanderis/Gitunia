@@ -53,8 +53,8 @@ public sealed class OptionsApplier(
 
     /// <summary>
     /// The theme on screen changed (previewed, kept or restored by the settings screen): the palette is rebuilt and every
-    /// view repainted. An auto theme that was not asked for at start uses the COLORFGBG guess; the terminal is only
-    /// queried (OSC 11) before the UI takes over the input.
+    /// view repainted. An auto theme shows the terminal's colours last seen and asks for them again, so one that was
+    /// not asked for at start gets them now.
     /// </summary>
     /// <param name="theme">The theme to show.</param>
     public void ApplyTheme(ThemeChoice theme)
@@ -67,6 +67,7 @@ public sealed class OptionsApplier(
         config.ChangeTheme(theme);
         targets.Terminal.ConfigurePalette();
         targets.View.RefreshPalette();
+        targets.Colors.Request();
     }
 
     // The caps change the graph labels and the line style the graph lanes: every tab's graph is redrawn with the new set.

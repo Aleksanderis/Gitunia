@@ -8,4 +8,10 @@ namespace Gitunia.Tui.App.Shell;
 /// <param name="Picker">Takes the scan roots.</param>
 /// <param name="Terminal">Rebuilds the palette.</param>
 /// <param name="View">Repaints every view.</param>
-public sealed record OptionTargets(OverlayController Overlays, PickerInput Picker, TerminalHost Terminal, MainView View);
+/// <param name="Colors">Asks the terminal for its colours when the theme follows them.</param>
+public sealed record OptionTargets(
+    OverlayController Overlays,
+    PickerInput Picker,
+    TerminalHost Terminal,
+    MainView View,
+    TerminalColorFollower Colors);

@@ -78,7 +78,7 @@ public static class SettingsRegistry
             "Theme",
             SettingControl.Choice,
             ["theme"],
-            "The colours of the interface: auto follows the terminal (Catppuccin Mocha or Latte), "
+            "The colours of the interface: auto takes the terminal's own colours, "
                 + "the rest are theme files. The cursor previews, Enter keeps, Esc restores.",
             ThemeChoice.AutoName,
             [ThemeChoice.AutoName, .. BuiltInThemes.Names]),

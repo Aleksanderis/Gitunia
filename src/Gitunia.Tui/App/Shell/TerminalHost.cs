@@ -1,4 +1,6 @@
+using Gitunia.Core.Config.Models;
 using Gitunia.Platform;
+using Gitunia.Platform.Terminal;
 using Gitunia.Tui.App.Config;
 using Gitunia.Tui.App.ExternalTools;
 using Gitunia.Tui.Input;
@@ -14,7 +16,7 @@ namespace Gitunia.Tui.App.Shell;
 /// terminal to an external tool and starting the application again afterwards. The rest of the program never touches the
 /// toolkit's application object, which is replaced after every hand-off.
 /// </summary>
-public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IDisposable
+public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, ITerminalColorPort, IDisposable
 {
     // Terminal.Gui's default of 25 iterations per second gave ~34 ms key latency (docs/internal/history/decisions.md);
     // the active rate keeps keys fast and the idle rate saves CPU (#909). Terminal.Gui 2.6.0 no longer writes cursor
@@ -38,6 +40,8 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IDisposable
     private Action? _suspendedWork;
     private Action? _resumed;
     private bool _isApplicationDisposed;
+    private bool _driverEmitsTrueColor;
+    private bool _driverForces16Colors;
 
     /// <param name="driverName">The Terminal.Gui driver to force (smoke tests); null picks the platform default.</param>
     /// <param name="config">The theme and the terminal's capabilities the palette is chosen from.</param>
@@ -65,6 +69,12 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IDisposable
     /// <summary>Raised on the UI thread when the terminal window loses focus (where focus reporting works).</summary>
     public event Action? FocusLost;
 
+    /// <summary>Raised on the UI thread for an escape sequence the toolkit did not use.</summary>
+    public event Action<string>? SequenceReceived;
+
+    /// <summary>Raised on the UI thread after a tool gave the terminal back and the application started again.</summary>
+    public event Action? Resumed;
+
     /// <summary>Moves work to the UI thread; pauses while a tool owns the terminal.</summary>
     public SuspendableUiInvoker Invoker { get; }
 
@@ -90,6 +100,9 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IDisposable
             return false;
         });
 
+    /// <inheritdoc />
+    public void Write(string sequence) => _application.Driver?.WriteRaw(sequence);
+
     /// <summary>Stops the main loop.</summary>
     public void RequestStop() => _application.RequestStop();
 
@@ -110,24 +123,39 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IDisposable
     /// <summary>Builds the palette for the theme on screen.</summary>
     public void ConfigurePalette()
     {
-        var driver = _application.Driver;
         var palette = PaletteSettings
-            .Choose(_config.Capabilities, driver is { SupportsTrueColor: true, Force16Colors: false })
+            .Choose(_config.Capabilities, _driverEmitsTrueColor)
+            .OnTerminal(_config.TerminalColors)
             .WithTheme(_config.Theme, _config.Startup.Themes);
-        if (palette.Depth == ColorDepth.Ansi16 && driver is not null)
+        if (_config.Theme == ThemeChoice.Auto)
         {
-            driver.Force16Colors = true;
+            palette = palette.FollowTerminal(_config.TerminalColors);
+        }
+
+        if (_application.Driver is { } driver)
+        {
+            driver.Force16Colors = _driverForces16Colors || palette.Depth == ColorDepth.Ansi16;
         }
 
         Palette.Configure(palette);
     }
 
-    /// <summary>Starts watching for the terminal window gaining focus.</summary>
-    public void StartFocusReporting()
+    /// <summary>
+    /// Starts watching for the terminal window gaining focus and, where the terminal can be asked for its colours, for
+    /// a change of its colour scheme.
+    /// </summary>
+    public void StartTerminalReporting()
     {
-        if (_application.Driver is { } driver)
+        if (_application.Driver is not { } driver)
         {
-            TerminalFocusReporting.Start(driver, RaiseFocusGained, RaiseFocusLost);
+            return;
+        }
+
+        TerminalFocusReporting.Start(driver, RaiseFocusGained, RaiseFocusLost);
+        if (_config.CanQueryColors)
+        {
+            driver.GetInputProcessor().AnsiSequenceSwallowed += OnSequenceSwallowed;
+            driver.WriteRaw(TerminalColorSequences.EnableSchemeReports);
         }
     }
 
@@ -147,7 +175,7 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IDisposable
         finally
         {
             Invoker.Close();
-            StopFocusReporting();
+            StopTerminalReporting();
             _isApplicationDisposed = true;
             _disposer.Dispose(_application);
         }
@@ -167,7 +195,7 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IDisposable
 
         _isApplicationDisposed = true;
         Invoker.Close();
-        StopFocusReporting();
+        StopTerminalReporting();
         _disposer.Dispose(_application);
     }
 
@@ -177,7 +205,7 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IDisposable
         var resumed = _resumed;
         _suspendedWork = null;
         _resumed = null;
-        StopFocusReporting();
+        StopTerminalReporting();
         _disposer.Dispose(_application);
         try
         {
@@ -187,8 +215,9 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IDisposable
         {
             _application = CreateApplication();
             SubscribeInput();
-            StartFocusReporting();
+            StartTerminalReporting();
             Invoker.Resume(_application.Invoke);
+            _application.Invoke(RaiseResumed);
             if (resumed is not null)
             {
                 _application.Invoke(resumed);
@@ -220,6 +249,10 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IDisposable
         var application = Application.Create();
         application.Init(_driverName);
         _application = application;
+
+        // Read before the palette forces 16 colours, which a later theme may undo.
+        _driverEmitsTrueColor = application.Driver is { SupportsTrueColor: true, Force16Colors: false };
+        _driverForces16Colors = application.Driver is { Force16Colors: true };
         ConfigurePalette();
 
         return application;
@@ -229,11 +262,23 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IDisposable
 
     private void RaiseFocusLost() => Invoker.Invoke(() => FocusLost?.Invoke());
 
-    private void StopFocusReporting()
+    private void RaiseResumed() => Resumed?.Invoke();
+
+    private void OnSequenceSwallowed(object? sender, string sequence) =>
+        Invoker.Invoke(() => SequenceReceived?.Invoke(sequence));
+
+    private void StopTerminalReporting()
     {
-        if (_application.Driver is { } driver)
+        if (_application.Driver is not { } driver)
         {
-            TerminalFocusReporting.Stop(driver);
+            return;
+        }
+
+        TerminalFocusReporting.Stop(driver);
+        if (_config.CanQueryColors)
+        {
+            driver.GetInputProcessor().AnsiSequenceSwallowed -= OnSequenceSwallowed;
+            driver.WriteRaw(TerminalColorSequences.DisableSchemeReports);
         }
     }
 

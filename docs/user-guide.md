@@ -127,6 +127,8 @@ Gitunia also refreshes local state on its own, by reading the repository with gi
 
 Settings (`<space>,`) edits the same file. The format is in [ux-look.md](internal/ux-look.md).
 
+**Colours.** By default (`theme` = `auto`) Gitunia uses your terminal's own background, text and 16 palette colours, and follows a theme change while it runs, when the terminal reports it or when its window gains focus. A terminal that does not say what its colours are (also Windows, for now) gets the 16 named colours, which it draws in its own theme. To keep a fixed look, pick a theme in Settings (`<space>,`, Appearance) or set `"theme"`, for example `"catppuccin-mocha"`. If a theme switch is not picked up (some terminals and tmux setups report nothing), switch to another window and back.
+
 ## Git config is respected
 
 Gitunia uses your Git configuration, hooks, credential helpers and editor, and changes a repository's config only when you ask (upstream, remotes, clone).

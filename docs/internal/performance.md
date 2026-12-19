@@ -29,7 +29,7 @@ Native AOT linux-x64, 120x40 under tmux, medians (they include 1-3 ms of polling
 | Incremental reload (HEAD or refs moved) | ~105 ms vs ~840 ms full read; a branch ref moving onto a loaded commit 90-125 ms |
 | Commit details / diff while moving | ~20 ms per step (LRU caches with neighbour prefetch: 64 commits, 12 diffs) |
 | `body:` search (`log --grep`, 100k commits) | ~0.4 s no match, ~0.8 s matching nearly all; one process per tab, off the UI thread |
-| Terminal background query (OSC 11, `theme = auto`) | first frame ~26 ms answered, ~75-80 ms when the terminal never answers |
+| Terminal colour query (OSC 10, 11, 4;0..15, `theme = auto`) | 18 replies in 1.5 ms (Ghostty) and 2.9 ms (tmux), measured by the #1547 spike; a terminal that answers only DA1 ends the wait at once, a silent one costs the 50 ms timeout (first frame ~75-80 ms, measured with the former OSC 11 query) |
 | File content, worst case 1 MiB of newlines (1M rows) | ~50 ms build, ~56 MB; no row cap |
 | `DiffDocument.ForFile` for a 100,000-row file | 2-9 ms per cursor move; no cache |
 | Keymap defaults (#857): read the embedded `keymap.default.json` (438 rows, 551 bindings) with `Utf8JsonReader` and build the bindings | JIT debug first call ~8 ms including JIT of the code path (an upper bound only; the AOT startup was not timed separately, the keymap is a small part of the ~50 ms cold start), ~0.24 ms to rebuild from parsed rows; measured once by a throwaway test; AOT publish has no `IL*` warnings |

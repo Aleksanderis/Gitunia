@@ -48,9 +48,10 @@ public sealed class EffectParts : IDisposable
             foundation.Config.Options.AutoFetch,
             TimeSpan.FromMinutes(foundation.Config.Options.AutoFetchMinutes));
         RepoViews = new RepoViewStore(foundation.Platform.StateDirectory, foundation.Config.Options.DiffView);
+        Colors = new TerminalColorFollower(foundation.Config, terminal);
         var options = new OptionsApplier(
             foundation.Config,
-            new OptionTargets(keys.Overlays, panes.Picker, terminal, screen.View),
+            new OptionTargets(keys.Overlays, panes.Picker, terminal, screen.View, Colors),
             foundation.SessionFactory,
             foundation.Registry,
             foundation.Panes,
@@ -91,6 +92,9 @@ public sealed class EffectParts : IDisposable
             background: Runner.Background);
         WorktreePoller = new WorktreeOverviewPoller(foundation.Services.Status, host, background: Runner.Background);
     }
+
+    /// <summary>Follows the terminal's colours.</summary>
+    public TerminalColorFollower Colors { get; }
 
     /// <summary>Asks for the update hint's check.</summary>
     public UpdateCheckStarter UpdateChecks { get; }

@@ -1,3 +1,5 @@
+using Gitunia.Platform.Terminal;
+
 namespace Gitunia.Platform;
 
 /// <summary>
@@ -20,17 +22,21 @@ public sealed class TerminalPlatform(Func<string, string?>? getEnvironmentVariab
         return new ConsoleCapabilities(interactive, DetectColor(interactive), DetectUnicode(interactive), DetectLightBackground(), DetectClassicConsole());
     }
 
-    public bool? QueryLightBackground(ConsoleCapabilities capabilities)
+    public bool CanQueryColors(ConsoleCapabilities capabilities) =>
+        capabilities.Color != ColorDepth.None
+        && TerminalColorQuery.IsSupported(capabilities.IsInteractive, ReadEnvironment("TERM"));
+
+    public TerminalColorAnswer? QueryColors(ConsoleCapabilities capabilities)
     {
-        if (capabilities.Color == ColorDepth.None)
+        if (!CanQueryColors(capabilities))
         {
             return null;
         }
 
-        return TerminalBackgroundQuery.Query(
+        return TerminalColorQuery.Query(
             capabilities.IsInteractive,
             ReadEnvironment("TERM"),
-            TerminalBackgroundQuery.DefaultTimeout);
+            TerminalColorQuery.DefaultTimeout);
     }
 
     /// <summary>User home; falls back to the temp directory so paths never become cwd-relative.</summary>

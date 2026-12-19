@@ -11,6 +11,7 @@ using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Platform;
+using Gitunia.Platform.Terminal;
 using Gitunia.Tui.App.Shell;
 using Gitunia.Tui.Rendering.Panes;
 using Terminal.Gui.Drivers;
@@ -31,6 +32,7 @@ public sealed class ShellWiringTests : IDisposable
     public ShellWiringTests()
     {
         var capabilities = new ConsoleCapabilities(IsInteractive: true, Color: ColorDepth.TrueColor, Unicode: true);
+        FixedThemeConfig.Write(Path.Combine(_root, "config"));
         _shell = new ShellComposition(
             TestGit.Services,
             new TestPlatform(_root, capabilities),
@@ -181,6 +183,8 @@ public sealed class ShellWiringTests : IDisposable
 
         public ConsoleCapabilities DetectConsole() => capabilities;
 
-        public bool? QueryLightBackground(ConsoleCapabilities detected) => null;
+        public bool CanQueryColors(ConsoleCapabilities detected) => false;
+
+        public TerminalColorAnswer? QueryColors(ConsoleCapabilities detected) => null;
     }
 }

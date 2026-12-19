@@ -1,3 +1,5 @@
+using Gitunia.Platform.Terminal;
+
 namespace Gitunia.Platform;
 
 /// <summary>Terminal colour depth, detected from the environment.</summary>
@@ -14,7 +16,7 @@ public enum ColorDepth
 /// <param name="Color">The colour depth.</param>
 /// <param name="Unicode">The terminal can show box-drawing and similar characters.</param>
 /// <param name="IsLightBackground">
-/// The terminal reports a light background (<c>COLORFGBG</c>, replaced by the OSC 11 answer when the theme is auto);
+/// The terminal reports a light background (<c>COLORFGBG</c>, replaced by the terminal's own answer when it gives one);
 /// false for dark and for unknown.
 /// </param>
 /// <param name="IsClassicConsole">
@@ -39,11 +41,17 @@ public interface IPlatform
     ConsoleCapabilities DetectConsole();
 
     /// <summary>
-    /// Asks the terminal whether its background is light (OSC 11, short timeout), writing to the terminal and
-    /// reading its answer.
-    /// Null when unknown (not interactive, an unsupported OS or terminal, no answer): callers keep
+    /// Whether the terminal can be asked for its colours: not at <c>NO_COLOR</c>, not when not interactive, and not
+    /// on an unsupported OS or terminal.
+    /// </summary>
+    /// <param name="capabilities">What <see cref="DetectConsole"/> found.</param>
+    bool CanQueryColors(ConsoleCapabilities capabilities);
+
+    /// <summary>
+    /// Asks the terminal for its foreground, background and 16 palette colours (OSC 10, 11 and 4, short timeout),
+    /// writing to the terminal and reading its answer. Null when unknown: callers keep
     /// <see cref="ConsoleCapabilities.IsLightBackground"/>. Call before the UI takes over the input.
     /// </summary>
     /// <param name="capabilities">What <see cref="DetectConsole"/> found.</param>
-    bool? QueryLightBackground(ConsoleCapabilities capabilities);
+    TerminalColorAnswer? QueryColors(ConsoleCapabilities capabilities);
 }

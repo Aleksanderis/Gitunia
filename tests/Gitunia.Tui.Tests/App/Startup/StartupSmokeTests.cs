@@ -2,6 +2,7 @@ using Gitunia.Git.Execution.Exceptions;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Git.Tests.Fixtures;
 using Gitunia.Platform;
+using Gitunia.Platform.Terminal;
 using Gitunia.Tui.App;
 using Terminal.Gui.Drivers;
 using Xunit;
@@ -78,6 +79,7 @@ public class StartupSmokeTests
     {
         var capabilities = new ConsoleCapabilities(IsInteractive: true, Color: ColorDepth.TrueColor, Unicode: true);
         var platform = new TestPlatform(directories, capabilities);
+        FixedThemeConfig.Write(platform.ConfigDirectory);
         var frame = string.Empty;
         var application = new TuiApplication(TestGit.Services, capabilities, platform)
         {
@@ -109,6 +111,8 @@ public class StartupSmokeTests
 
         public ConsoleCapabilities DetectConsole() => capabilities;
 
-        public bool? QueryLightBackground(ConsoleCapabilities detected) => null;
+        public bool CanQueryColors(ConsoleCapabilities detected) => false;
+
+        public TerminalColorAnswer? QueryColors(ConsoleCapabilities detected) => null;
     }
 }
