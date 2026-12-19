@@ -11,6 +11,8 @@
 #   scripts/screenshot.sh clean                                    remove images of merged/closed PRs from the screenshots repository
 # render options: --size COLSxROWS overrides every scenario's terminal size; GITUNIA_SCREENSHOT_CONFIG=<config.json> and
 # GITUNIA_SCREENSHOT_SESSION=<session.json> seed the private config and state (a session restores its tabs; see showcase-repos.sh).
+# Without a config of your own the private one sets "theme" to dark (light for the light scenario); one you give names its
+# theme itself, or auto renders the 16 named colours (tmux has no colours to answer with).
 # Images live in a separate repository, <owner>/<repo>-screenshots (override: GITUNIA_SCREENSHOTS_REPO=owner/name), branch main,
 # so the code repository never carries them. It is private: links are github.com/<screenshots repo>/raw/<commit>/... (render for
 # logged-in viewers; raw.githubusercontent.com needs a token). They are pinned to the screenshots commit, so later pushes never break
@@ -498,10 +500,10 @@ render() {
       settings-narrow) columns=64 rows=24 keys="Space ," ;;
       settings-keys) keys="Space ," keys_after="j j" ;;
       settings-keys-entry) keys="Space ," keys_after="j j Enter j Enter" ;;
-      theme-preview) keys="Space ," keys_after="Enter Enter j j j j" ;;
-      theme-kept) keys="Space ," keys_after="Enter Enter j j j j Enter" ;;
-      theme-tokyo) keys="Space ," keys_after="Enter Enter j j j j j" ;;
-      theme-latte) keys="Space ," keys_after="Enter Enter j j j j" ;;
+      theme-preview) keys="Space ," keys_after="Enter Enter j j j" ;;
+      theme-kept) keys="Space ," keys_after="Enter Enter j j j Enter" ;;
+      theme-tokyo) keys="Space ," keys_after="Enter Enter j j j j" ;;
+      theme-latte) keys="Space ," keys_after="Enter Enter j j j" ;;
       status-fresh) keys="Space f" ;;
       status-settled) keys="Space f" keys_after="Space f" ;;
       working-commit | working-hook) keys="Space s Space a Space a Space c" ;;
@@ -567,6 +569,11 @@ render() {
       # Optional config.json for the private config directory (options such as frameStyle).
       mkdir -p "$work/config/gitunia"
       cp "$GITUNIA_SCREENSHOT_CONFIG" "$work/config/gitunia/config.json"
+    else
+      # theme = auto takes the colours of the terminal, and tmux here has none to give: the shots would be in the 16
+      # named colours. "$theme" is dark or light (the Catppuccin tables).
+      mkdir -p "$work/config/gitunia"
+      printf '{ "theme": "%s" }\n' "$theme" >"$work/config/gitunia/config.json"
     fi
     tmux_cmd kill-session -t shot 2>/dev/null || true
     rm -rf "$work/state" && mkdir -p "$work/state" # the saved session of the last scenario would add its tab to this one

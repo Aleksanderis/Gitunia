@@ -217,10 +217,10 @@ function Get-Scenario([string]$name) {
         'settings-narrow' { $s.Columns = 64; $s.Rows = 24; $s.Keys = 'Space ,' }
         'settings-keys' { $s.Keys = 'Space , j j Enter' }
         'settings-keys-entry' { $s.Keys = 'Space , j j Enter Enter' }
-        'theme-preview' { $s.Keys = 'Space , Enter Enter j j' }
-        'theme-kept' { $s.Keys = 'Space , Enter Enter j j Enter' }
-        'theme-tokyo' { $s.Keys = 'Space ,'; $s.After = 'Enter Enter j j j j j j j' }
-        'theme-latte' { $s.Keys = 'Space ,'; $s.After = 'Enter Enter j j j j j j' }
+        'theme-preview' { $s.Keys = 'Space , Enter Enter j j j' }
+        'theme-kept' { $s.Keys = 'Space , Enter Enter j j j Enter' }
+        'theme-tokyo' { $s.Keys = 'Space ,'; $s.After = 'Enter Enter j j j j' }
+        'theme-latte' { $s.Keys = 'Space ,'; $s.After = 'Enter Enter j j j' }
         'status-fresh' { $s.Keys = 'Space F' }
         'status-settled' { $s.Keys = 'Space F'; $s.After = 'Space F' }
         { $_ -in 'working-commit', 'working-hook' } { $s.Keys = 'Space s Space a Space a Space c' }
@@ -311,6 +311,11 @@ function Invoke-Render {
             if ($env:GITUNIA_SCREENSHOT_CONFIG) { # optional config.json for the private config directory
                 New-Item -ItemType Directory -Force (Join-Path $work 'config/gitunia') | Out-Null
                 Copy-Item $env:GITUNIA_SCREENSHOT_CONFIG (Join-Path $work 'config/gitunia/config.json') -Force
+            }
+            else {
+                # theme = auto is the 16 named colours where the terminal is not asked (Windows).
+                New-Item -ItemType Directory -Force (Join-Path $work 'config/gitunia') | Out-Null
+                Set-Content -Path (Join-Path $work 'config/gitunia/config.json') -Value "{ `"theme`": `"$($s.Theme)`" }"
             }
             T kill-session -t shot 2>$null | Out-Null
             T new-session -d -s shot -x $s.Columns -y $s.Rows "`"$binaryPath`" `"$scenarioRepo`"" | Out-Null

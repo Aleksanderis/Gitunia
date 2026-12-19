@@ -146,6 +146,31 @@ public sealed class TerminalPaletteTests
         Assert.Null(settings.TerminalColors);
     }
 
+    [Theory]
+    [InlineData(ThemeChoice.AutoName, true, ColorDepth.TrueColor, true)]
+    [InlineData(ThemeChoice.AutoName, false, ColorDepth.Ansi16, false)]
+    [InlineData("nord", true, ColorDepth.TrueColor, false)]
+    [InlineData("nord", false, ColorDepth.TrueColor, false)]
+    public void GivenATheme_WhenResolvingTheScheme_ThenOnlyAutoFollowsTheTerminal(
+        string theme,
+        bool isAnswered,
+        ColorDepth depth,
+        bool usesTerminalColours)
+    {
+        var colors = isAnswered ? SamplePalettes.Get("latte") : null;
+        var capabilities = new ConsoleCapabilities(true, ColorDepth.TrueColor, true);
+
+        var settings = PaletteSettings.Resolve(
+            capabilities,
+            true,
+            new ThemeChoice(theme),
+            new ThemeCatalog("no-themes"),
+            colors);
+
+        Assert.Equal(depth, settings.Depth);
+        Assert.Equal(usesTerminalColours, settings.TerminalColors is not null);
+    }
+
     private static PaletteTable TableOf(TerminalColors terminal) =>
         PaletteTable.For(new PaletteSettings(ColorDepth.TrueColor, false).FollowTerminal(terminal));
 

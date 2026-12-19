@@ -112,7 +112,7 @@ public sealed class ShellWiring(ShellComposition shell)
         var colors = shell.Effects.Colors;
         terminal.FocusGained += colors.FocusGained;
         terminal.SequenceReceived += colors.Receive;
-        terminal.Resumed += colors.Request;
+        terminal.Resumed += colors.Restart;
         colors.Changed += terminal.ConfigurePalette;
         colors.Changed += shell.Screen.View.RefreshPalette;
     }

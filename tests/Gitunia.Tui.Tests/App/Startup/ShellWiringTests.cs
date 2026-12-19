@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Gitunia.App;
 using Gitunia.Core.Input;
@@ -71,6 +72,35 @@ public sealed class ShellWiringTests : IDisposable
         ];
 
         Assert.Equal(expected, _wired);
+    }
+
+    [Fact]
+    public void WhenWired_ThenTheTerminalColourEventsReachTheFollowerAndARepaint()
+    {
+        var terminal = _shell.Foundation.Terminal;
+        var colors = _shell.Effects.Colors;
+
+        Assert.Contains("TerminalColorFollower.Receive", SubscribersOf(terminal, nameof(terminal.SequenceReceived)));
+        Assert.Contains("TerminalColorFollower.FocusGained", SubscribersOf(terminal, nameof(terminal.FocusGained)));
+        Assert.Contains("TerminalColorFollower.Restart", SubscribersOf(terminal, nameof(terminal.Resumed)));
+        Assert.Equal(
+            ["TerminalHost.ConfigurePalette", "MainView.RefreshPalette"],
+            SubscribersOf(colors, nameof(colors.Changed)));
+    }
+
+    // Reads the backing field of a field-like event.
+    private static List<string> SubscribersOf<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.NonPublicFields)] T>(
+        T source,
+        string eventName)
+    {
+        var field = typeof(T).GetField(eventName, BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        var handler = (Delegate?)field.GetValue(source);
+
+        return handler is null
+            ? []
+            : [.. handler.GetInvocationList().Select(entry => $"{entry.Target!.GetType().Name}.{entry.Method.Name}")];
     }
 
     private List<string> Subscribers()

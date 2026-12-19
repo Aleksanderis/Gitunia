@@ -64,11 +64,12 @@ At 16 colours the six meaning colours (accent, good, bad, remote, warn, info) ar
 - Muted text, borders, the selection, range, group, bar and tab tints and the changed-word tints are blends of the foreground, the blue or the line colour with the background.
 - Anything short of all 18 answers, or no answer: the 16 named colours (the terminal maps them to its own theme), light or dark by the background answer, else `COLORFGBG`, else dark.
 
-While the UI runs, a theme change is picked up without a restart: Gitunia turns on colour scheme reports (DEC mode 2031) and focus reports, and after a report or a focus-in (debounced 100 ms) sends the queries again without stopping the UI; the colours are applied when all 18 replies are in and differ, an incomplete set is dropped after 1 s. The light or dark value of the report is ignored (it follows the desktop, not the background). A focus-in asks only a terminal that answered all of them before. Choosing `auto` in the settings screen asks at once. A named theme, `dark` and `light` are never changed by the terminal.
+While the UI runs, a theme change is picked up without a restart: Gitunia turns on colour scheme reports (DEC mode 2031) and focus reports, and after a report or a focus-in (debounced 100 ms) sends the queries again without stopping the UI (one query at a time: a trigger during one asks again after it); the colours are applied when all 18 replies are in and differ, an incomplete set is dropped after 1 s. The light or dark value of the report is ignored (it follows the desktop, not the background). A focus-in asks only a terminal that answered all of them before. Choosing `auto` in the settings screen asks at once. A named theme, `dark` and `light` are never changed by the terminal.
 
 Limits:
 
-- A theme change with neither a report nor a focus change is not seen (foot or Alacritty changed by a key binding; tmux over a terminal without mode 2031, whose OSC 10 and 11 answers stay old until tmux re-attaches). The next focus change picks up what the terminal then answers.
+- A theme change with neither a report nor a focus change is not seen (foot or Alacritty changed by a key binding). The next focus change picks up what the terminal then answers.
+- tmux over a terminal without mode 2031 keeps its old OSC 10 and 11 answers until it re-attaches, while OSC 4 is already new: a focus-in then applies the new palette over the old foreground and background. Re-attach tmux (#1550).
 - A reply that the network splits by more than 50 ms arrives as typed keys. No confirm dialog accepts a key a reply holds.
 - A terminal that answers slower than the startup timeout gets the 16 named colours.
 - A detached tmux answers nothing: 16 named colours until a report or a restart.

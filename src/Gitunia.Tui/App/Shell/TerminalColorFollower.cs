@@ -20,6 +20,7 @@ public sealed class TerminalColorFollower(LiveConfig config, ITerminalColorPort 
 
     private TerminalColorReplies? _replies;
     private int _requests;
+    private bool _asksAgain;
 
     /// <summary>The terminal's colours changed; the palette has to be rebuilt.</summary>
     public event Action? Changed;
@@ -48,6 +49,17 @@ public sealed class TerminalColorFollower(LiveConfig config, ITerminalColorPort 
         }
     }
 
+    /// <summary>
+    /// The application started again after a tool had the terminal: an outstanding query and its timers are gone, and
+    /// the theme may have changed meanwhile.
+    /// </summary>
+    public void Restart()
+    {
+        _replies = null;
+        _asksAgain = false;
+        Request();
+    }
+
     /// <summary>An escape sequence the toolkit did not use: a colour scheme report or a reply to a query.</summary>
     /// <param name="sequence">The whole sequence.</param>
     public void Receive(string sequence)
@@ -72,19 +84,23 @@ public sealed class TerminalColorFollower(LiveConfig config, ITerminalColorPort 
         }
 
         _replies = null;
-        if (colors.Equals(config.TerminalColors))
-        {
-            return;
-        }
-
-        config.ChangeTerminalColors(colors);
-        Changed?.Invoke();
+        Apply(colors);
+        AskAgainIfTriggered();
     }
 
     private void Send(int request)
     {
         if (request != _requests)
         {
+            return;
+        }
+
+        // A reply does not say which query it answers, so there is one query at a time: a slow terminal would
+        // otherwise complete the new set with the old colours.
+        if (_replies is not null)
+        {
+            _asksAgain = true;
+
             return;
         }
 
@@ -96,9 +112,34 @@ public sealed class TerminalColorFollower(LiveConfig config, ITerminalColorPort 
 
     private void Drop(TerminalColorReplies replies)
     {
-        if (ReferenceEquals(_replies, replies))
+        if (!ReferenceEquals(_replies, replies))
         {
-            _replies = null;
+            return;
         }
+
+        _replies = null;
+        AskAgainIfTriggered();
+    }
+
+    private void Apply(TerminalColors colors)
+    {
+        if (colors.Equals(config.TerminalColors))
+        {
+            return;
+        }
+
+        config.ChangeTerminalColors(colors);
+        Changed?.Invoke();
+    }
+
+    private void AskAgainIfTriggered()
+    {
+        if (!_asksAgain)
+        {
+            return;
+        }
+
+        _asksAgain = false;
+        Request();
     }
 }

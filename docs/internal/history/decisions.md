@@ -294,6 +294,8 @@ Archive of `docs/decisions.md`: decisions that are superseded, closed or purely 
 
 **UI:** Chips show key plus label (owner, #536): tab-bar remote chips and diff title buttons share one pattern, key text from the keymap; narrow rows drop it first. Cancel chip is `<space>C cancel`. List-title and change-group chips follow in #578. Supersedes #456's label-only chips.
 
+**UI:** Theme auto asks the terminal for its background with OSC 11 before the UI starts (#527), 50 ms timeout, falling back to `COLORFGBG`, then dark; skipped when not interactive and on Windows (unsupported there). Why: most terminals do not set `COLORFGBG`. Supersedes the COLORFGBG-only detection of #47.
+
 ## 2026-10-21
 
 **UI:** The file content view (#511) lives in the diff pane and belongs to the commit and tab it was opened on; it closes when either changes. Details: `ux.md` 1c item 11.

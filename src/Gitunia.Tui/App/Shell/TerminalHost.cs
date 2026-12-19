@@ -1,4 +1,3 @@
-using Gitunia.Core.Config.Models;
 using Gitunia.Platform;
 using Gitunia.Platform.Terminal;
 using Gitunia.Tui.App.Config;
@@ -123,15 +122,12 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, ITerminalCol
     /// <summary>Builds the palette for the theme on screen.</summary>
     public void ConfigurePalette()
     {
-        var palette = PaletteSettings
-            .Choose(_config.Capabilities, _driverEmitsTrueColor)
-            .OnTerminal(_config.TerminalColors)
-            .WithTheme(_config.Theme, _config.Startup.Themes);
-        if (_config.Theme == ThemeChoice.Auto)
-        {
-            palette = palette.FollowTerminal(_config.TerminalColors);
-        }
-
+        var palette = PaletteSettings.Resolve(
+            _config.Capabilities,
+            _driverEmitsTrueColor,
+            _config.Theme,
+            _config.Startup.Themes,
+            _config.TerminalColors);
         if (_application.Driver is { } driver)
         {
             driver.Force16Colors = _driverForces16Colors || palette.Depth == ColorDepth.Ansi16;

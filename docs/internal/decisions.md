@@ -140,8 +140,6 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 
 **Architecture:** Config writer (#522): `ConfigWriter` (Core) sets one key through `ConfigTextEditor`, a pure minimal text edit on top of `ConfigKeyLocator.Locate` (last duplicate wins). Writes go through `AtomicFileWriter`; a file that does not parse is never written; a changed file (content hash) is reported as stale. Rules in `ux.md`, "Settings screen".
 
-**UI:** Theme auto asks the terminal for its background with OSC 11 before the UI starts (#527), 50 ms timeout, falling back to `COLORFGBG`, then dark; skipped when not interactive and on Windows (unsupported there). Why: most terminals do not set `COLORFGBG`. Supersedes the COLORFGBG-only detection of #47.
-
 **Testing:** Startup smoke test (#532): `TuiApplication.Run` runs headless on the `ansi` driver in `dotnet test` (public `DriverName` and `ExitAfterFirstIteration`, no InternalsVisibleTo). Why: two startup crashes passed green unit tests. Details: `testing.md`.
 
 **Performance:** No throttle for the refresh-triggered `body:` re-run (#509): `log --grep` takes ~0.4-0.8 s on 100k commits, a restart cancels the earlier run and runs off the UI thread. Numbers: `performance.md`.
@@ -342,4 +340,4 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 
 ## 2026-12-19
 
-**UI:** `theme = auto` takes the terminal's own colours (#1548, owner; supersedes the Catppuccin default of #216 for `auto` and the OSC 11-only query of #527): a 24-bit table computed from OSC 10, 11 and 4;0..15, re-read on a mode 2031 report or focus-in, the 16 named colours unless all 18 answer. Catppuccin stays as the `dark`/`light` values and theme files. No palette indexes and no polling (spike #1547): indexes next to stale 24-bit tints give unreadable rows after a dark-to-light switch. Windows is not asked yet (#1549). Detail: `ux-look.md`, "Following the terminal".
+**UI:** `theme = auto` takes the terminal's own colours (#1548, owner; supersedes the Catppuccin default of #216 for `auto` and the OSC 11-only query of #527): a 24-bit table computed from OSC 10, 11 and 4;0..15, asked before the UI starts (50 ms timeout; not when not interactive or on Windows; light or dark falls back to `COLORFGBG`, then dark, since most terminals do not set it), re-read on a mode 2031 report or focus-in, the 16 named colours unless all 18 answer. Catppuccin stays as the `dark`/`light` values and theme files. No palette indexes and no polling (spike #1547): indexes next to stale 24-bit tints give unreadable rows after a dark-to-light switch. Windows is not asked yet (#1549). Detail: `ux-look.md`, "Following the terminal".

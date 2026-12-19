@@ -56,6 +56,38 @@ public sealed class TerminalColorFollowerTests
     }
 
     [Fact]
+    public void GivenAQueryStillUnanswered_WhenAnotherTriggerComes_ThenItIsAskedOnlyAfterTheReplies()
+    {
+        var (follower, config) = Follower(ThemeChoice.Auto, SamplePalettes.Get("mocha"));
+        follower.Receive(Report);
+        _port.RunDue(TerminalColorFollower.Debounce);
+
+        follower.Receive(Report);
+        _port.RunDue(TerminalColorFollower.Debounce);
+        var writtenWhileWaiting = _port.Written.Count;
+        Reply(follower, SamplePalettes.Get("latte"));
+        _port.RunDue(TerminalColorFollower.Debounce);
+        Reply(follower, SamplePalettes.Get("gruvbox-dark"));
+
+        Assert.Equal(1, writtenWhileWaiting);
+        Assert.Equal(2, _port.Written.Count);
+        Assert.Equal(SamplePalettes.Get("gruvbox-dark"), config.TerminalColors);
+    }
+
+    [Fact]
+    public void GivenAQueryLostWithTheApplication_WhenItStartsAgain_ThenTheTerminalIsAskedAgain()
+    {
+        var (follower, _) = Follower(ThemeChoice.Auto, SamplePalettes.Get("mocha"));
+        follower.Receive(Report);
+        _port.RunDue(TerminalColorFollower.Debounce);
+
+        follower.Restart();
+        _port.RunDue(TerminalColorFollower.Debounce);
+
+        Assert.Equal(2, _port.Written.Count);
+    }
+
+    [Fact]
     public void GivenAnIncompleteSet_WhenTheTimeoutPasses_ThenItIsDropped()
     {
         var (follower, config) = Follower(ThemeChoice.Auto, SamplePalettes.Get("mocha"));

@@ -29,6 +29,27 @@ public sealed record PaletteSettings(
     /// <summary>The scheme used before the terminal is known: 24-bit colours for a dark background.</summary>
     public static PaletteSettings Default { get; } = new(ColorDepth.TrueColor, false);
 
+    /// <summary>
+    /// The scheme the running app shows: the terminal's depth and side, then the theme; <c>theme = auto</c> follows
+    /// the terminal's colours.
+    /// </summary>
+    /// <param name="capabilities">What the platform detected.</param>
+    /// <param name="driverEmitsTrueColor">The Terminal.Gui driver writes 24-bit colour sequences.</param>
+    /// <param name="theme">The configured choice.</param>
+    /// <param name="themes">Where a named theme is looked up.</param>
+    /// <param name="colors">The terminal's colours, null when unknown.</param>
+    public static PaletteSettings Resolve(
+        ConsoleCapabilities capabilities,
+        bool driverEmitsTrueColor,
+        ThemeChoice theme,
+        ThemeCatalog themes,
+        TerminalColors? colors)
+    {
+        var settings = Choose(capabilities, driverEmitsTrueColor).OnTerminal(colors).WithTheme(theme, themes);
+
+        return theme == ThemeChoice.Auto ? settings.FollowTerminal(colors) : settings;
+    }
+
     /// <summary>The same scheme told whether the terminal is light by the colours it answered; unchanged without them.</summary>
     /// <param name="colors">The terminal's colours, null when unknown.</param>
     public PaletteSettings OnTerminal(TerminalColors? colors) =>
