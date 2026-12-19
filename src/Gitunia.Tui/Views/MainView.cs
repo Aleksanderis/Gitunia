@@ -156,6 +156,9 @@ public sealed class MainView : IDisposable
     /// <summary>Raised while a divider or a pane title row is dragged: which edge and the pointer's screen column and row.</summary>
     public event Action<PaneEdge, int, int>? EdgeDragged;
 
+    /// <summary>Raised with the line of a menu drawn over a full screen overlay when it is clicked.</summary>
+    public event Action<int>? OverlayMenuClicked;
+
     /// <summary>Raised with the frame line and the pointer column when the overlay box is clicked.</summary>
     public event Action<int, int>? OverlayLineClicked;
 
@@ -346,6 +349,8 @@ public sealed class MainView : IDisposable
         panes.Overlay.DragReleased += () => OverlayDragReleased?.Invoke();
         panes.Overlay.LineDoubleClicked += line => OverlayLineDoubleClicked?.Invoke(line, panes.Overlay.PointerColumn);
         panes.Overlay.LineTripleClicked += line => OverlayLineTripleClicked?.Invoke(line, panes.Overlay.PointerColumn);
+        panes.Menu.LineClicked += line => OverlayMenuClicked?.Invoke(line);
+        panes.Menu.GestureRaised += gesture => Gestured?.Invoke(OverlayGestureView, gesture, null);
         panes.Overlay.GestureRaised += gesture => Gestured?.Invoke(OverlayGestureView, gesture, null);
     }
 
@@ -379,7 +384,7 @@ public sealed class MainView : IDisposable
             panes.Window.Add(view);
         }
 
-        panes.Window.Add(_picker, _status, panes.Overlay);
+        panes.Window.Add(_picker, _status, panes.Overlay, panes.Menu);
     }
 
     // The history panes and the Changes view panes never show together; the picker covers either one. The panes that appear are

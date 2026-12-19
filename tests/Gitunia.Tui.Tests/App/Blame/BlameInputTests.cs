@@ -1,3 +1,5 @@
+using Gitunia.Tui.App.Overlays;
+using Gitunia.Core.Overlays;
 using Gitunia.Tui.Rendering.Overlays;
 using Gitunia.App;
 using Gitunia.App.Blame;
@@ -231,7 +233,7 @@ public sealed class BlameInputTests
     }
 
     [Fact]
-    public async Task GivenWhitespaceAndIgnoreRevs_WhenBlaming_ThenTheFooterNamesTheSwitchesAndTheFileInUse()
+    public async Task GivenWhitespaceAndIgnoreRevs_WhenBlaming_ThenTheTitleNamesTheSwitchAndTheFooterNamesTheFileInUse()
     {
         using var repository = TwoCommits();
         repository.WriteFile("ignore-revs.txt", $"{repository.Head}\n");
@@ -242,39 +244,47 @@ public sealed class BlameInputTests
         harness.Input.TryExecute(ActionIds.BlameIgnoreWhitespace, null);
         await harness.PumpUntilAsync(() => harness.View is { IsComplete: true, Options.IgnoreWhitespace: true });
 
-        var footer = harness.Input.CurrentFrame()!.Lines[^2].Text;
-        Assert.Contains("-w", footer);
+        var lines = harness.Input.CurrentFrame()!.Lines;
+        var footer = lines[^2].Text;
+        Assert.Contains(lines, line => line.Text.Contains("on: space", StringComparison.Ordinal));
         Assert.Contains("ignore-revs", footer);
     }
 
     [Fact]
-    public async Task GivenTheView_WhenClickingALineAndTheActionRow_ThenTheLineIsHighlightedAndTheRowNamesItsMouseView()
+    public async Task GivenTheView_WhenClickingALineAndTheChips_ThenTheLineIsHighlightedAndEachChipNamesItsMouseView()
     {
         using var repository = TwoCommits();
         using var harness = await Harness.LoadAsync(repository, new FixedTargets("a.txt", repository.Head));
         await harness.OpenAsync();
 
         var onLine = harness.Input.OnLineClicked(3, 0, out var lineHandled);
-        var onAction = harness.Input.OnLineClicked(BlameFrameBuilder.VisibleRows(Height) + 1, 0, out var actionHandled);
-        var onParent = harness.Input.OnLineClicked(BlameFrameBuilder.VisibleRows(Height) + 2, 0, out var parentHandled);
+        var row = BlameFrameBuilder.VisibleRows(Width, Height) + 1;
+        var text = harness.Input.CurrentFrame()!.Lines[row].Text;
+        var views = ActionKeys
+            .Select(key => harness.Input.OnLineClicked(row, text.IndexOf(key, StringComparison.Ordinal), out _))
+            .ToArray();
 
         Assert.Null(onLine);
         Assert.True(lineHandled);
         Assert.Equal(2, harness.View.Cursor);
-        Assert.Equal(DefaultMouseMap.BlameShowButton, onAction);
-        Assert.True(actionHandled);
-        Assert.Equal(DefaultMouseMap.BlameParentButton, onParent);
-        Assert.True(parentHandled);
-        var onHistory = harness.Input.OnLineClicked(BlameFrameBuilder.VisibleRows(Height) + 3, 0, out var historyHandled);
-        Assert.Equal(DefaultMouseMap.BlameHistoryButton, onHistory);
-        Assert.True(historyHandled);
-        Assert.Equal(ActionIds.FileHistoryOpen, DefaultMouseMap.Create().Resolve(onHistory!, MouseGesture.Click)!.Action);
-        var onLineHistory = harness.Input.OnLineClicked(BlameFrameBuilder.VisibleRows(Height) + 4, 0, out var lineHistoryHandled);
-        Assert.Equal(DefaultMouseMap.BlameLineHistoryButton, onLineHistory);
-        Assert.True(lineHistoryHandled);
-        Assert.Equal(ActionIds.LineHistoryOpen, DefaultMouseMap.Create().Resolve(onLineHistory!, MouseGesture.Click)!.Action);
-        Assert.Equal(ActionIds.BlameParent, DefaultMouseMap.Create().Resolve(onParent!, MouseGesture.Click)!.Action);
-        Assert.Equal(ActionIds.BlameShowCommit, DefaultMouseMap.Create().Resolve(onAction!, MouseGesture.Click)!.Action);
+        Assert.Equal(
+            new[]
+            {
+                DefaultMouseMap.BlameShowButton,
+                DefaultMouseMap.BlameParentButton,
+                DefaultMouseMap.BlameHistoryButton,
+                DefaultMouseMap.BlameLineHistoryButton,
+            },
+            views);
+        Assert.Equal(
+            new[]
+            {
+                ActionIds.BlameShowCommit,
+                ActionIds.BlameParent,
+                ActionIds.FileHistoryOpen,
+                ActionIds.LineHistoryOpen,
+            },
+            views.Select(view => DefaultMouseMap.Create().Resolve(view!, MouseGesture.Click)!.Action));
     }
 
     [Fact]
@@ -596,13 +606,13 @@ public sealed class BlameInputTests
         await harness.OpenAsync();
         harness.Input.TryExecute(ActionIds.ListBottom, null);
         var code = BlameFrameBuilder.CodeStart(Width);
-        var top = BlameFrameBuilder.TopLine(harness.View, Height);
+        var top = BlameFrameBuilder.TopLine(harness.View, Width, Height);
 
         harness.Input.OnLineClicked(3, code, out _);
         harness.Input.OnDragStarted(3, code + 1);
         harness.Input.OnDragged(4, code + 2);
         harness.Input.OnDragged(6, code + 3);
-        Assert.Equal(top, BlameFrameBuilder.TopLine(harness.View, Height));
+        Assert.Equal(top, BlameFrameBuilder.TopLine(harness.View, Width, Height));
         harness.Input.TryExecute(ActionIds.VisualCopy, null);
 
         Assert.Equal($"ord{top + 3} tail\nword{top + 4} tail\nword{top + 5} tail\nword", Assert.Single(harness.Copies).Text);
@@ -617,11 +627,11 @@ public sealed class BlameInputTests
         await harness.OpenAsync();
         harness.Input.TryExecute(ActionIds.ListBottom, null);
         var code = BlameFrameBuilder.CodeStart(Width);
-        var top = BlameFrameBuilder.TopLine(harness.View, Height);
+        var top = BlameFrameBuilder.TopLine(harness.View, Width, Height);
 
         harness.Input.OnLineClicked(2, code + 8, out _);
         harness.Input.OnTextClicked(2, code + 8, true);
-        Assert.Equal(top, BlameFrameBuilder.TopLine(harness.View, Height));
+        Assert.Equal(top, BlameFrameBuilder.TopLine(harness.View, Width, Height));
         harness.Input.TryExecute(ActionIds.VisualCopy, null);
 
         Assert.Equal($"tail", Assert.Single(harness.Copies).Text);
@@ -643,27 +653,46 @@ public sealed class BlameInputTests
         Assert.Null(harness.View.PinnedTop);
     }
 
-    private static readonly string[] ToggleLabels = ["-w", "-M", "-C"];
+    private static readonly string[] ActionKeys = ["Enter", "Alt-p", "<space>H", "<space>L"];
 
     [Fact]
-    public async Task GivenTheChipRow_WhenClickingEachChip_ThenItsToggleViewIsNamedAndOffChipsAreNot()
+    public async Task GivenTheView_WhenClickingTheViewButtonOfTheTitle_ThenItNamesTheDropdownAndTheActionPassesOn()
     {
         using var repository = TwoCommits();
         using var harness = await Harness.LoadAsync(repository, new FixedTargets("a.txt", repository.Head));
         await harness.OpenAsync();
-        var row = BlameFrameBuilder.VisibleRows(Height) + 5;
-        var text = harness.Input.CurrentFrame()!.Lines[row].Text;
 
-        var views = ToggleLabels
-            .Select(label => harness.Input.OnLineClicked(row, text.IndexOf(label, StringComparison.Ordinal), out _))
-            .ToArray();
+        var view = harness.Input.OnLineClicked(0, BlameFrameBuilder.ViewButtonColumn(Width) + 1, out var handled);
+
+        Assert.True(handled);
+        Assert.Equal(DefaultMouseMap.BlameViewButton, view);
+        Assert.Equal(ActionIds.BlameOpenViewOptions, DefaultMouseMap.Create().Resolve(view!, MouseGesture.Click)!.Action);
+        Assert.False(harness.Input.TryExecute(ActionIds.BlameOpenViewOptions, null));
+        Assert.True(harness.Input.IsOpen);
+    }
+
+    [Fact]
+    public async Task GivenASwitchOn_WhenBuildingTheDropdown_ThenItListsTheThreeSwitchesWithTheirState()
+    {
+        using var repository = TwoCommits();
+        using var harness = await Harness.LoadAsync(repository, new FixedTargets("a.txt", repository.Head));
+        await harness.OpenAsync();
+        harness.Input.TryExecute(ActionIds.BlameDetectMoves, null);
+
+        var target = new RowMenuTargets(null!, null!, null!, null!, null!, harness.Host)
+            .TargetOf(DefaultKeymap.BlameView, ActionIds.BlameOpenViewOptions)!;
+        var entries = ContextMenuBuilder.Build(
+            DefaultKeymap.Create(),
+            DefaultKeymap.BlameView,
+            target.Actions,
+            grouped: false);
 
         Assert.Equal(
-            new[] { DefaultMouseMap.BlameWhitespaceButton, DefaultMouseMap.BlameMovesButton, DefaultMouseMap.BlameCopiesButton },
-            views);
-        Assert.Equal(ActionIds.BlameDetectCopies, DefaultMouseMap.Create().Resolve(views[2]!, MouseGesture.Click)!.Action);
-        Assert.Null(harness.Input.OnLineClicked(row, 70, out var beyondHandled));
-        Assert.False(beyondHandled);
+            ["<space>vi", "<space>vm", "<space>vo"],
+            entries.Select(entry => entry.Keys));
+        Assert.Equal(
+            ["Ignore whitespace: off", "Follow moved lines: on", "Follow copied lines: off"],
+            entries.Select(entry => target.Labels![entry.Action]));
     }
 
     [Fact]

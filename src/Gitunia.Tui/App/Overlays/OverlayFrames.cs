@@ -15,6 +15,12 @@ public sealed class OverlayFrames(
     PopupFrames popups,
     OverlayCover cover)
 {
+    /// <summary>
+    /// What the overlay layer shows over the blame view (its dropdown, the which-key popup), which covers the whole
+    /// screen; null when the blame view is not showing or nothing is over it.
+    /// </summary>
+    public OverlayFrame? Menu() => screens.Blame.CurrentFrame() is null ? null : overlays.CurrentFrame();
+
     /// <summary>The frame, or null when nothing is showing.</summary>
     public OverlayFrame? Current()
     {

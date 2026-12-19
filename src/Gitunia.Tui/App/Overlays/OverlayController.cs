@@ -195,7 +195,8 @@ public sealed class OverlayController : IActionHandler
 
         if (action == ActionIds.MenuOpenForRow
             || action == ActionIds.DiffOpenViewOptions
-            || action == ActionIds.ListOpenViewOptions)
+            || action == ActionIds.ListOpenViewOptions
+            || action == ActionIds.BlameOpenViewOptions)
         {
             OpenContextMenu(action);
             return true;
@@ -231,6 +232,11 @@ public sealed class OverlayController : IActionHandler
             target.Actions,
             grouped: target.Title is null,
             Level);
+        if (target.Labels is { } labels)
+        {
+            entries = [.. entries.Select(entry => entry with { Title = labels.GetValueOrDefault(entry.Action, entry.Title) })];
+        }
+
         if (entries.Count == 0)
         {
             _services.Statuses.Post("No actions for this row");

@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Gitunia.Core.Blame;
 using Gitunia.Core.Conflicts;
 using Gitunia.Core.Input;
 using Gitunia.Core.Keymap;
@@ -71,6 +72,21 @@ public class InputRoutingTests
                 InputHandler.Navigation,
             ],
             handlers);
+    }
+
+    [Fact]
+    public void GivenAMenuOverTheBlameView_WhenRouting_ThenTheMenuIsAskedBeforeTheView()
+    {
+        var shell = ShellState.Empty with
+        {
+            Blame = new BlameSession(new BlameState(new TabId(1), "a.txt", "a.txt"), 1),
+        };
+
+        var handlers = InputRouting.Handlers(ActionIds.ListDown, shell, new InputFocus(OverlayKind.ContextMenu, true));
+
+        Assert.Equal(InputHandler.Overlays, handlers[0]);
+        Assert.Single(handlers, InputHandler.Overlays);
+        Assert.Equal(InputHandler.Blame, InputRouting.Handlers(ActionIds.ListDown, shell, GraphFocus)[5]);
     }
 
     [Fact]

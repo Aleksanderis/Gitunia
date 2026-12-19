@@ -119,7 +119,7 @@ public static class DefaultMouseMap
     /// file (#701).</summary>
     public const string ListResolveButton = "ListButton.Resolve";
 
-    /// <summary>The action rows under the reflog list (#442) and a row of its ref picker (#441): each is a view of
+    /// <summary>The chips under the reflog list (#442) and a row of its ref picker (#441): each is a view of
     /// its own, a click runs the action its key runs on the highlighted entry.</summary>
     public const string ReflogSelectButton = "ReflogButton.Select";
 
@@ -133,26 +133,20 @@ public static class DefaultMouseMap
 
     /// <summary>The row under the file history that selects the highlighted commit in the graph (#1115).</summary>
     public const string FileHistorySelectButton = "FileHistoryButton.Select";
-    /// <summary>The action row under the blame view: a click runs the action its key runs on the highlighted line.</summary>
+    /// <summary>The chip under the blame view: a click runs the action its key runs on the highlighted line.</summary>
     public const string BlameShowButton = "BlameButton.Show";
 
-    /// <summary>The action row `Alt-p` under the blame view: blame at the parent of the highlighted line's commit.</summary>
+    /// <summary>The chip `Alt-p` under the blame view: blame at the parent of the highlighted line's commit.</summary>
     public const string BlameParentButton = "BlameButton.Parent";
 
-    /// <summary>The action row `space H` under the blame view: the history of the blamed file.</summary>
+    /// <summary>The chip `space H` under the blame view: the history of the blamed file.</summary>
     public const string BlameHistoryButton = "BlameButton.History";
 
-    /// <summary>The action row of the blame view that opens the history of the highlighted line.</summary>
+    /// <summary>The chip of the blame view that opens the history of the highlighted line.</summary>
     public const string BlameLineHistoryButton = "BlameButton.LineHistory";
 
-    /// <summary>The chip `-w` under the blame view: ignore whitespace changes (`Alt-w`).</summary>
-    public const string BlameWhitespaceButton = "BlameButton.Whitespace";
-
-    /// <summary>The chip `-M` under the blame view: detect moved lines (`Alt-m`).</summary>
-    public const string BlameMovesButton = "BlameButton.Moves";
-
-    /// <summary>The chip `-C` under the blame view: detect copied lines (`Alt-c`).</summary>
-    public const string BlameCopiesButton = "BlameButton.Copies";
+    /// <summary>The <c>view ▾</c> button in the blame view's title row: its view options dropdown.</summary>
+    public const string BlameViewButton = "BlameButton.View";
 
     /// <summary>The chips under the rebase todo editor (#458): each is a view of its own, a click runs the action
     /// its key runs on the highlighted commit.</summary>
@@ -282,9 +276,7 @@ public static class DefaultMouseMap
         BlameParentButton,
         BlameHistoryButton,
         BlameLineHistoryButton,
-        BlameWhitespaceButton,
-        BlameMovesButton,
-        BlameCopiesButton,
+        BlameViewButton,
         DefaultKeymap.RebaseEditorView,
         RebasePickButton,
         RebaseRewordButton,
@@ -340,7 +332,7 @@ public static class DefaultMouseMap
 
     /// <summary>
     /// The mouse view of the overlay row or button whose click runs <paramref name="action"/>, null when none does: the
-    /// action rows of the reflog, the blame view and the file history name their action (<see cref="KeyHint"/>) and
+    /// chips of the reflog, the blame view and the file history name their action (<see cref="KeyHint"/>) and
     /// the click is resolved here.
     /// </summary>
     /// <param name="action">The action.</param>
@@ -431,9 +423,7 @@ public static class DefaultMouseMap
         new(BlameParentButton, MouseGesture.Click, ActionIds.BlameParent),
         new(BlameHistoryButton, MouseGesture.Click, ActionIds.FileHistoryOpen),
         new(BlameLineHistoryButton, MouseGesture.Click, ActionIds.LineHistoryOpen),
-        new(BlameWhitespaceButton, MouseGesture.Click, ActionIds.BlameIgnoreWhitespace),
-        new(BlameMovesButton, MouseGesture.Click, ActionIds.BlameDetectMoves),
-        new(BlameCopiesButton, MouseGesture.Click, ActionIds.BlameDetectCopies),
+        new(BlameViewButton, MouseGesture.Click, ActionIds.BlameOpenViewOptions),
         new(DefaultKeymap.RebaseEditorView, MouseGesture.WheelUp, ActionIds.ListUp, WheelLines),
         new(DefaultKeymap.RebaseEditorView, MouseGesture.WheelDown, ActionIds.ListDown, WheelLines),
         new(RebasePickButton, MouseGesture.Click, ActionIds.RebaseEditorPick),

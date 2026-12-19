@@ -173,10 +173,10 @@ public static partial class HintSet
         return state.Steps.IsEmpty ? Blame : BlameStepped;
     }
 
-    /// <summary>The reflog list's own hints, whatever its search is doing: the action rows are drawn from these.</summary>
+    /// <summary>The reflog list's own hints, whatever its search is doing: the chips are drawn from these.</summary>
     public static IReadOnlyList<KeyHint> ForReflogList() => Reflog;
 
-    /// <summary>The blame view's own hints, whatever it is doing: the action rows are drawn from these.</summary>
+    /// <summary>The blame view's own hints, whatever it is doing: the chips are drawn from these.</summary>
     public static IReadOnlyList<KeyHint> ForBlameList() => Blame;
 
     /// <summary>The hints of the help and the message history: close or clear the filter, keep it, the next tab, the scroll.</summary>

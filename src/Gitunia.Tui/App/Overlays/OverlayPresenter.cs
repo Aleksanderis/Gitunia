@@ -50,6 +50,7 @@ public sealed class OverlayPresenter
         var frame = _frames.Current();
         _popups.MarkShown(frame is not null);
         _panes.Overlay.Show(frame);
+        _panes.Menu.Show(_frames.Menu());
     }
 
     /// <summary>Shows the frame and redraws the chrome (the mode and the hints changed with it).</summary>

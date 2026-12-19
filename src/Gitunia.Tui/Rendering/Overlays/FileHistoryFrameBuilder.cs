@@ -4,7 +4,6 @@ using Gitunia.Core.FileHistory;
 using Gitunia.Core.Hints;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Lists;
-using Gitunia.Core.Mouse;
 using Gitunia.Core.Text;
 using Gitunia.Tui.Rendering.Diff;
 using Gitunia.Tui.Rendering.Graph;
@@ -14,7 +13,7 @@ namespace Gitunia.Tui.Rendering.Overlays;
 
 /// <summary>
 /// Lays out the file history: the commits that touched the file on the left, that commit's diff of the file on the
-/// right, the action row and the hints below. Pure: state and size in, styled lines out.
+/// right, the chip row and the hints below. Pure: state and size in, styled lines out.
 /// </summary>
 public static class FileHistoryFrameBuilder
 {
@@ -24,7 +23,7 @@ public static class FileHistoryFrameBuilder
     // The screen is covered edge to edge, or the main view's side borders would show beside the frame.
     private const int HorizontalMargin = 0;
 
-    // The title, the action row, the hints and the bottom rule.
+    // The title, the chip row, the hints and the bottom rule.
     private const int ChromeRows = 4;
     private const int MinimumRows = 3;
     private const int MinimumListWidth = 24;
@@ -37,15 +36,15 @@ public static class FileHistoryFrameBuilder
     private const string NoRangeHistoryText = "No commit changed these lines";
     private const string LoadingText = UiTexts.Loading;
 
-    // The one action with a sentence of its own: select the commit in the graph.
-    private static readonly KeyHint SelectHint = ActionRow.RowsOf(HintSet.ForFileHistory())[0];
+    // The one action with a chip of its own: select the commit in the graph.
+    private static readonly HintChip[] ActionChips = ActionRow.ChipsOf(HintSet.ForFileHistory());
 
     /// <summary>The frame for a screen, or null when the screen is too small to show it.</summary>
     /// <param name="state">The open history.</param>
     /// <param name="screenWidth">Screen columns.</param>
     /// <param name="screenHeight">Screen rows.</param>
     /// <param name="glyphs">The characters to draw with.</param>
-    /// <param name="keys">The keymap lookup for the key of the action row; null uses the default keymap.</param>
+    /// <param name="keys">The keymap lookup for the key of the chip; null uses the default keymap.</param>
     public static OverlayFrame? Build(
         FileHistoryState state,
         int screenWidth,
@@ -72,7 +71,7 @@ public static class FileHistoryFrameBuilder
             lines.Add(Body(list, diff, inner, glyphs));
         }
 
-        lines.Add(ActionRow.Line(SelectHint, DefaultKeymap.FileHistoryView, width, glyphs, keys));
+        lines.Add(HintChipRows.Line(ChipRow(width, keys), width, glyphs));
         var targets = new List<FrameTarget>();
         lines.Add(OverlayBox.Hints(
             ActionRow.FooterOf(HintSet.ForFileHistory()),
@@ -104,11 +103,29 @@ public static class FileHistoryFrameBuilder
         return isRow ? window.Top + offset : null;
     }
 
-    /// <summary>The mouse view of the action row drawn on a frame line; null when the line is none.</summary>
+    /// <summary>The mouse view of the chip drawn at a frame position; null when there is none.</summary>
     /// <param name="frameLine">The frame line (0 is the title).</param>
+    /// <param name="frameColumn">The frame column.</param>
+    /// <param name="screenWidth">Screen columns.</param>
     /// <param name="screenHeight">Screen rows.</param>
-    public static string? ActionAt(int frameLine, int screenHeight) =>
-        frameLine == VisibleRows(screenHeight) + 1 ? DefaultMouseMap.FileHistorySelectButton : null;
+    /// <param name="keys">The keymap lookup of <see cref="Build"/>.</param>
+    public static string? ActionAt(
+        int frameLine,
+        int frameColumn,
+        int screenWidth,
+        int screenHeight,
+        ChipKeys? keys = null)
+    {
+        var width = Math.Min(MaximumWidth, screenWidth - HorizontalMargin);
+
+        return frameLine == VisibleRows(screenHeight) + 1
+            ? HintChipRows.ViewAt(ChipRow(width, keys), frameColumn)
+            : null;
+    }
+
+    // One chip, so one row at any width.
+    private static List<HintChip> ChipRow(int width, ChipKeys? keys) =>
+        ActionRow.Flow(ActionChips, DefaultKeymap.FileHistoryView, width, keys)[0];
 
     private static string TitleOf(FileHistoryState state)
     {

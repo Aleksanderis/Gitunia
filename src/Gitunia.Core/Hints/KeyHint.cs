@@ -5,7 +5,7 @@ namespace Gitunia.Core.Hints;
 
 /// <summary>
 /// One key hint: the keys and what they do. Declared once in <see cref="HintSet"/>; the status bar, the footers of the
-/// overlays and the action rows all draw from it, and a click on it runs its action.
+/// overlays and the chip rows all draw from it, and a click on it runs its action.
 /// </summary>
 /// <param name="Keys">The keys in the notation of <c>docs/internal/ux-keymap.md</c> (<c>Ctrl-d</c>, <c>gg</c>).</param>
 /// <param name="Description">
@@ -15,8 +15,8 @@ namespace Gitunia.Core.Hints;
 /// The action each slash-separated alternative in <paramref name="Keys"/> triggers, in order; a test checks the default
 /// keymap binds them so. A click on the key of an alternative runs its action, a click on the description the first.
 /// </param>
-/// <param name="Detail">
-/// A longer sentence for the action rows of the screens that list their actions (the reflog and the blame view); null
-/// for a hint that has no row.
+/// <param name="ChipLabel">
+/// The plain words of the hint's chip on the screens that show their actions in chip rows (the reflog, the blame view,
+/// the file history); null for a footer hint, empty for one that is neither a chip nor in the footer.
 /// </param>
-public sealed record KeyHint(string Keys, string Description, ImmutableArray<ActionId> Actions, string? Detail = null);
+public sealed record KeyHint(string Keys, string Description, ImmutableArray<ActionId> Actions, string? ChipLabel = null);

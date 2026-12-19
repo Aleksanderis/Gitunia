@@ -200,7 +200,7 @@ public partial class ListWindowContractTests
         var marked = frame.Lines.ToList().FindIndex(line => line.IsSelected);
         if (marked >= 0)
         {
-            Assert.Equal(selected, BlameFrameBuilder.LineIndexAt(state, marked, height));
+            Assert.Equal(selected, BlameFrameBuilder.LineIndexAt(state, marked, 100, height));
         }
 
         return frame.Lines;

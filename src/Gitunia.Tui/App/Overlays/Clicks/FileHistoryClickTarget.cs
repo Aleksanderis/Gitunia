@@ -7,5 +7,5 @@ public sealed class FileHistoryClickTarget(FileHistoryInput history) : IOverlayC
 {
     /// <inheritdoc />
     public OverlayClick? ClickAt(int line, int column) =>
-        OverlayClick.OfEditor(history.OnLineClicked(line, out var handled), handled);
+        OverlayClick.OfEditor(history.OnLineClicked(line, column, out var handled), handled);
 }
