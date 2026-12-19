@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Gitunia.App;
+using Gitunia.Core.Blame;
 using Gitunia.Core.Input;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
@@ -11,6 +12,7 @@ using Gitunia.Core.Workspaces;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Git.Repositories.Models;
+using Gitunia.Git.Tests.Fixtures;
 using Gitunia.Platform;
 using Gitunia.Platform.Terminal;
 using Gitunia.Tui.App.Shell;
@@ -199,6 +201,51 @@ public sealed class ShellWiringTests : IDisposable
         host.Dispatch(new ScreenResizedCommand(new ScreenExtent(ScreenWidth, ScreenHeight), DateTimeOffset.UnixEpoch));
         host.Dispatch(new TabCommand(host.Workspace.ActiveTabId!.Value, new OpenWorkingTreeCommand()));
     }
+
+    [Fact]
+    public void GivenTheBlameView_WhenUsingItsDropdown_ThenItShowsAndFlipsTheSwitchesAndAClickBesideItClosesIt()
+    {
+        using var repository = TestRepository.CreateCommitted("first", new TestFile("a.txt", "one\n"));
+        var host = _shell.Foundation.Host;
+        var gitDirectory = Path.Combine(repository.WorkingTreePath, ".git");
+        host.Dispatch(new OpenRepositoryCommand(
+            new RepositoryLocation(repository.WorkingTreePath, gitDirectory, gitDirectory, false, false)));
+        var window = _shell.Foundation.Chrome.Window;
+        window.Width = ScreenWidth;
+        window.Height = ScreenHeight;
+        window.Layout();
+        host.Dispatch(new ScreenResizedCommand(new ScreenExtent(ScreenWidth, ScreenHeight), host.Clock.GetUtcNow()));
+        host.Dispatch(new BlameOpenRequested("a.txt", repository.Head));
+
+        PressAction(ActionIds.BlameOpenViewOptions);
+
+        Assert.Equal(DefaultKeymap.ContextMenuView, _shell.Overlays.Cover.ViewName());
+        Assert.Contains("Ignore whitespace: off", MenuText(), StringComparison.Ordinal);
+
+        PressInMenu(ActionIds.CommandExecute);
+
+        Assert.True(host.State.Shell.Blame.View!.ActiveOptions.IgnoreWhitespace);
+        Assert.Equal(DefaultKeymap.BlameView, _shell.Overlays.Cover.ViewName());
+
+        PressAction(ActionIds.BlameOpenViewOptions);
+        Assert.Contains("Ignore whitespace: on", MenuText(), StringComparison.Ordinal);
+        _shell.Keys.OverlayGestures.OnMenuClicked(2);
+
+        Assert.True(host.State.Shell.Blame.View!.ActiveOptions.DetectMoves);
+
+        PressAction(ActionIds.BlameOpenViewOptions);
+        _shell.Keys.OverlayGestures.OnLineClicked(ScreenHeight / 2, 2);
+
+        Assert.Equal(DefaultKeymap.BlameView, _shell.Overlays.Cover.ViewName());
+        Assert.True(host.State.Shell.Blame.IsOpen);
+    }
+
+    private string MenuText() =>
+        string.Join('\n', _shell.Keys.Overlays.CurrentFrame()!.Lines.Select(line => line.Text));
+
+    private void PressInMenu(ActionId action) =>
+        _shell.Foundation.Host.Dispatch(
+            new ActionInvoked(action, null, new InputFocus(OverlayKind.ContextMenu, true)));
 
     private void PressAction(ActionId action) =>
         _shell.Foundation.Host.Dispatch(new ActionInvoked(action, null, new InputFocus(OverlayKind.None, true)));

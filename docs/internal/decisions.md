@@ -354,3 +354,5 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 ## 2026-12-19
 
 **Process:** Code inspection (JetBrains inspectcode) left the task and review loop for a daily CI run on `main` that files one issue (#1579, owner). Why: the local runs cost agent time on every change; the build analyzers stay the pre-merge gate, so a finding can reach `main` and is fixed afterwards.
+
+**UI:** Blame's switches follow the diff (#1583, owner, supersedes the Alt-w/Alt-m/Alt-c keys and chips of #1117): `<space>vi`/`vm`/`vo` and the `view ▾` dropdown (`<space>vv`); actions a screen offers for its line are key-and-label chips, never a key at one edge and a sentence at the other.

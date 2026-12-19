@@ -115,7 +115,17 @@ public static class InputRouting
         }
 
         var builder = ImmutableArray.CreateBuilder<InputHandler>();
-        builder.AddRange(ScreenLayer);
+        // A menu or popup opened over the blame view takes the keys before the view does.
+        if (shell.Blame.IsOpen && focus.IsOverlayOpen)
+        {
+            builder.Add(InputHandler.Overlays);
+            builder.AddRange(ScreenLayer.Remove(InputHandler.Overlays));
+        }
+        else
+        {
+            builder.AddRange(ScreenLayer);
+        }
+
         builder.AddRange(PromptsAndGlobalActions);
         if (action != ActionIds.Cancel)
         {

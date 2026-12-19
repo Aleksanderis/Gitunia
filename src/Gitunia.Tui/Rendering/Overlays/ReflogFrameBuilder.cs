@@ -2,7 +2,6 @@ using System.Globalization;
 using Gitunia.Core.Hints;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Lists;
-using Gitunia.Core.Mouse;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Reflog;
 using Gitunia.Core.Text;
@@ -17,14 +16,14 @@ public static class ReflogFrameBuilder
 {
     private const int MaximumWidth = 110;
     private const int MaximumRows = 20;
-    private static int ChromeRows => 3 + ActionRows;
     private const int ScreenMargin = 2;
 
-    // What a key does to the highlighted entry, one row each: the hints of the reflog that have a sentence. A click on a
-    // row runs the action (the mouse view of the action says which click binding).
-    private static readonly List<KeyHint> Actions = ActionRow.RowsOf(HintSet.ForReflogList());
+    // The title, the footer and the bottom rule; the chip rows come on top.
+    private const int FixedChromeRows = 3;
 
-    private static int ActionRows => Actions.Count;
+    // What a key does to the highlighted entry: the hints of the reflog that have a chip label. A click on a chip runs
+    // the action (the mouse view of the action says which click binding).
+    private static readonly HintChip[] ActionChips = ActionRow.ChipsOf(HintSet.ForReflogList());
 
     /// <summary>The reflog frame for a screen, or null when the screen is too small to show it.</summary>
     public static OverlayFrame? Build(
@@ -35,8 +34,9 @@ public static class ReflogFrameBuilder
         DateTimeOffset now,
         ChipKeys? keys = null)
     {
-        var width = OverlayMetrics.WidthFor(MaximumWidth, screenWidth, ScreenMargin);
-        var maximumRows = Math.Min(MaximumRows, screenHeight - ScreenMargin - ChromeRows);
+        var width = WidthFor(screenWidth);
+        var chips = Chips(width, keys);
+        var maximumRows = MaximumListRows(screenHeight, chips.Count);
         if (width < OverlayBox.MinimumWidth || maximumRows < 1)
         {
             return null;
@@ -44,7 +44,7 @@ public static class ReflogFrameBuilder
 
         if (state.Picker is { } picker)
         {
-            return BuildPicker(state, picker, screenWidth, width, maximumRows, glyphs);
+            return BuildPicker(state, picker, screenWidth, width, maximumRows, chips.Count, glyphs);
         }
 
         var window = Window(state.Entries.Count, state.SelectedIndex, maximumRows);
@@ -76,7 +76,7 @@ public static class ReflogFrameBuilder
             lines.Add(OverlayBox.Text(string.Empty, width, glyphs));
         }
 
-        lines.AddRange(Actions.Select(action => ActionRow.Line(action, DefaultKeymap.ReflogView, width, glyphs, keys)));
+        lines.AddRange(chips.Select(row => HintChipRows.Line(row, width, glyphs)));
 
         var targets = new List<FrameTarget>();
         lines.Add(OverlayBox.Hints(
@@ -91,26 +91,38 @@ public static class ReflogFrameBuilder
         return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets);
     }
 
-    /// <summary>The mouse view of the action row drawn on a frame line; null when the line is none.</summary>
-    public static string? ActionAt(ReflogState state, int frameLine, int screenHeight)
+    /// <summary>The mouse view of the chip drawn at a frame position; null when there is none.</summary>
+    public static string? ActionAt(
+        ReflogState state,
+        int frameLine,
+        int frameColumn,
+        int screenWidth,
+        int screenHeight,
+        ChipKeys? keys = null)
     {
         if (state.Picker is not null)
         {
             return null;
         }
 
-        var rows = VisibleRows(state, screenHeight);
-        var index = frameLine - 1 - rows;
-        return index >= 0 && index < Actions.Count ? DefaultMouseMap.ClickViewOf(Actions[index].Actions[0]) : null;
+        var chips = Chips(WidthFor(screenWidth), keys);
+        var index = frameLine - 1 - VisibleRows(state, screenWidth, screenHeight, keys);
+
+        return index >= 0 && index < chips.Count ? HintChipRows.ViewAt(chips[index], frameColumn) : null;
     }
 
     /// <summary>The choice of the picker drawn on a frame line, an index into its candidates; null for none.</summary>
-    public static int? PickerIndexAt(ReflogRefPicker picker, int frameLine, int screenHeight)
+    public static int? PickerIndexAt(
+        ReflogRefPicker picker,
+        int frameLine,
+        int screenWidth,
+        int screenHeight,
+        ChipKeys? keys = null)
     {
         var window = Window(
             picker.Candidates.Count,
             picker.Index,
-            Math.Min(MaximumRows, screenHeight - ScreenMargin - ChromeRows));
+            MaximumListRows(screenHeight, Chips(WidthFor(screenWidth), keys).Count));
         var offset = frameLine - 1;
         if (offset >= 0 && offset < window.RowCount && window.Top + offset < picker.Candidates.Count)
         {
@@ -126,6 +138,7 @@ public static class ReflogFrameBuilder
         int screenWidth,
         int width,
         int maximumRows,
+        int chipRows,
         GraphGlyphSet glyphs)
     {
         var candidates = picker.Candidates;
@@ -149,7 +162,7 @@ public static class ReflogFrameBuilder
                 window.Top + offset == window.Selected));
         }
 
-        while (lines.Count < window.RowCount + 1 + ActionRows)
+        while (lines.Count < window.RowCount + 1 + chipRows)
         {
             lines.Add(OverlayBox.Text(string.Empty, width, glyphs));
         }
@@ -217,12 +230,14 @@ public static class ReflogFrameBuilder
     }
 
     /// <summary>The entry index of the row on <paramref name="frameLine"/>, or null for none.</summary>
-    public static int? EntryIndexAt(ReflogState state, int frameLine, int screenHeight)
+    public static int? EntryIndexAt(
+        ReflogState state,
+        int frameLine,
+        int screenWidth,
+        int screenHeight,
+        ChipKeys? keys = null)
     {
-        var window = Window(
-            state.Entries.Count,
-            state.SelectedIndex,
-            Math.Min(MaximumRows, screenHeight - ScreenMargin - ChromeRows));
+        var window = ShownWindow(state, screenWidth, screenHeight, keys);
         var offset = frameLine - 1;
         if (offset >= 0 && offset < window.RowCount && window.Top + offset < state.Entries.Count)
         {
@@ -232,12 +247,23 @@ public static class ReflogFrameBuilder
         return null;
     }
 
-    /// <summary>Rows the list shows at a screen height (the page size of the half-page motions).</summary>
-    public static int VisibleRows(ReflogState state, int screenHeight) =>
+    /// <summary>Rows the list shows at a screen size (the page size of the half-page motions).</summary>
+    public static int VisibleRows(ReflogState state, int screenWidth, int screenHeight, ChipKeys? keys = null) =>
+        ShownWindow(state, screenWidth, screenHeight, keys).RowCount;
+
+    private static ListWindow ShownWindow(ReflogState state, int screenWidth, int screenHeight, ChipKeys? keys) =>
         Window(
             state.Entries.Count,
             state.SelectedIndex,
-            Math.Min(MaximumRows, screenHeight - ScreenMargin - ChromeRows)).RowCount;
+            MaximumListRows(screenHeight, Chips(WidthFor(screenWidth), keys).Count));
+
+    private static int WidthFor(int screenWidth) => OverlayMetrics.WidthFor(MaximumWidth, screenWidth, ScreenMargin);
+
+    private static int MaximumListRows(int screenHeight, int chipRows) =>
+        Math.Min(MaximumRows, screenHeight - ScreenMargin - FixedChromeRows - chipRows);
+
+    private static List<List<HintChip>> Chips(int width, ChipKeys? keys) =>
+        ActionRow.Flow(ActionChips, DefaultKeymap.ReflogView, width, keys);
 
     private static ListWindow Window(int count, int selectedIndex, int maximumRows) =>
         ListViewport.Of(selectedIndex, count, maximumRows).Follow(ScrollPolicy.Centre).Window;

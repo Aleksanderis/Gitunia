@@ -34,7 +34,7 @@ public sealed partial class UiWordingLintTests
     [GeneratedRegex(@"[=!]= 1 \?")]
     private static partial Regex InlinePlural();
 
-    // A footer or a key row declared by a renderer: the hints come from HintSet, the rows from ActionRow.
+    // A footer or a key row declared by a renderer: the hints come from HintSet, the chips from ActionRow.
     [GeneratedRegex(@"HintItem\[\]|List<HintItem>|new HintItem\(""|new\(""[^""]+"", (HintVerb\.|""[A-Za-z])")]
     private static partial Regex RendererHint();
 

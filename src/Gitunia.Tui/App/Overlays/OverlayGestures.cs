@@ -1,3 +1,5 @@
+using Gitunia.Tui.App.Overlays.Clicks;
+using Gitunia.Core.Keymap;
 using Gitunia.Core.Mouse;
 using Gitunia.Tui.App.Blame;
 using Gitunia.Tui.Input;
@@ -20,7 +22,8 @@ public sealed class OverlayGestures(
     OverlayClickGuard guard,
     EditorOverlays editors,
     OverlayCover cover,
-    BlameInput blame)
+    BlameInput blame,
+    ContextMenuClickTarget menu)
 {
     /// <summary>
     /// A click on an overlay line goes to the first overlay under it; a click on a palette row highlights it and runs it
@@ -30,11 +33,24 @@ public sealed class OverlayGestures(
     /// <param name="column">The frame column.</param>
     public void OnLineClicked(int line, int column)
     {
-        if (clicks.ClickAt(line, column) is not { } click)
+        if (clicks.ClickAt(line, column) is { } click)
         {
-            return;
+            Apply(click);
         }
+    }
 
+    /// <summary>A click on a line of the menu drawn over a full screen overlay.</summary>
+    /// <param name="line">The menu's frame line.</param>
+    public void OnMenuClicked(int line)
+    {
+        if (menu.ClickAt(line, 0) is { } click)
+        {
+            Apply(click);
+        }
+    }
+
+    private void Apply(OverlayClick click)
+    {
         if (click.GuardsDoubleClick)
         {
             guard.Mark();
@@ -58,7 +74,7 @@ public sealed class OverlayGestures(
     /// <param name="column">The frame column.</param>
     public void OnLineDoubleClicked(int line, int column)
     {
-        if (blame.IsOpen)
+        if (IsBlameOnTop())
         {
             blame.OnTextClicked(line, column, true);
 
@@ -93,7 +109,7 @@ public sealed class OverlayGestures(
     /// <param name="column">The frame column.</param>
     public void OnDragStarted(int line, int column)
     {
-        if (blame.IsOpen)
+        if (IsBlameOnTop())
         {
             blame.OnDragStarted(line, column);
 
@@ -111,7 +127,7 @@ public sealed class OverlayGestures(
     /// <param name="column">The frame column.</param>
     public void OnDragged(int line, int column)
     {
-        if (blame.IsOpen)
+        if (IsBlameOnTop())
         {
             blame.OnDragged(line, column);
 
@@ -124,7 +140,7 @@ public sealed class OverlayGestures(
     /// <summary>The button was released after a drag over an overlay: the blame view's selection is final.</summary>
     public void OnDragReleased()
     {
-        if (blame.IsOpen)
+        if (IsBlameOnTop())
         {
             blame.OnDragReleased();
         }
@@ -135,9 +151,12 @@ public sealed class OverlayGestures(
     /// <param name="column">The frame column.</param>
     public void OnLineTripleClicked(int line, int column)
     {
-        if (blame.IsOpen)
+        if (IsBlameOnTop())
         {
             blame.OnTextClicked(line, column, false);
         }
     }
+
+    // A drag or a second click must not select lines behind the view's open dropdown.
+    private bool IsBlameOnTop() => blame.IsOpen && cover.ViewName() == DefaultKeymap.BlameView;
 }

@@ -31,7 +31,7 @@ public class FileHistoryFrameBuilderTests
         Assert.Contains("added line", lines[1], StringComparison.Ordinal);
         Assert.Contains("removed line", lines[2], StringComparison.Ordinal);
         Assert.Contains("1/3", lines[^2], StringComparison.Ordinal);
-        Assert.Contains("select the commit in the graph", lines[^3], StringComparison.Ordinal);
+        Assert.Contains("Enter select commit", lines[^3], StringComparison.Ordinal);
         Assert.All(frame.Lines, line => Assert.Equal(frame.Width, TextWidth.Of(line.Text)));
     }
 
@@ -152,7 +152,7 @@ public class FileHistoryFrameBuilderTests
     }
 
     [Fact]
-    public void GivenTheFrameLines_WhenAskingWhatIsAtThem_ThenOnlyRowsAndTheActionRowAnswer()
+    public void GivenTheFrameLines_WhenAskingWhatIsAtThem_ThenOnlyRowsAndTheChipAnswer()
     {
         var state = State(2);
         var rows = FileHistoryFrameBuilder.VisibleRows(24);
@@ -161,9 +161,11 @@ public class FileHistoryFrameBuilderTests
         Assert.Equal(0, FileHistoryFrameBuilder.EntryIndexAt(state, 1, 24));
         Assert.Equal(1, FileHistoryFrameBuilder.EntryIndexAt(state, 2, 24));
         Assert.Null(FileHistoryFrameBuilder.EntryIndexAt(state, 3, 24));
-        Assert.Null(FileHistoryFrameBuilder.ActionAt(rows, 24));
-        Assert.Equal(DefaultMouseMap.FileHistorySelectButton, FileHistoryFrameBuilder.ActionAt(rows + 1, 24));
-        Assert.Null(FileHistoryFrameBuilder.ActionAt(rows + 2, 24));
+        var column = HintChipRows.StartColumn;
+        Assert.Null(FileHistoryFrameBuilder.ActionAt(rows, column, 100, 24));
+        Assert.Equal(DefaultMouseMap.FileHistorySelectButton, FileHistoryFrameBuilder.ActionAt(rows + 1, column, 100, 24));
+        Assert.Null(FileHistoryFrameBuilder.ActionAt(rows + 1, 60, 100, 24));
+        Assert.Null(FileHistoryFrameBuilder.ActionAt(rows + 2, column, 100, 24));
     }
 
     [Theory]

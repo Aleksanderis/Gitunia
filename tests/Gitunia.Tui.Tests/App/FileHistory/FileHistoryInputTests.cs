@@ -14,6 +14,7 @@ using Gitunia.Tui.App.FileHistory;
 using Gitunia.Tui.App.Panes;
 using Gitunia.Tui.Tests.Fakes;
 using Gitunia.Tui.Rendering.Graph;
+using Gitunia.Tui.Rendering.Overlays;
 using Terminal.Gui.Views;
 using Xunit;
 
@@ -123,7 +124,7 @@ public sealed class FileHistoryInputTests : IDisposable
     {
         var input = Open(3);
 
-        var view = input.OnLineClicked(3, out var handled);
+        var view = input.OnLineClicked(3, 0, out var handled);
 
         Assert.True(handled);
         Assert.Null(view);
@@ -131,12 +132,12 @@ public sealed class FileHistoryInputTests : IDisposable
     }
 
     [Fact]
-    public void GivenAnOpenHistory_WhenClickingTheActionRow_ThenItsMouseViewIsReturnedAndTheHighlightStays()
+    public void GivenAnOpenHistory_WhenClickingTheChip_ThenItsMouseViewIsReturnedAndTheHighlightStays()
     {
         var input = Open(3);
         var actionLine = FileHistoryFrameLines() - 3;
 
-        var view = input.OnLineClicked(actionLine, out var handled);
+        var view = input.OnLineClicked(actionLine, HintChipRows.StartColumn, out var handled);
 
         Assert.True(handled);
         Assert.Equal(DefaultMouseMap.FileHistorySelectButton, view);
@@ -148,8 +149,8 @@ public sealed class FileHistoryInputTests : IDisposable
     {
         var input = Open(3);
 
-        input.OnLineClicked(0, out var onTitle);
-        input.OnLineClicked(FileHistoryFrameLines() - 2, out var onFooter);
+        input.OnLineClicked(0, 0, out var onTitle);
+        input.OnLineClicked(FileHistoryFrameLines() - 2, 0, out var onFooter);
 
         Assert.False(onTitle);
         Assert.False(onFooter);

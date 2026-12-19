@@ -263,19 +263,15 @@ public static partial class HintSet
 
     private static readonly ImmutableArray<KeyHint> Blame =
     [
-        new("Enter", HintVerb.Select, [ActionIds.BlameShowCommit], $"{HintVerb.Select} the line's commit in the graph"),
-        new("Alt-p", "parent", [ActionIds.BlameParent], "blame at the parent of the line's commit"),
-        new("<space>H", "history", [ActionIds.FileHistoryOpen], "history of the file at this revision"),
+        new("Enter", HintVerb.Select, [ActionIds.BlameShowCommit], HintVerb.Select),
+        new("Alt-p", "parent", [ActionIds.BlameParent], "blame parent"),
+        new("<space>H", "history", [ActionIds.FileHistoryOpen], "history"),
         new(
             "<space>L",
             "line history",
             [ActionIds.LineHistoryOpen],
-            "history of this line, from the commit that wrote it"),
-        new(
-            "Alt-w/m/c",
-            "-w -M -C",
-            [ActionIds.BlameIgnoreWhitespace, ActionIds.BlameDetectMoves, ActionIds.BlameDetectCopies],
-            string.Empty),
+            "line history"),
+        ViewOptions with { ChipLabel = string.Empty },
         new("/", "search", [ActionIds.SearchOpen]),
         new("n/N", "next/prev", [ActionIds.SearchNext, ActionIds.SearchPrevious]),
         new("Esc", HintVerb.Close, [ActionIds.NavigateBack]),
@@ -293,7 +289,7 @@ public static partial class HintSet
             "Enter",
             HintVerb.Select,
             [ActionIds.FileHistorySelectCommit],
-            $"{HintVerb.Select} the commit in the graph"),
+            $"{HintVerb.Select} commit"),
         new("J/K", HintVerb.Scroll, [ActionIds.DiffScrollDown, ActionIds.DiffScrollUp]),
         new("Esc", HintVerb.Close, [ActionIds.NavigateBack]),
     ];
@@ -304,12 +300,12 @@ public static partial class HintSet
             "Enter",
             HintVerb.Select,
             [ActionIds.ReflogSelectCommit],
-            $"{HintVerb.Select} the commit in the graph"),
+            HintVerb.Select),
         new("/", "search", [ActionIds.SearchOpen]),
         new("<space>l", "ref", [ActionIds.ReflogOpen]),
-        new("<space>bx", "reset", [ActionIds.ResetBranch], "reset the current branch to it"),
-        new("<space>bc", "branch", [ActionIds.BranchCreate], "create a branch here"),
-        new("<space>bs", "checkout", [ActionIds.BranchSwitch], "check it out (detached HEAD)"),
+        new("<space>bx", "reset", [ActionIds.ResetBranch], "reset"),
+        new("<space>bc", "branch", [ActionIds.BranchCreate], "branch"),
+        new("<space>bs", "checkout", [ActionIds.BranchSwitch], "checkout"),
         new("Esc", HintVerb.Close, [ActionIds.NavigateBack]),
     ];
 

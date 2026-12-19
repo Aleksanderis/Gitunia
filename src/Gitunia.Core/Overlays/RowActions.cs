@@ -42,6 +42,14 @@ public static class RowActions
         ActionIds.PaneZoom,
     ];
 
+    /// <summary>The switches the blame view's <c>view ▾</c> dropdown lists (#1583), each with its state.</summary>
+    public static IReadOnlyList<ActionId> BlameViewOptions { get; } =
+    [
+        ActionIds.BlameIgnoreWhitespace,
+        ActionIds.BlameDetectMoves,
+        ActionIds.BlameDetectCopies,
+    ];
+
     /// <summary>The title of the dropdown of a file list's view options (#646).</summary>
     public const string ListViewOptionsTitle = "View";
 

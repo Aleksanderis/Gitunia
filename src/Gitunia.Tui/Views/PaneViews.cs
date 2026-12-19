@@ -93,6 +93,7 @@ public sealed class PaneViews : IPaneLists
             Gate = gate,
         };
         Overlay = new OverlayView();
+        Menu = new OverlayView();
         ApplyPaneSchemes();
     }
 
@@ -137,6 +138,9 @@ public sealed class PaneViews : IPaneLists
 
     /// <summary>The floating box for the help, the palette and the which-key popup; added last so it draws on top.</summary>
     public OverlayView Overlay { get; }
+
+    /// <summary>The menu drawn over a full screen overlay (the blame view's dropdown), above <see cref="Overlay"/>.</summary>
+    public OverlayView Menu { get; }
 
     /// <summary>The list panes, history and Changes view.</summary>
     public IEnumerable<PaneListView> Lists =>

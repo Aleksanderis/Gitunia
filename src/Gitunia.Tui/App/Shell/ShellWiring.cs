@@ -73,6 +73,7 @@ public sealed class ShellWiring(ShellComposition shell)
         view.MessageDragged += shell.Panes.Commits.DragSelection;
         view.EdgeDragged += shell.Screen.SizeDragger.OnEdgeDragged;
         view.OverlayLineClicked += shell.Keys.OverlayGestures.OnLineClicked;
+        view.OverlayMenuClicked += shell.Keys.OverlayGestures.OnMenuClicked;
         view.OverlayLineDoubleClicked += shell.Keys.OverlayGestures.OnLineDoubleClicked;
         view.OverlayLineTripleClicked += shell.Keys.OverlayGestures.OnLineTripleClicked;
         view.OverlayDragStarted += shell.Keys.OverlayGestures.OnDragStarted;

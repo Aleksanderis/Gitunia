@@ -5,8 +5,9 @@ using Gitunia.Tui.Rendering.Styling;
 namespace Gitunia.Tui.Rendering.Overlays;
 
 /// <summary>
-/// The chip rows of the editor overlays: the chips flow left to right and start a new row where the next one would
-/// not fit, so none is cut off; the same columns decide what is drawn and what a click hits.
+/// The chip rows of the editor overlays and the screens of <see cref="ActionRow"/>: the chips flow left to right and
+/// start a new row where the next one would not fit, so none is cut off; the same columns decide what is drawn and
+/// what a click hits.
 /// </summary>
 public static class HintChipRows
 {

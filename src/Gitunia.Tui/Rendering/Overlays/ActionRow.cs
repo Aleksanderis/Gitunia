@@ -1,31 +1,54 @@
 using Gitunia.Core.Hints;
 using Gitunia.Core.Keymap.Models;
+using Gitunia.Core.Mouse;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Styling;
 
 namespace Gitunia.Tui.Rendering.Overlays;
 
 /// <summary>
-/// The "key: description" rows of a screen that lists what its keys do (the reflog, the blame view, the file history, the
-/// confirm dialog): the key on the left, the sentence on the right. The key is looked up in the keymap by the action
-/// (<see cref="ChipKeys"/>), so a rebinding follows and no row spells a key by hand; the sentence is the
-/// <see cref="KeyHint.Detail"/> of the screen's <see cref="HintSet"/>. The hints without a sentence are the footer's.
+/// The rows of a screen that shows what its keys do to the highlighted line (the reflog, the blame view, the file
+/// history): chips with the key and its label side by side, drawn like the footer and wrapping where the next one would
+/// not fit (<see cref="HintChipRows"/>). The label is the <see cref="KeyHint.ChipLabel"/> of the screen's
+/// <see cref="HintSet"/>; the hints without one are the footer's. Also the answer rows of the dialogs.
 /// </summary>
 public static class ActionRow
 {
     private const string AnswerGap = "  ";
 
-    /// <summary>The hints that have an action row of their own.</summary>
+    /// <summary>The hints that are chips of their own.</summary>
     /// <param name="hints">The declared hints of a screen.</param>
     public static List<KeyHint> RowsOf(IEnumerable<KeyHint> hints) =>
-        [.. hints.Where(hint => !string.IsNullOrEmpty(hint.Detail))];
+        [.. hints.Where(hint => !string.IsNullOrEmpty(hint.ChipLabel))];
 
-    /// <summary>The hints the footer draws: those that have no action row (and are not drawn as chips).</summary>
+    /// <summary>The hints the footer draws: those that are not drawn as chips.</summary>
     /// <param name="hints">The declared hints of a screen.</param>
-    public static List<KeyHint> FooterOf(IEnumerable<KeyHint> hints) => [.. hints.Where(hint => hint.Detail is null)];
+    public static List<KeyHint> FooterOf(IEnumerable<KeyHint> hints) =>
+        [.. hints.Where(hint => hint.ChipLabel is null)];
 
     /// <summary>
-    /// The key of the hint's action in the keymap: the shortest binding in <paramref name="keyView"/> (Normal mode unless
+    /// The chips of the hints of <see cref="RowsOf"/>, without keys: <see cref="Flow"/> looks them up.
+    /// </summary>
+    /// <param name="hints">The declared hints of a screen.</param>
+    public static HintChip[] ChipsOf(IEnumerable<KeyHint> hints) =>
+    [
+        .. RowsOf(hints).Select(hint => new HintChip(hint.ChipLabel!, DefaultMouseMap.ClickViewOf(hint.Actions[0])!)),
+    ];
+
+    /// <summary>The chips with their keys from the keymap, split into the rows of a frame.</summary>
+    /// <param name="chips">The chips of one group.</param>
+    /// <param name="keyView">The keymap view the chips sit in.</param>
+    /// <param name="width">The frame width.</param>
+    /// <param name="keys">The lookup; null uses the default keymap.</param>
+    public static List<List<HintChip>> Flow(
+        IEnumerable<HintChip> chips,
+        string keyView,
+        int width,
+        ChipKeys? keys = null) =>
+        HintChipRows.Flow(HintChipRows.WithKeys(chips, keys, keyView), width);
+
+    /// <summary>
+    /// The key of the action in the keymap: the shortest binding in <paramref name="keyView"/> (Normal mode unless
     /// <paramref name="mode"/> says otherwise), empty when the action has none, so a removed key is not advertised.
     /// </summary>
     /// <param name="action">The action the row stands for.</param>
@@ -38,40 +61,6 @@ public static class ActionRow
         KeyMode mode = KeyMode.Normal,
         ChipKeys? keys = null) =>
         (keys ?? ChipKeys.Default).ForAction(action, keyView, mode) ?? string.Empty;
-
-    /// <summary>One row of a hint that has a sentence.</summary>
-    /// <param name="hint">The hint; its first action names the key.</param>
-    /// <param name="keyView">The keymap view the row sits in.</param>
-    /// <param name="width">The frame width.</param>
-    /// <param name="glyphs">The characters to draw with.</param>
-    /// <param name="keys">The lookup; null uses the default keymap.</param>
-    public static StyledLine Line(
-        KeyHint hint,
-        string keyView,
-        int width,
-        GraphGlyphSet glyphs,
-        ChipKeys? keys = null) =>
-        Line(KeysOf(hint.Actions[0], keyView, keys: keys), hint.Detail ?? hint.Description, width, glyphs);
-
-    /// <summary>One row: <paramref name="keys"/> left, <paramref name="description"/> right.</summary>
-    /// <param name="keys">The key text.</param>
-    /// <param name="description">What the key does.</param>
-    /// <param name="width">The frame width.</param>
-    /// <param name="glyphs">The characters to draw with.</param>
-    /// <param name="isAvailable">False draws the row dimmed (an answer that is not possible).</param>
-    public static StyledLine Line(
-        string keys,
-        string description,
-        int width,
-        GraphGlyphSet glyphs,
-        bool isAvailable = true) =>
-        OverlayBox.TwoColumns(
-            keys,
-            description,
-            width,
-            glyphs,
-            isAvailable ? SegmentRole.KeyLabel : SegmentRole.Faint,
-            SegmentRole.Faint);
 
     /// <summary>
     /// One answer row of a dialog: the key, two spaces, then what the answer does (a confirm dialog's yes and no, the
