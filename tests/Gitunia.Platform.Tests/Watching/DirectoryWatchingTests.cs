@@ -30,11 +30,9 @@ public sealed class DirectoryWatchingTests : IDisposable
         var renamed = Path.Combine(_root, "renamed.txt");
 
         File.WriteAllText(file, "content");
-        var created = await listener.ReadUntilAsync(file);
-        Assert.True(created[^1].IsCreation);
+        await listener.ReadUntilCreationAsync(file);
         File.Move(file, renamed);
-        var moved = await listener.ReadUntilAsync(renamed);
-        Assert.True(moved[^1].IsCreation);
+        await listener.ReadUntilCreationAsync(renamed);
         File.Delete(renamed);
         await listener.ReadUntilAsync(renamed);
     }
