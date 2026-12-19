@@ -29,6 +29,13 @@ public sealed record BranchSwitchAnswer(TabId TabId) : IPromptResult
     public AppCommand Answered(PromptAnswer answer) => new BranchSwitchChosen(TabId, answer.Choice ?? string.Empty);
 }
 
+/// <summary>The result of the copy picker.</summary>
+/// <param name="TabId">The tab.</param>
+public sealed record BranchCopyNameAnswer(TabId TabId) : IPromptResult
+{
+    public AppCommand Answered(PromptAnswer answer) => new BranchCopyNameChosen(TabId, answer.Choice ?? string.Empty);
+}
+
 /// <summary>The result of the delete list.</summary>
 /// <param name="TabId">The tab.</param>
 public sealed record BranchDeleteAnswer(TabId TabId) : IPromptResult

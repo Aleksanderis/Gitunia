@@ -74,6 +74,7 @@ public static class RowActions
         ActionIds.RebaseReword,
         ActionIds.RebaseDrop,
         ActionIds.GraphCopyHash,
+        ActionIds.BranchCopyName,
         ActionIds.GraphOpenDetails,
         ActionIds.GraphCompare,
     ];

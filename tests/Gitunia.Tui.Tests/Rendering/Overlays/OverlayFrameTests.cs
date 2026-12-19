@@ -220,7 +220,7 @@ public class OverlayFrameTests
         Assert.Equal(
             string.Join(
                 '\n',
-                " :                                                                        1/201 ",
+                " :                                                                        1/202 ",
                 "│ Branch                                                                       │",
                 "│ Create a branch and check it out                                   <space>bc │",
                 "│ Create a branch without checking out                               <space>bC │",
@@ -247,7 +247,7 @@ public class OverlayFrameTests
         Assert.Equal(
             string.Join(
                 '\n',
-                " :                                1/201 ",
+                " :                                1/202 ",
                 "| Branch                               |",
                 "| Create a branch and chec~  <space>bc |",
                 "| Create a branch without ~  <space>bC |",
@@ -470,7 +470,7 @@ public class OverlayFrameTests
                 "│  <space>brI │ Interactive rebase from the root commit          │",
                 "│             │ (selection ignored)                              │",
                 "│  <space>brf │ Fix up the commit into the one before it (asks   │",
-                "│ 1-18/64  Esc close  Tab next tab  list keys scroll             │",
+                "│ 1-18/65  Esc close  Tab next tab  list keys scroll             │",
                 "╰────────────────────────────────────────────────────────────────╯"),
             Text(frame));
     }

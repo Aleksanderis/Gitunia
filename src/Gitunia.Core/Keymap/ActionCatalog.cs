@@ -131,6 +131,7 @@ public static class ActionCatalog
 
     private static readonly HashSet<ActionId> CopyActions =
     [
+        ActionIds.BranchCopyName,
         ActionIds.GraphCopyHash,
         ActionIds.DetailCopyPath,
         ActionIds.DiffCopyFile,
@@ -191,6 +192,7 @@ public static class ActionCatalog
 
     private static readonly Dictionary<string, string> Titles = new()
     {
+        ["branch.copy-name"] = "Copy the branch name",
         ["branch.create"] = "Create a branch and check it out",
         ["branch.create-only"] = "Create a branch without checking out",
         ["branch.delete"] = "Delete the branch (asks first)",

@@ -118,6 +118,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `gd` | Normal | `detail.tab-details` | Show the Details tab |
 | `gc` | Normal | `detail.tab-changes` | Show the Changes tab |
 | `gf` | Normal | `detail.tab-files` | Show the Files tab |
+| `<space>by` | Normal | `branch.copy-name` | Copy the branch name |
 | `<space>bc` | Normal | `branch.create` | Create a branch and check it out |
 | `<space>bC` | Normal | `branch.create-only` | Create a branch without checking out |
 | `<space>bs` | Normal | `branch.switch` | Switch to a branch (check out) |

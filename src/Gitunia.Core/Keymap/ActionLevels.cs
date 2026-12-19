@@ -13,6 +13,7 @@ internal static class ActionLevels
         new Dictionary<string, CommandLevel>(StringComparer.Ordinal)
         {
             ["app.quit"] = CommandLevel.Everyday,
+            ["branch.copy-name"] = CommandLevel.Everyday,
             ["branch.create"] = CommandLevel.Everyday,
             ["branch.create-only"] = CommandLevel.Advanced,
             ["branch.delete"] = CommandLevel.Everyday,

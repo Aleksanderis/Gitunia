@@ -11,7 +11,7 @@ using Gitunia.Git.Refs.Models;
 namespace Gitunia.Core.Branches;
 
 /// <summary>
-/// Create, switch, rename, delete branches and set or unset their upstream (ux-workflows.md, workflow 3, "Branches"),
+/// Create, switch, rename, delete, copy the name of branches and set or unset their upstream (ux-workflows.md, workflow 3, "Branches"),
 /// as pure transitions <c>(BranchCommand, BranchContext) -> Effects</c>. A name is typed in a prompt, a switch checks
 /// out the branch under the cursor at once and asks in a type-to-filter prompt only when the cursor names no single
 /// branch, and a delete goes through the confirm dialog (a second one when the branch holds commits that nothing else
@@ -24,6 +24,8 @@ public static class BranchReducer
     /// <summary>Applies a command and returns the effects to run.</summary>
     public static ImmutableArray<AppEffect> Reduce(BranchCommand command, BranchContext context) => command switch
     {
+        BranchCopyNameChosen chosen => BranchCopies.Chosen(chosen.Name),
+        BranchCopyNameRequested request => BranchCopies.Request(request.Target, context),
         BranchCreateAtRequested request => CreateAt(request, context),
         BranchCreateRequested request => Create(request, context),
         BranchDeleteChosen chosen => DeleteChosen(chosen, context),

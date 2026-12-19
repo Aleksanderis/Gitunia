@@ -204,6 +204,7 @@ public static class ActionIds
 
     public static ActionId BranchCreateOnly { get; } = new("branch.create-only");
 
+    public static ActionId BranchCopyName { get; } = new("branch.copy-name");
     public static ActionId BranchDelete { get; } = new("branch.delete");
 
     public static ActionId BranchRename { get; } = new("branch.rename");

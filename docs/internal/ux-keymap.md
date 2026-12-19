@@ -41,7 +41,7 @@ The selected file row of the commit Changes and Files tabs and of both Changes v
 Actions without a key in the pane are not listed.
 The list depends on the row:
 
-- Graph commit: new branch (`bc`, `bC`), switch, tag create, delete, push, remote delete, merge, merge-commit, squash, rebase, interactive rebase, reset, cherry-pick, revert, fixup, reword, drop (quick rebase, #459), copy hash, mark or compare a commit (`<space>=`, #535), open details (`Enter`; the mouse route to the details pane; on screens under 14 rows the pane is hidden, so the row is left out and `Enter` shows a notice, #486, #490).
+- Graph commit: new branch (`bc`, `bC`), switch, copy branch name (`by`, #1560), tag create, delete, push, remote delete, merge, merge-commit, squash, rebase, interactive rebase, reset, cherry-pick, revert, fixup, reword, drop (quick rebase, #459), copy hash, mark or compare a commit (`<space>=`, #535), open details (`Enter`; the mouse route to the details pane; on screens under 14 rows the pane is hidden, so the row is left out and `Enter` shows a notice, #486, #490).
 - Sidebar local branch: switch, new branch, new-only, rename, delete, set and unset upstream, merge (three kinds), rebase, interactive rebase, reset, cherry-pick, revert. Remote branch: the same without rename, delete and upstream.
 - Sidebar tag: tag create, delete, push, remote delete, new branch, new-only, merge (three kinds), rebase, interactive rebase, reset, cherry-pick, revert.
 - Sidebar worktree: switch, open, add, remove, lock, unlock, prune.
