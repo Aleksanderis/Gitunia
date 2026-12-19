@@ -56,15 +56,24 @@ Colours are decided in one place: `PaletteTable` (`Gitunia.Tui.Views`) holds the
 
 At 16 colours the six meaning colours (accent, good, bad, remote, warn, info) are six different slots in every table (the light table has remote magenta and warn yellow; the classic console swaps accent and info to bright cyan and bright blue); muted text, hints and borders deliberately share bright black (they all mean "recede"), and the focused selection bar is told apart from muted text by the lighter muted-on-selection colour. Without colours each look has one use: reverse is the focused selection and chips, underline the unfocused selection, reverse underline errors, italic inactive tabs and hint chips (underline on the classic Windows console, which draws no italic), bold the selected tab of a pane without focus, so the three never share a plain underline.
 
-**Colour depth.** The scheme follows the terminal. 24-bit (`COLORTERM=truecolor`, also used for 256-colour terminals because Terminal.Gui has no 256-colour output of its own): the terminal's own colours (`theme = auto`), a theme file or the Catppuccin `dark` and `light` tables, checked by tests for a contrast ratio of at least 4.5 on a typical dark and light terminal background (3.0 for dividers), also on selected rows. 16-colour (`TERM` without `256color`, or a driver that cannot do 24-bit; a terminal that sets no `COLORTERM`, for example over ssh, gets it: set `COLORTERM=truecolor` to force 24-bit): only the 16 named colours, so the terminal's own theme decides the exact look; the focused selection is bright black (bold; blue in the classic Windows console), the unfocused one underlined; inactive tabs and hint chips are italic. `NO_COLOR` or `TERM=dumb`: text styles only (reverse video for the selection, underline when unfocused, italic for tab buttons and hint chips, bold for the selected tab of an unfocused pane, error reverse underline, warning bold, progress italic, notice plain, bold underline for search matches, underline for the current branch).
+**Colour depth.** The scheme follows the terminal. 24-bit (`COLORTERM=truecolor`, also used for 256-colour terminals because Terminal.Gui has no 256-colour output of its own): the terminal's own colours (`theme = auto`), a theme file or the Catppuccin `dark` and `light` tables, checked by tests for a contrast ratio of at least 4.5 on a typical dark and light terminal background (3.0 for dividers), also on selected rows (`auto` has its own ratios per contrast level, below). 16-colour (`TERM` without `256color`, or a driver that cannot do 24-bit; a terminal that sets no `COLORTERM`, for example over ssh, gets it: set `COLORTERM=truecolor` to force 24-bit): only the 16 named colours, so the terminal's own theme decides the exact look; the focused selection is bright black (bold; blue in the classic Windows console), the unfocused one underlined; inactive tabs and hint chips are italic. `NO_COLOR` or `TERM=dumb`: text styles only (reverse video for the selection, underline when unfocused, italic for tab buttons and hint chips, bold for the selected tab of an unfocused pane, error reverse underline, warning bold, progress italic, notice plain, bold underline for search matches, underline for the current branch).
 **Following the terminal (#1548).** `theme = auto` (the default) builds the 24-bit table from the terminal's answers to OSC 10 (text), OSC 11 (background) and OSC 4 (the 16 palette colours), read before the UI starts (one write, ended by the DA1 reply, 50 ms timeout; skipped when not interactive, at `NO_COLOR`, for `TERM` unset, `dumb` or `linux`, and on Windows, #1549). `PaletteTable.Terminal` does it:
 
-- The page and the body text stay the terminal's default (`Color.None`); only if its text does not read on the page or on a tinted row (Solarized) is it nudged.
-- Accents, lanes and chips are the palette colours 1 to 6 (lanes also the bright ones that differ; the accents never take the bright ones, which several themes fill with greys), each moved towards white or black until it reaches the contrast rule (4.5 on the page and quiet tints, 3.5 on the selection bar).
+- The page and the body text stay the terminal's default; only if its text does not read on the page or on a tinted row (by the ratio of the contrast level) is it moved.
+- Accents, lanes and chips are the palette colours 1 to 6 (lanes also the bright ones that differ; the accents never take the bright ones, which several themes fill with greys), each moved towards white or black until it reaches the ratio of the contrast level.
 - Muted text, borders, the selection, range, group, bar and tab tints and the changed-word tints are blends of the foreground, the blue or the line colour with the background.
+- Contrast level (#1556, config `contrast`, Settings "Auto theme contrast", previewed live; other themes ignore it):
+
+| Level | Text and palette | Accents on the selection bar | Muted | Whitespace marks | Dividers |
+|---|---|---|---|---|---|
+| `terminal` (default) | 2.0 (so as the terminal reports them) | 2.0, raised on the selected row only | 2.0 | 1.5 | 1.5 |
+| `readable` | 4.5 | 3.5 | 4.5 | 2.2 | 3.0 |
+| `high` | 7.0 | 4.5 | 5.5 | 3.0 | 4.5 |
+
+  At `terminal` the tints are also scaled to the theme: below a 7:1 text contrast they get weaker by the same share, down to half. A ratio that white or black cannot reach gives white or black.
 - Anything short of all 18 answers, or no answer: the 16 named colours (the terminal maps them to its own theme), light or dark by the background answer, else `COLORFGBG`, else dark.
 
-While the UI runs, a theme change is picked up without a restart: Gitunia turns on colour scheme reports (DEC mode 2031) and focus reports, and after a report or a focus-in (debounced 100 ms) sends the queries again without stopping the UI (one query at a time: a trigger during one asks again after it); the colours are applied when all 18 replies are in and differ, an incomplete set is dropped after 1 s. The light or dark value of the report is ignored (it follows the desktop, not the background). A focus-in asks only a terminal that answered all of them before. Choosing `auto` in the settings screen asks at once. A named theme, `dark` and `light` are never changed by the terminal.
+While the UI runs, a theme change is picked up without a restart: Gitunia turns on colour scheme reports (DEC mode 2031) and focus reports, and after a report or a focus-in (debounced 100 ms) sends the queries again without stopping the UI (one query at a time: a trigger during one asks again after it); the colours are applied when all 18 replies are in and differ, an incomplete set is dropped after 1 s. The light or dark value of the report is ignored (it follows the desktop, not the background). A focus-in asks only a terminal that answered all of them before. Choosing `auto` in the settings screen asks at once. A named theme, `dark` and `light` are never changed by the terminal or by the contrast level.
 
 Limits:
 
@@ -131,6 +140,8 @@ The file is read once at startup and never modified by the loader; the settings 
   // auto (default: the terminal's own colours) or a theme file name such as "catppuccin-mocha" or "tokyo-night".
   // The older values dark and light still work (Catppuccin Mocha and Latte).
   "theme": "auto",
+  // Contrast of theme auto: terminal (default, the colours as they are), readable (4.5:1) or high (about 7:1).
+  "contrast": "terminal",
   // Tab chips show the checked-out branch after the name (default false: it makes tabs long).
   "tabs": { "showBranch": false },
   // Folders the repository picker scans for repositories (default: Projects, src, code, dev, ... below the home folder).
@@ -177,6 +188,7 @@ The file is read once at startup and never modified by the loader; the settings 
   Unbind the other key first (earlier entry) if you want the shorter one.
 - Config can rebind guard rails too (a key for `confirm.yes` in Confirm mode, `Esc`, the quit key); it is the user's file and an entry is accepted as long as no conflict arises.
 - Options (#453), read by `OptionsConfigurator` (Core, pure; the folder check is injected).
+  `contrast` (#1556): `terminal` (default), `readable` or `high` (any case); another value is reported and `terminal` applies. See "Following the terminal". Applied at once from the settings screen (Appearance).
   `tabs.showBranch`: a boolean; a `tabs` that is not an object or a non-boolean value is reported and false applies.
   `scanRoots`: a list of absolute paths, a leading `~` stands for the home folder; it replaces the conventional folders, an empty list turns discovery off, and the picker scans these folders only (depth and count limits unchanged).
   An entry that is not a string, is relative (never resolved against the process working directory) or is not an existing folder is reported by index (`scanRoots[2]`) and skipped; if no entry of a non-empty list is usable, or the value is not a list, the conventional folders apply.

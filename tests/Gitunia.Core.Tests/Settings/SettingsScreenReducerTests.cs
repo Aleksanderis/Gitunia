@@ -267,6 +267,50 @@ public class SettingsScreenReducerTests
     }
 
     [Fact]
+    public void GivenTheContrastList_WhenMovingAndEscaping_ThenEachLevelIsPreviewedAndTheFileOneComesBack()
+    {
+        var levels = OpenContrastList();
+
+        var down = Reduce(levels, new SettingsActionPressed(ActionIds.ListDown, null));
+        var back = Reduce(down.Session, new SettingsActionPressed(ActionIds.NavigateBack, null));
+
+        Assert.Equal(ContrastLevel.Readable, down.Effects.OfType<ApplySettingsContrastEffect>().Single().Contrast);
+        Assert.Equal(ContrastLevel.Terminal, back.Effects.OfType<ApplySettingsContrastEffect>().Single().Contrast);
+        Assert.Empty(down.Effects.OfType<WriteSettingEffect>());
+    }
+
+    [Fact]
+    public void GivenAPreviewedContrast_WhenKeptAndWritten_ThenItIsWrittenAndStays()
+    {
+        var levels = Reduce(OpenContrastList(), new SettingsActionPressed(ActionIds.ListDown, 2)).Session;
+
+        var kept = Reduce(levels, new SettingsActionPressed(ActionIds.SettingsActivate, null));
+        var write = kept.Effects.OfType<WriteSettingEffect>().Single();
+        var after = Parse("{ \"contrast\": \"high\" }");
+        var written = Reduce(kept.Session, Written(write, ConfigWriteStatus.Written, after));
+
+        Assert.Equal("\"high\"", write.Json);
+        Assert.Empty(kept.Effects.OfType<ApplySettingsContrastEffect>());
+        Assert.Empty(written.Effects.OfType<ApplySettingsContrastEffect>());
+        Assert.Equal(ContrastLevel.High, written.Session.ShownContrast);
+    }
+
+    [Fact]
+    public void GivenAPreviewedContrast_WhenTheWriteIsRefused_ThenThePreviousLevelIsRestored()
+    {
+        var levels = Reduce(OpenContrastList(), new SettingsActionPressed(ActionIds.ListDown, null)).Session;
+
+        var kept = Reduce(levels, new SettingsActionPressed(ActionIds.SettingsActivate, null));
+        var write = kept.Effects.OfType<WriteSettingEffect>().Single();
+        var refused = Reduce(kept.Session, new SettingsWritten(write.Commit, Result(ConfigWriteStatus.Stale,
+            "changed on disk"), null));
+
+        Assert.Equal(
+            ContrastLevel.Terminal,
+            refused.Effects.OfType<ApplySettingsContrastEffect>().Single().Contrast);
+    }
+
+    [Fact]
     public void GivenAFolderBox_WhenItOpensAndEscapeIsPressed_ThenInsertModeComesAndGoes()
     {
         var onRoots = Open(scanRoots: true);
@@ -509,6 +553,14 @@ public class SettingsScreenReducerTests
         var opened = Reduce(Busy(), Read(SettingsReadIntent.OpenAtTheme, string.Empty)).Session;
 
         return Reduce(opened, new SettingsActionPressed(ActionIds.SettingsActivate, null)).Session;
+    }
+
+    private static SettingsSession OpenContrastList()
+    {
+        var opened = Reduce(Busy(), Read(SettingsReadIntent.OpenAtTheme, string.Empty)).Session;
+        var onContrast = Reduce(opened, new SettingsActionPressed(ActionIds.ListDown, null)).Session;
+
+        return Reduce(onContrast, new SettingsActionPressed(ActionIds.SettingsActivate, null)).Session;
     }
 
     private static SettingsSession Typed(SettingsSession session, string text) =>

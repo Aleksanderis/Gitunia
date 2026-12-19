@@ -29,6 +29,15 @@ public sealed record SettingsSession(
     ThemeChoice? Pending,
     ThemeChoice? Shown)
 {
+    /// <summary>The contrast of the file the running app uses.</summary>
+    public ContrastLevel? CommittedContrast { get; init; }
+
+    /// <summary>The contrast just kept, until its write is answered.</summary>
+    public ContrastLevel? PendingContrast { get; init; }
+
+    /// <summary>The contrast on screen.</summary>
+    public ContrastLevel? ShownContrast { get; init; }
+
     public static SettingsSession Empty { get; } = new(
         null,
         string.Empty,

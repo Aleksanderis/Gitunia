@@ -96,6 +96,11 @@ public static class Palette
             }
         }
 
+        if (!role.KeepsBackground && segment.Role != SegmentRole.WhitespaceMark)
+        {
+            foreground = PaletteTable.EnsureReadable(foreground, background, colors.SelectedRowContrast);
+        }
+
         return new Attribute(foreground, background, style | (isFocused ? colors.SelectionFocusedStyle : colors.SelectionDimStyle));
     }
 
@@ -112,7 +117,7 @@ public static class Palette
         if (!role.KeepsBackground)
         {
             background = colors.RangeBackground;
-            var minimum = segment.Role == SegmentRole.WhitespaceMark ? PaletteTable.SubtleContrast : PaletteTable.ReadableContrast;
+            var minimum = segment.Role == SegmentRole.WhitespaceMark ? colors.MarkContrast : colors.TextContrast;
             foreground = PaletteTable.EnsureReadable(foreground, background, minimum);
         }
         else if (IsChangedWord(segment.Role) && background != Color.None && colors.RangeBackground != Color.None)
@@ -121,8 +126,8 @@ public static class Palette
             // a selected character stays apart from the word around it.
             background = PaletteTable.Blend(background, colors.RangeBackground, ChangedWordRangeShare);
             var minimum = segment.Role is SegmentRole.WhitespaceMarkAddedWord or SegmentRole.WhitespaceMarkRemovedWord
-                ? PaletteTable.SubtleContrast
-                : PaletteTable.ReadableContrast;
+                ? colors.MarkContrast
+                : colors.TextContrast;
             foreground = PaletteTable.EnsureReadable(foreground, background, minimum);
         }
 
@@ -203,7 +208,7 @@ public static class Palette
             SegmentRole.RepositoryTab => new RoleAppearance(Color.None, colors.TabButtonBackground, colors.ButtonStyle, true),
             SegmentRole.RepositoryTabKey =>
                 new RoleAppearance(
-                    PaletteTable.EnsureReadable(colors.Accent, colors.TabButtonBackground, PaletteTable.ReadableContrast),
+                    PaletteTable.EnsureReadable(colors.Accent, colors.TabButtonBackground, colors.TextContrast),
                     colors.TabButtonBackground,
                     colors.ButtonStyle | TextStyle.Bold,
                     true),

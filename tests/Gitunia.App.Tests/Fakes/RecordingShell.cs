@@ -29,6 +29,8 @@ public sealed class RecordingShell : IShellEffects
 
     public List<ThemeChoice> AppliedThemes { get; } = [];
 
+    public List<ContrastLevel> AppliedContrasts { get; } = [];
+
     public List<RouteActionEffect> Routed { get; } = [];
 
     public int EditorOpened { get; private set; }
@@ -90,6 +92,8 @@ public sealed class RecordingShell : IShellEffects
     public void StageResolvedConflict(StageResolvedConflictEffect effect) => StagedConflicts.Add(effect);
 
     public void ApplyOptions(ConfigOptions options) => AppliedOptions.Add(options);
+
+    public void ApplyContrast(ContrastLevel contrast) => AppliedContrasts.Add(contrast);
 
     public void ApplyTheme(ThemeChoice theme) => AppliedThemes.Add(theme);
 

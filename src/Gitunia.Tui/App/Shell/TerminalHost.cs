@@ -128,7 +128,8 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, ITerminalCol
             _config.Theme,
             _config.Startup.Themes,
             _config.TerminalColors,
-            _config.PaintsTerminalPage);
+            _config.PaintsTerminalPage,
+            _config.Contrast);
         if (_application.Driver is { } driver)
         {
             driver.Force16Colors = _driverForces16Colors || palette.Depth == ColorDepth.Ansi16;

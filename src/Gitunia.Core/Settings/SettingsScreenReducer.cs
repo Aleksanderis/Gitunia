@@ -60,7 +60,7 @@ public static partial class SettingsScreenReducer
     {
         var effects = new List<AppEffect>();
         var next = Apply(session, command, effects);
-        next = SyncTheme(next, effects);
+        next = SyncLook(next, effects);
 
         return new SettingsUpdate(next, [.. effects]);
     }

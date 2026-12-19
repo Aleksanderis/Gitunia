@@ -70,6 +70,20 @@ public sealed class OptionsApplier(
         targets.Colors.Request();
     }
 
+    /// <summary>The contrast of the auto theme on screen changed: the palette is rebuilt and every view repainted.</summary>
+    /// <param name="contrast">The contrast to show.</param>
+    public void ApplyContrast(ContrastLevel contrast)
+    {
+        if (config.Contrast == contrast)
+        {
+            return;
+        }
+
+        config.ChangeContrast(contrast);
+        targets.Terminal.ConfigurePalette();
+        targets.View.RefreshPalette();
+    }
+
     // The caps change the graph labels and the line style the graph lanes: every tab's graph is redrawn with the new set.
     private void ApplyGlyphs(ConfigOptions options)
     {

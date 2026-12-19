@@ -111,6 +111,100 @@ public sealed class TerminalPaletteTests
     }
 
     [Theory]
+    [InlineData("dim-dark")]
+    [InlineData("dim-light")]
+    public void GivenADimPalette_WhenAsTheTerminal_ThenTextAndPaletteColoursAreTheTerminalsOwn(string name)
+    {
+        var terminal = SamplePalettes.Get(name);
+
+        var colors = TableOf(terminal, ContrastLevel.Terminal);
+
+        Assert.Equal(Color.None, colors.BaseForeground);
+        Assert.Equal(terminal.Ansi[4], ToRgb(colors.Accent));
+        Assert.Equal(terminal.Ansi[2], ToRgb(colors.Good));
+        Assert.Equal(terminal.Ansi[1], ToRgb(colors.Bad));
+    }
+
+    [Theory]
+    [InlineData("dim-dark", ContrastLevel.Terminal, 2.0)]
+    [InlineData("dim-light", ContrastLevel.Terminal, 2.0)]
+    [InlineData("dim-dark", ContrastLevel.Readable, 4.5)]
+    [InlineData("dim-light", ContrastLevel.Readable, 4.5)]
+    [InlineData("dim-dark", ContrastLevel.High, 7.0)]
+    [InlineData("dim-light", ContrastLevel.High, 7.0)]
+    public void GivenADimPalette_WhenAtALevel_ThenTextAndAccentsReachItsRatio(
+        string name,
+        ContrastLevel contrast,
+        double minimum)
+    {
+        var terminal = SamplePalettes.Get(name);
+        var colors = TableOf(terminal, contrast);
+        SegmentRole[] roles =
+            [SegmentRole.Plain, SegmentRole.LocalBranch, SegmentRole.CurrentBranch, SegmentRole.DiffRemoved];
+        foreach (var role in roles)
+        {
+            var attribute = Palette.For(new StyledSegment("x", role), false, false, colors);
+            var ratio = Contrast(Resolve(attribute.Foreground, terminal.Foreground), terminal.Background);
+
+            Assert.True(ratio >= minimum, $"{role}: {ratio:F2}");
+        }
+
+        Assert.True(Contrast(ToRgb(colors.Accent), terminal.Background) >= minimum, "accent");
+    }
+
+    [Theory]
+    [InlineData("dim-dark")]
+    [InlineData("dim-light")]
+    public void GivenADimPalette_WhenRaisingTheLevel_ThenMutedTextAndAccentsOnlyGetStronger(string name)
+    {
+        var terminal = SamplePalettes.Get(name);
+        ContrastLevel[] levels = [ContrastLevel.Terminal, ContrastLevel.Readable, ContrastLevel.High];
+
+        var muted = levels
+            .Select(level => Contrast(ToRgb(TableOf(terminal, level).Muted), terminal.Background))
+            .ToList();
+        var accent = levels
+            .Select(level => Contrast(ToRgb(TableOf(terminal, level).Accent), terminal.Background))
+            .ToList();
+
+        Assert.True(muted[0] < muted[1] && muted[1] < muted[2], string.Join(' ', muted));
+        Assert.True(accent[0] < accent[1] && accent[1] < accent[2], string.Join(' ', accent));
+    }
+
+    [Theory]
+    [InlineData("dim-dark")]
+    [InlineData("dim-light")]
+    public void GivenADimPaletteAsTheTerminal_WhenDrawingSelectedRows_ThenTheyStandOutAndStayVisible(string name)
+    {
+        var terminal = SamplePalettes.Get(name);
+        var colors = TableOf(terminal, ContrastLevel.Terminal);
+        var page = terminal.Background;
+
+        Assert.True(Contrast(ToRgb(colors.SelectionFocused), page) >= 1.15);
+        Assert.True(Contrast(ToRgb(colors.SelectionFocused), page) > Contrast(ToRgb(colors.SelectionDim), page));
+        foreach (var role in Enum.GetValues<SegmentRole>().Where(role => role is not SegmentRole.WhitespaceMark))
+        {
+            var attribute = Palette.For(new StyledSegment("x", role), true, true, colors);
+            var foreground = Resolve(attribute.Foreground, terminal.Foreground);
+            var ratio = Contrast(foreground, Resolve(attribute.Background, page));
+
+            Assert.True(ratio >= 1.5, $"{role}: {ratio:F2}");
+        }
+    }
+
+    [Fact]
+    public void GivenAnInvisiblePaletteColour_WhenAsTheTerminal_ThenOnlyItIsMoved()
+    {
+        var sample = SamplePalettes.Get("dim-dark");
+        var terminal = new TerminalColors(sample.Foreground, sample.Background, sample.Ansi.SetItem(4, 0x141c14));
+
+        var colors = TableOf(terminal, ContrastLevel.Terminal);
+
+        Assert.True(Contrast(ToRgb(colors.Accent), terminal.Background) >= 2.0);
+        Assert.Equal(terminal.Ansi[2], ToRgb(colors.Good));
+    }
+
+    [Theory]
     [InlineData(ColorDepth.TrueColor)]
     [InlineData(ColorDepth.Ansi256)]
     public void GivenNoTerminalColours_WhenFollowingTheTerminal_ThenTheSixteenNamedColoursApply(ColorDepth depth)
@@ -185,8 +279,9 @@ public sealed class TerminalPaletteTests
         Assert.NotEqual(Color.None, table.BaseForeground);
     }
 
-    private static PaletteTable TableOf(TerminalColors terminal) =>
-        PaletteTable.For(new PaletteSettings(ColorDepth.TrueColor, false).FollowTerminal(terminal));
+    private static PaletteTable TableOf(TerminalColors terminal, ContrastLevel contrast = ContrastLevel.Readable) =>
+        PaletteTable.For(
+            (new PaletteSettings(ColorDepth.TrueColor, false) { Contrast = contrast }).FollowTerminal(terminal));
 
     private static double MinimumFor(SegmentRole role) => role switch
     {
