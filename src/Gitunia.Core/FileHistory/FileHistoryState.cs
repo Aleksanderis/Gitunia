@@ -17,7 +17,8 @@ namespace Gitunia.Core.FileHistory;
 /// <param name="SelectedIndex">Index into <paramref name="Entries"/>.</param>
 /// <param name="Diff">The diff of the highlighted commit, null while it is read or when there is no commit.</param>
 /// <param name="DiffFailure">Why the diff could not be read, empty when it could.</param>
-/// <param name="DiffScroll">The first diff row shown.</param>
+/// <param name="DiffScroll">How far the right side is scrolled: the lines of the commit details that did not fit,
+/// then the diff rows.</param>
 /// <param name="DiffColumn">The first diff text column shown (sideways scroll); 0 shows the lines from their start.</param>
 /// <param name="Range">The lines the history follows, null for the whole file.</param>
 public sealed record FileHistoryState(
@@ -54,10 +55,13 @@ public sealed record FileHistoryState(
     public FileHistoryState ScrollSideways(int columns, int widest) =>
         this with { DiffColumn = Math.Clamp(DiffColumn + columns, 0, Math.Max(0, widest - 1)) };
 
-    /// <summary>The diff scrolled by <paramref name="rows"/>, kept inside the document.</summary>
-    public FileHistoryState ScrollBy(int rows)
+    /// <summary>The right side scrolled by <paramref name="rows"/>: first through the part of the commit details
+    /// that does not fit (<paramref name="detailsOverflow"/> lines), then through the diff, kept inside it.</summary>
+    /// <param name="rows">The rows to move; negative scrolls up.</param>
+    /// <param name="detailsOverflow">The lines of the commit details below what is shown of them.</param>
+    public FileHistoryState ScrollBy(int rows, int detailsOverflow = 0)
     {
-        var last = Math.Max(0, (Diff?.Rows.Count ?? 0) - 1);
+        var last = Math.Max(0, (Diff?.Rows.Count ?? 0) - 1) + detailsOverflow;
 
         return this with { DiffScroll = Math.Clamp(DiffScroll + rows, 0, last) };
     }

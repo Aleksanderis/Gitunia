@@ -117,7 +117,7 @@ public static class FileHistoryReducer
         FileHistoryActionPressed pressed)
     {
         var action = pressed.Action;
-        var half = Math.Max(1, pressed.PageRows / 2);
+        var half = Math.Max(1, (pressed.DiffRows > 0 ? pressed.DiffRows : pressed.PageRows) / 2);
         var steps = Math.Max(1, pressed.Count ?? 1);
         int? rows = null;
         if (action == ActionIds.DiffScrollDown)
@@ -150,7 +150,7 @@ public static class FileHistoryReducer
             return With(session, history.ScrollSideways(shift, pressed.WidestColumns));
         }
 
-        return rows is { } scrolled ? With(session, history.ScrollBy(scrolled)) : null;
+        return rows is { } scrolled ? With(session, history.ScrollBy(scrolled, pressed.DetailsOverflow)) : null;
     }
 
     private static FileHistoryUpdate Move(
@@ -276,7 +276,6 @@ public static class FileHistoryReducer
         {
             Diff = loaded.Document,
             DiffFailure = string.Empty,
-            DiffScroll = 0,
             DiffColumn = 0,
         });
     }

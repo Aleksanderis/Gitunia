@@ -118,26 +118,14 @@ public static class DetailContentBuilder
             rows.Add(Labelled("stash", new StyledSegment(stashName, SegmentRole.Hash)));
         }
 
-        rows.Add(Labelled("commit", new StyledSegment(entry.Id.ToString(), SegmentRole.Hash)));
         if (details is not null)
         {
-            AddPeople(rows, details);
-            if (details.IsComparison)
-            {
-                rows.Add(Labelled("compare", new StyledSegment(CompareText(details), SegmentRole.Hash)));
-            }
-            else if (!details.IsStash)
-            {
-                // The parents of a stash commit are internal (base, index, untracked files): not listed.
-                AddParents(rows, details);
-            }
+            rows.AddRange(CommitRows(entry.Id, details, entry.Decorations, links));
 
-            AddRefs(rows, entry.Decorations);
-            rows.Add(Blank());
-            AddMessage(rows, details.Message, links);
             return rows;
         }
 
+        rows.Add(CommitRow(entry.Id));
         AddRefs(rows, entry.Decorations);
         rows.Add(Blank());
         rows.Add(Plain(Indent + entry.Subject));
@@ -145,6 +133,39 @@ public static class DetailContentBuilder
         rows.Add(Status(entry, state, stashName));
         return rows;
     }
+
+    /// <summary>The rows of one commit as the Details tab shows them: hash, people, parents, refs and message.</summary>
+    /// <param name="id">The commit.</param>
+    /// <param name="details">Its details.</param>
+    /// <param name="decorations">The refs that point at it.</param>
+    /// <param name="links">The tracker rules; references in the message become links.</param>
+    internal static List<DetailRow> CommitRows(
+        ObjectId id,
+        CommitDetails details,
+        IReadOnlyList<CommitDecoration> decorations,
+        IssueTrackerLinks links)
+    {
+        var rows = new List<DetailRow> { CommitRow(id) };
+        AddPeople(rows, details);
+        if (details.IsComparison)
+        {
+            rows.Add(Labelled("compare", new StyledSegment(CompareText(details), SegmentRole.Hash)));
+        }
+        else if (!details.IsStash)
+        {
+            // The parents of a stash commit are internal (base, index, untracked files): not listed.
+            AddParents(rows, details);
+        }
+
+        AddRefs(rows, decorations);
+        rows.Add(Blank());
+        AddMessage(rows, details.Message, links);
+
+        return rows;
+    }
+
+    private static DetailRow CommitRow(ObjectId id) =>
+        Labelled("commit", new StyledSegment(id.ToString(), SegmentRole.Hash));
 
     // The tree style puts folder rows above the first file; the cursor lands on the first file.
     private static int FirstFileRowOf(List<DetailRow> rows)
