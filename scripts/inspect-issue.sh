@@ -38,8 +38,9 @@ body="$(mktemp)"
     echo "<sub>Code inspection workflow · rewritten by every run with findings</sub>"
 } > "$body"
 
-number="$(gh issue list --state open --author "app/github-actions" --limit 200 --json number,title \
-    --jq "map(select(.title == \"$title\")) | .[0].number // \"\"")"
+# Filtered here: `gh issue list --author app/github-actions` finds nothing.
+number="$(gh issue list --state open --limit 1000 --json number,title,author \
+    --jq "map(select(.title == \"$title\" and .author.login == \"app/github-actions\")) | .[0].number // \"\"")"
 
 if [[ -n "$number" ]]; then
     gh issue edit "$number" --body-file "$body"

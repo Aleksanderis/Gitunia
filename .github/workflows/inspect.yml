@@ -8,7 +8,7 @@ on:
     - cron: "17 3 * * *"
   workflow_dispatch:
   pull_request:
-    paths: [.github/workflows/inspect.yml, scripts/inspect.sh, scripts/inspect-issue.sh, dotnet-tools.json]
+    paths: [.github/workflows/inspect.yml, scripts/inspect.sh, scripts/inspect-issue.sh, scripts/test-inspect-issue.sh, dotnet-tools.json]
 
 permissions:
   actions: read
@@ -48,6 +48,9 @@ jobs:
         if: steps.changed.outputs.run == 'true'
         with:
           global-json-file: global.json
+      - name: Issue script test (fake gh)
+        if: steps.changed.outputs.run == 'true'
+        run: scripts/test-inspect-issue.sh
       - name: Build
         if: steps.changed.outputs.run == 'true'
         run: dotnet build
