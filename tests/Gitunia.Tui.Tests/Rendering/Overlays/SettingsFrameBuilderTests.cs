@@ -87,6 +87,31 @@ public class SettingsFrameBuilderTests
     }
 
     [Theory]
+    [InlineData(80, 25)]
+    [InlineData(102, 27)]
+    [InlineData(200, 60)]
+    public void GivenATallScreen_WhenAnySettingIsSelected_ThenItsHelpShowsInFull(int width, int height)
+    {
+        var layout = SettingsLayout.For(width, height)!;
+        foreach (var definition in SettingsRegistry.All)
+        {
+            var state = Open().WithLayout(layout.IsCollapsed).Reveal(definition);
+
+            var frame = SettingsFrameBuilder.Build(state, width, height, GraphGlyphSet.Unicode)!;
+
+            var shown = frame.Lines
+                .Skip(layout.RuleLine + 1)
+                .Take(layout.HelpRows)
+                .Select(line => line.Text.Trim('│', ' '));
+            var expected = $"{definition.Help} {definition.Detail}".Trim();
+            Assert.Equal(Words(expected), Words(string.Join(' ', shown)));
+        }
+    }
+
+    private static string Words(string text) =>
+        string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    [Theory]
     [InlineData(39, 30)]
     [InlineData(80, 11)]
     public void GivenAScreenUnder40x12_WhenRendering_ThenOnlyATooSmallLineShows(int width, int height)

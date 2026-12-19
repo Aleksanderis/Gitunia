@@ -11,7 +11,14 @@ namespace Gitunia.Tui.Rendering.Overlays;
 /// <param name="CategoryWidth">Inner columns of the categories column, 0 when collapsed.</param>
 /// <param name="IsCollapsed">One list with category headings instead of two columns.</param>
 /// <param name="IsTooSmall">Only a "terminal too small" line fits.</param>
-public sealed record SettingsLayout(int Width, int BodyRows, int CategoryWidth, bool IsCollapsed, bool IsTooSmall)
+/// <param name="HelpRows">Lines of the help under the lists, more on a taller screen.</param>
+public sealed record SettingsLayout(
+    int Width,
+    int BodyRows,
+    int CategoryWidth,
+    bool IsCollapsed,
+    bool IsTooSmall,
+    int HelpRows)
 {
     /// <summary>Under this many columns the categories collapse into the settings list.</summary>
     public const int CollapseBelowWidth = 80;
@@ -22,8 +29,13 @@ public sealed record SettingsLayout(int Width, int BodyRows, int CategoryWidth, 
     /// <summary>Under this many rows no layout fits.</summary>
     public const int MinimumScreenHeight = 12;
 
-    /// <summary>Rows around the lists: title, filter line, rule, two help lines, hint line and bottom edge.</summary>
-    public const int ChromeRows = 7;
+    // Title, filter line, rule, hint line and bottom edge: the rows around the lists that are not help.
+    private const int ChromeRows = 5;
+
+    // The help always has two lines; a taller screen gives it what the longest help needs, keeping the lists this long.
+    private const int MinimumHelpRows = 2;
+    private const int MaximumHelpRows = 5;
+    private const int RowsKeptForLists = 9;
 
     private const int MaximumWidth = 100;
     private const int MaximumBodyRows = 16;
@@ -56,8 +68,10 @@ public sealed record SettingsLayout(int Width, int BodyRows, int CategoryWidth, 
         var width = OverlayMetrics.WidthFor(MaximumWidth, screenWidth, ScreenMargin);
         var tooSmall = screenWidth < MinimumScreenWidth || screenHeight < MinimumScreenHeight;
         var collapsed = screenWidth < CollapseBelowWidth;
-        var body = Math.Clamp(screenHeight - ScreenMargin - ChromeRows, 1, MaximumBodyRows);
+        var room = screenHeight - ScreenMargin - ChromeRows;
+        var help = Math.Clamp(room - RowsKeptForLists, MinimumHelpRows, MaximumHelpRows);
+        var body = Math.Clamp(room - help, 1, MaximumBodyRows);
 
-        return new SettingsLayout(width, body, collapsed ? 0 : CategoriesInnerWidth, collapsed, tooSmall);
+        return new SettingsLayout(width, body, collapsed ? 0 : CategoriesInnerWidth, collapsed, tooSmall, help);
     }
 }

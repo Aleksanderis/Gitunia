@@ -10,7 +10,7 @@ namespace Gitunia.Tui.Rendering.Overlays;
 
 /// <summary>
 /// Lays out the settings overlay (ux-settings.md, "Settings screen"): the categories on the left, the settings of the selected
-/// category on the right, a help line under the lists and a hint row. Under 80 columns the categories collapse into
+/// category on the right, the help under the lists and a hint row. Under 80 columns the categories collapse into
 /// one list with headings; under 40x12 only a "terminal too small" line is shown. Also finds what a click landed on.
 /// </summary>
 public static class SettingsFrameBuilder
@@ -26,9 +26,6 @@ public static class SettingsFrameBuilder
     private const string AnswerNoKey = "n";
     private const string AnswerNoLabel = "  keep it";
     private const string CategoryHelp = "Enter or l opens the category; j and k move between categories.";
-    private const int MaximumHelpLines = 2;
-
-
 
     /// <summary>The settings frame for a screen, or null when the screen is too small to show even a title.</summary>
     /// <param name="state">The settings state.</param>
@@ -411,35 +408,47 @@ public static class SettingsFrameBuilder
             var name = setting?.Name ?? string.Empty;
             var question = $"Remove \"{removal.Path}\" from {name}? The folder itself is not touched.";
 
-            return
+            List<StyledLine> asked =
             [
                 OverlayBox.Text(question, layout.Width, glyphs),
                 RemovalAnswers(layout.Width, glyphs),
             ];
+
+            while (asked.Count < layout.HelpRows)
+            {
+                asked.Add(OverlayBox.Text(string.Empty, layout.Width, glyphs));
+            }
+
+            return asked;
         }
 
         var texts = HelpTexts(state, layout);
         var hasNoRow = state.Selected is null && (state.Column != SettingsColumn.Categories || state.ListsAllCategories);
 
+        var firstRole = hasNoRow ? SegmentRole.EmptyText : SegmentRole.Faint;
+
         return
         [
-            OverlayBox.Text(texts[0], layout.Width, glyphs, hasNoRow ? SegmentRole.EmptyText : SegmentRole.Faint),
-            OverlayBox.Text(texts[1], layout.Width, glyphs, SegmentRole.Faint),
+            .. Enumerable.Range(0, layout.HelpRows).Select(index => OverlayBox.Text(
+                texts.ElementAtOrDefault(index) ?? string.Empty,
+                layout.Width,
+                glyphs,
+                index == 0 ? firstRole : SegmentRole.Faint)),
         ];
     }
 
-    // Two lines: the warning (if the file holds a bad value), what the setting does and where it is written.
-    private static string[] HelpTexts(SettingsState state, SettingsLayout layout)
+    // The warning (if the file holds a bad value), what the setting does and where it is written, wrapped.
+    private static List<string> HelpTexts(SettingsState state, SettingsLayout layout)
     {
         var width = layout.Width - OverlayBox.BorderWidth - 1;
         if (state.Column == SettingsColumn.Categories && !state.ListsAllCategories)
         {
-            return [CategoryHelp, string.Empty];
+            return [CategoryHelp];
         }
 
         if (state.Selected is not { } row)
         {
-            return [state.IsFiltering ? state.Matches.EmptyText ?? UiTexts.Nothing("show") : UiTexts.Nothing("show"), string.Empty];
+            return [state.IsFiltering ? state.Matches.EmptyText ?? UiTexts.Nothing("show") : UiTexts.Nothing("show")];
         }
 
         var definition = row.Definition;
@@ -447,9 +456,8 @@ public static class SettingsFrameBuilder
         {
             var entry = state.Reference[row.Index];
             var text = $"Action {entry.ActionId}. Enter shows the keys entry of config.json that binds it again.";
-            var lines = HelpFrameBuilder.WrapText(text, width);
 
-            return [lines.FirstOrDefault() ?? string.Empty, lines.ElementAtOrDefault(1) ?? string.Empty];
+            return HelpFrameBuilder.WrapText(text, width);
         }
 
         var warning = string.Empty;
@@ -459,13 +467,15 @@ public static class SettingsFrameBuilder
         }
 
         var wrapped = HelpFrameBuilder.WrapText($"{warning}{definition.Help} {definition.Detail}".Trim(), width);
-        var second = wrapped.ElementAtOrDefault(1) ?? string.Empty;
-        if (wrapped.Count > MaximumHelpLines)
+        if (wrapped.Count <= layout.HelpRows)
         {
-            second = string.Join(' ', wrapped.Skip(1));
+            return wrapped;
         }
 
-        return [wrapped.FirstOrDefault() ?? string.Empty, second];
+        // The last line takes the rest, so the box marks the cut with an ellipsis.
+        var last = string.Join(' ', wrapped.Skip(layout.HelpRows - 1));
+
+        return [.. wrapped.Take(layout.HelpRows - 1), last];
     }
 
     private static int EntriesTop(SettingsState state, IReadOnlyList<SettingsBodyEntry> entries, SettingsLayout layout)
