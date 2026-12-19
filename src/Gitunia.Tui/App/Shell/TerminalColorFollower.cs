@@ -123,7 +123,7 @@ public sealed class TerminalColorFollower(LiveConfig config, ITerminalColorPort 
 
     private void Apply(TerminalColors colors)
     {
-        if (colors.Equals(config.TerminalColors))
+        if (colors.Equals(config.TerminalColors) || IsStale(colors))
         {
             return;
         }
@@ -131,6 +131,14 @@ public sealed class TerminalColorFollower(LiveConfig config, ITerminalColorPort 
         config.ChangeTerminalColors(colors);
         Changed?.Invoke();
     }
+
+    // Tmux without reports of the outer terminal answers the old foreground and background with the new palette
+    // (#1550): the previous colours stay until both halves can be new.
+    private bool IsStale(TerminalColors colors) =>
+        config.Capabilities.CachesColors
+        && config.TerminalColors is { } previous
+        && colors.Foreground == previous.Foreground
+        && colors.Background == previous.Background;
 
     private void AskAgainIfTriggered()
     {
