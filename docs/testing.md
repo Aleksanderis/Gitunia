@@ -118,6 +118,8 @@ Short GIF and MP4 clips of a feature for social posts (Bluesky, Mastodon, X) are
 - Before reporting, pull a still from the middle of each section (`ffmpeg -ss <t> -i <name>.mp4 -frames:v 1 frame.png`; `TAPE_TIMELINE=1 scripts/tape-annotate.sh <tape> x y z` prints the cue times) and look at it: every caption readable at 1280 px, no overlay over the subject.
 - The report gives paths, sizes, dimensions, duration, a one-line timeline (second: section) and every deviation with its reason.
 
+**Image cards.** A clip is the wrong format for a list of keys: a post can carry up to four images instead, one idea each. `scripts/cards.tape` records stills of the real UI (VHS `Screenshot`) on the navigation clip's repository and tabs, and `scripts/make-cards.sh <raw-dir> <out-dir>` turns them into cards with `scripts/card.sh`: keycaps for the keys pressed (the one just pressed in white), a hint under each, one caption line, and a spotlight (the rest dimmed, a thin red outline and a label) on what changed. Record with `scripts/demo.sh --tape cards.tape --out <raw-dir>`. The same rules apply (readable at 1280 px, captions say what happens, the panel never covers the subject).
+
 **Cues in a tape.** `tape-annotate.sh` walks the tape's `Sleep`, `Type` and key lines (time 0 is the `Show` line) and reads comments: `# @section <caption>`, `# @key <keys>` (before the key is sent), `# @at <centre-x>` (where the strip and caption are centred, default 900), `# @box <x> <y> <w> <h> | <label> | <label-x> <label-y>` and `# @box off`. Each cue holds until the next of its kind.
 
 ### Landing page screenshots

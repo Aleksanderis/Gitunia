@@ -163,8 +163,8 @@ setup="$script_dir/${tape%.tape}.setup.sh"
 cd "$work"
 [ -f "$script_dir/$tape" ] || { echo "tape '$script_dir/$tape' not found" >&2; exit 2; }
 vhs "$script_dir/$tape" >&2
-# The tape's Output lines name the files it writes into the work dir.
+# The tape's Output and Screenshot lines name the files it writes into the work dir.
 while read -r _ name _; do
   mv "$work/$name" "$out_dir/$name"
   ls -l "$out_dir/$name" >&2
-done < <(grep -E '^Output ' "$script_dir/$tape")
+done < <(grep -E '^(Output|Screenshot) ' "$script_dir/$tape")
