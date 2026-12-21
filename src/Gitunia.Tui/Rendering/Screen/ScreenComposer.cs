@@ -50,7 +50,7 @@ public static class ScreenComposer
     {
         var lines = new List<StyledLine>(height);
         var bannerRows = BannerRenderer.Rows(model, height);
-        var frameHeight = height - bannerRows;
+        var frameHeight = height - bannerRows - (ScreenLayout.StatusRows(width, height) - 1);
         if (height > ScreenLayout.TabRow)
         {
             lines.Add(ChromeBuilder.Tabs(model, width, glyphs));
@@ -121,7 +121,7 @@ public static class ScreenComposer
 
         if (height > ScreenLayout.TabRow + 1)
         {
-            lines.Add(ChromeBuilder.Status(BannerRenderer.ForStatusBar(model, height), width, glyphs));
+            lines.AddRange(ChromeBuilder.StatusLines(BannerRenderer.ForStatusBar(model, height), width, height, glyphs));
         }
 
         return lines;
@@ -142,7 +142,7 @@ public static class ScreenComposer
     {
         var lines = new List<StyledLine>(height);
         var bannerRows = BannerRenderer.Rows(model, height);
-        var frameHeight = height - bannerRows;
+        var frameHeight = height - bannerRows - (ScreenLayout.StatusRows(width, height) - 1);
         if (height > ScreenLayout.TabRow)
         {
             lines.Add(ChromeBuilder.Tabs(model, width, glyphs));
@@ -213,7 +213,7 @@ public static class ScreenComposer
 
         if (height > ScreenLayout.TabRow + 1)
         {
-            lines.Add(ChromeBuilder.Status(BannerRenderer.ForStatusBar(model, height), width, glyphs));
+            lines.AddRange(ChromeBuilder.StatusLines(BannerRenderer.ForStatusBar(model, height), width, height, glyphs));
         }
 
         return lines;

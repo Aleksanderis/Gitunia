@@ -151,7 +151,7 @@ public class FooterHintClickTests
             string.Empty,
             Hints: hints);
 
-        var targets = ChromeBuilder.StatusTargets(model, 200, GraphGlyphSet.Unicode);
+        var targets = ChromeBuilder.StatusTargets(model, 200, 24, GraphGlyphSet.Unicode);
         var text = string.Concat(ChromeBuilder
             .Status(model, 200, GraphGlyphSet.Unicode).Segments.Select(segment => segment.Text));
 
@@ -167,7 +167,7 @@ public class FooterHintClickTests
         var model = new ScreenModel(
             "repo", null, 1, 1, "NORMAL", string.Empty, 1, 1, false, string.Empty);
 
-        var targets = ChromeBuilder.StatusTargets(model, 60, GraphGlyphSet.Unicode);
+        var targets = ChromeBuilder.StatusTargets(model, 60, 24, GraphGlyphSet.Unicode);
 
         Assert.All(targets, target => Assert.True(target.End <= 60));
     }

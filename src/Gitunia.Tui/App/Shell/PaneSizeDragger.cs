@@ -67,7 +67,7 @@ public sealed class PaneSizeDragger
             return;
         }
 
-        var frameHeight = ScreenLayout.FrameHeight(_chrome.ScreenSize.Height, _arrangements.HasBanner());
+        var frameHeight = ScreenLayout.FrameHeight(_chrome.ScreenSize.Width, _chrome.ScreenSize.Height, _arrangements.HasBanner());
         var sizes = PaneResizer.Drag(_arrangements.SizesOfActiveTab(), edge, column, row, frameHeight);
         if (_host.Workspace.ActiveTabId is { } tabId && _arrangements.SizesOfActiveTab() != sizes)
         {

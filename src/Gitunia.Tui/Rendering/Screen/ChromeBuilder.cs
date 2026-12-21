@@ -57,12 +57,38 @@ public static class ChromeBuilder
             .Build(SegmentRole.Status);
     }
 
-    /// <summary>The click targets of the hints the status bar draws (frame line 0, columns from the left edge).</summary>
+    /// <summary>The status bar's rows on a screen of <paramref name="height"/> rows: one, or two when the screen is tall
+    /// enough and the hints would be cut (<see cref="PaneSizing.StatusRows"/>). The first row holds the mode, position,
+    /// message and as many hints as fit; the second the hints that did not.</summary>
     /// <param name="model">The screen model.</param>
     /// <param name="width">The status bar width.</param>
+    /// <param name="height">The screen height.</param>
     /// <param name="glyphs">The characters the bar draws with.</param>
-    public static IReadOnlyList<FrameTarget> StatusTargets(ScreenModel model, int width, GraphGlyphSet glyphs)
+    public static IReadOnlyList<StyledLine> StatusLines(ScreenModel model, int width, int height, GraphGlyphSet glyphs)
     {
+        if (ScreenLayout.StatusRows(width, height) < 2)
+        {
+            return [Status(model, width, glyphs)];
+        }
+
+        var layout = TwoRows(model, width, glyphs);
+
+        return [layout.First, layout.Second];
+    }
+
+    /// <summary>The click targets of the hints the status bar draws (frame line 0 is its first row, columns from the left
+    /// edge).</summary>
+    /// <param name="model">The screen model.</param>
+    /// <param name="width">The status bar width.</param>
+    /// <param name="height">The screen height.</param>
+    /// <param name="glyphs">The characters the bar draws with.</param>
+    public static IReadOnlyList<FrameTarget> StatusTargets(ScreenModel model, int width, int height, GraphGlyphSet glyphs)
+    {
+        if (ScreenLayout.StatusRows(width, height) >= 2)
+        {
+            return TwoRows(model, width, glyphs).Targets;
+        }
+
         var hint = model.Update is { } notice && model.Picker is null ? UpdateHintText.For(notice, width) : string.Empty;
         var leftWidth = hint.Length == 0 ? width : width - TextWidth.Of(hint) - UpdateHintText.Gap;
         var spans = new List<HintSpan>();
@@ -71,11 +97,41 @@ public static class ChromeBuilder
         return HintTargets.Of(model.Hints ?? HintSet.For(PaneKind.Graph), spans, 0, 0);
     }
 
+    private sealed record StatusRowPair(StyledLine First, StyledLine Second, IReadOnlyList<FrameTarget> Targets);
+
+    private static StatusRowPair TwoRows(ScreenModel model, int width, GraphGlyphSet glyphs)
+    {
+        var hint = model.Update is { } notice && model.Picker is null ? UpdateHintText.For(notice, width) : string.Empty;
+        var leftWidth = hint.Length == 0 ? width : width - TextWidth.Of(hint) - UpdateHintText.Gap;
+        var hints = model.Hints ?? HintSet.For(PaneKind.Graph);
+        var spans = new List<HintSpan>();
+        var shown = new int[1];
+        var left = StatusLeft(model, leftWidth, glyphs, spans, shown);
+        var first = hint.Length == 0
+            ? left
+            : new LineBuilder(width, glyphs.Ellipsis)
+                .Append(left)
+                .Append(new string(' ', UpdateHintText.Gap), SegmentRole.Status)
+                .Append(hint, SegmentRole.StatusNotice)
+                .Build(SegmentRole.Status);
+        var targets = HintTargets.Of(hints, spans, 0, 0);
+        var rest = hints.Skip(shown[0]).ToList();
+        var second = new LineBuilder(width, glyphs.Ellipsis);
+        if (rest.Count > 0 && model.SearchLine is null && model.Picker is null)
+        {
+            var restSpans = HintBar.Append(second, HintBar.Items(rest), HintGap);
+            targets.AddRange(HintTargets.Of(rest, restSpans, 1, 0));
+        }
+
+        return new StatusRowPair(first, second.Build(SegmentRole.Status), targets);
+    }
+
     private static StyledLine StatusLeft(
         ScreenModel model,
         int width,
         GraphGlyphSet glyphs,
-        List<HintSpan>? spans = null)
+        List<HintSpan>? spans = null,
+        int[]? shown = null)
     {
         var position = model.Picker is { } picker ? PickerPosition(picker) : GraphPosition(model);
         var builder = new LineBuilder(width, glyphs.Ellipsis)
@@ -113,7 +169,7 @@ public static class ChromeBuilder
 
         if (model.SearchLine is null && model.Picker is null)
         {
-            AppendHints(builder, model.Hints ?? HintSet.For(PaneKind.Graph), spans);
+            AppendHints(builder, model.Hints ?? HintSet.For(PaneKind.Graph), spans, shown);
         }
 
         return builder.Build(SegmentRole.Status);
@@ -165,8 +221,19 @@ public static class ChromeBuilder
         _ => model.MessageIsFresh ? SegmentRole.StatusNoticeFresh : SegmentRole.StatusNotice,
     };
 
-    private static void AppendHints(LineBuilder builder, IReadOnlyList<KeyHint> hints, List<HintSpan>? spans)
+    // With <paramref name="shown"/> (a one-element holder) only the hints that fit are drawn and their count is stored,
+    // for the second row to continue with; without it the row is cut from the right.
+    private static void AppendHints(LineBuilder builder, IReadOnlyList<KeyHint> hints, List<HintSpan>? spans, int[]? shown)
     {
+        if (shown is not null)
+        {
+            var fitted = new List<HintSpan>();
+            shown[0] = HintBar.AppendFitting(builder, HintBar.Items(hints), HintGap, fitted);
+            spans?.AddRange(fitted);
+
+            return;
+        }
+
         var drawn = HintBar.Append(builder, HintBar.Items(hints), HintGap);
         spans?.AddRange(drawn);
     }

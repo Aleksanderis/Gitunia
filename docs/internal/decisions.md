@@ -358,3 +358,7 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 **UI:** `theme = auto` asks Windows Terminal for its colours too (#1549, owner; supersedes "Windows is not asked" of #1548): all 18 queries answer there, and a live scheme change not being picked up is accepted. Other Windows terminals stay on the 16 named colours (conhost gives no reliable answer).
 
 **UI:** Blame's switches follow the diff (#1583, owner, supersedes the Alt-w/Alt-m/Alt-c keys and chips of #1117): `<space>vi`/`vm`/`vo` and the `view ▾` dropdown (`<space>vv`); actions a screen offers for its line are key-and-label chips, never a key at one edge and a sentence at the other.
+
+## 2026-12-21
+
+**UI:** The status bar gets a second row for key hints from 30 rows up and under 190 columns (#1588, owner). The row count depends on the screen size alone (`PaneSizing.StatusRows`), not on the hints, so the Core reducers and every pane layout agree on the frame height without knowing the hints; the cost is a blank second row when the hints are short. Row 1 keeps mode, prefix, position, message and the update notice, hints fill row 1 then row 2 in declared (priority) order; 190 is just above the graph's full set (about 180 columns). Below 30 rows (80x24 included) nothing changes.

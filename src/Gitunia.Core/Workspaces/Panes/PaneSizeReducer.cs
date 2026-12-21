@@ -47,7 +47,7 @@ public static class PaneSizeReducer
             command.Count,
             view.FocusedPane,
             screen.Width,
-            PaneSizing.FrameHeight(screen.Height, OperationBannerBuilder.IsShown(tab.Operation)),
+            PaneSizing.FrameHeight(screen.Width, screen.Height, OperationBannerBuilder.IsShown(tab.Operation)),
             layout.IsDiffOpen);
         if (sizes is null)
         {

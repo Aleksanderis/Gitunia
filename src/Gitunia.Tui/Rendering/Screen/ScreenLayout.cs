@@ -47,14 +47,20 @@ public static class ScreenLayout
 
     /// <summary>The height the frame and its panes are laid out in: the screen less the banner row. Every pane rectangle,
     /// hit test and list viewport derives from it.</summary>
-    public static int FrameHeight(int screenHeight, bool hasBanner) => PaneSizing.FrameHeight(screenHeight, hasBanner);
+    public static int FrameHeight(int screenWidth, int screenHeight, bool hasBanner) =>
+        PaneSizing.FrameHeight(screenWidth, screenHeight, hasBanner);
+
+    /// <summary>Rows of the status bar: one, or two when the key hints need a second row (<see cref="PaneSizing.StatusRows"/>).</summary>
+    public static int StatusRows(int screenWidth, int screenHeight) => PaneSizing.StatusRows(screenWidth, screenHeight);
 
     /// <summary>The row of the frame's bottom edge in a frame of <paramref name="frameHeight"/> rows (<see cref="FrameHeight"/>).</summary>
     public static int FrameBottom(int frameHeight) => Math.Max(0, frameHeight - 2);
 
     /// <summary>The row of the banner, between the frame's bottom edge and the status bar; meaningful while <see cref="BannerRows"/> is 1.</summary>
-    public static int BannerRow(int screenHeight) => Math.Max(0, screenHeight - 2);
+    public static int BannerRow(int screenWidth, int screenHeight) =>
+        Math.Max(0, screenHeight - 1 - StatusRows(screenWidth, screenHeight));
 
-    /// <summary>The status bar is the last row.</summary>
-    public static int StatusRow(int screenHeight) => Math.Max(0, screenHeight - 1);
+    /// <summary>The first row of the status bar; its second row, when there is one, is the last row of the screen.</summary>
+    public static int StatusRow(int screenWidth, int screenHeight) =>
+        Math.Max(0, screenHeight - StatusRows(screenWidth, screenHeight));
 }

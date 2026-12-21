@@ -49,6 +49,40 @@ public static class HintBar
         return spans;
     }
 
+    /// <summary>Columns <paramref name="item"/> takes as <see cref="AppendOne"/> draws it.</summary>
+    /// <param name="item">The hint.</param>
+    public static int Width(HintItem item) => item.Keys.Length == 0
+        ? TextWidth.Of(item.Label)
+        : TextWidth.Of(KeyFormatter.BreakLigatures(item.Keys)) + 1 + TextWidth.Of(item.Label);
+
+    /// <summary>Like <see cref="Append"/>, but stops before the first hint that does not fit in the builder's remaining
+    /// columns (the caller puts the rest on another row).</summary>
+    /// <param name="builder">The line being built.</param>
+    /// <param name="items">The hints, left to right.</param>
+    /// <param name="gap">The text between two hints.</param>
+    /// <param name="spans">The columns of each hint drawn.</param>
+    /// <returns>How many hints were drawn.</returns>
+    public static int AppendFitting(LineBuilder builder, IEnumerable<HintItem> items, string gap, List<HintSpan> spans)
+    {
+        var count = 0;
+        foreach (var item in items)
+        {
+            var lead = count == 0 ? Margin : gap;
+            if (TextWidth.Of(lead) + Width(item) > builder.Remaining)
+            {
+                break;
+            }
+
+            builder.Append(lead, SegmentRole.Status);
+            var start = builder.Used;
+            AppendOne(builder, item);
+            spans.Add(new HintSpan(start, builder.Used - start));
+            count++;
+        }
+
+        return count;
+    }
+
     /// <summary>Appends one hint without margin or gap: its key in the key style, then its label.</summary>
     public static void AppendOne(LineBuilder builder, HintItem item)
     {

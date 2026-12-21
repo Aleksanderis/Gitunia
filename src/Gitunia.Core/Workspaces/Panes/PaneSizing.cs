@@ -22,6 +22,14 @@ public static class PaneSizing
     /// carries the text and the frame keeps the full height.</summary>
     public const int MinimumHeightWithBanner = 10;
 
+    /// <summary>Shortest terminal that gives the status bar a second row for key hints (#1588); below it (80x24
+    /// included) the bar keeps one row.</summary>
+    public const int MinimumHeightWithSecondStatusRow = 30;
+
+    /// <summary>Width from which the longest hint row (the graph's) fits in one row, so the status bar needs no
+    /// second row.</summary>
+    public const int MinimumWidthForOneStatusRow = 190;
+
     /// <summary>Screens shorter than this have no room for a pane next to a useful graph.</summary>
     public const int MinimumScreenHeight = 14;
 
@@ -69,11 +77,22 @@ public static class PaneSizing
     public static int BannerRows(int screenHeight, bool hasBanner) =>
         hasBanner && screenHeight >= MinimumHeightWithBanner ? 1 : 0;
 
-    /// <summary>The height the pane layout works with: the screen's rows less the banner row, so the frame keeps its
-    /// bottom edge above the banner (the status bar's row still counts, as <see cref="AreaHeight"/> expects).</summary>
+    /// <summary>Rows of the status bar: two on a tall, not very wide terminal, where the key hints of one row
+    /// would be cut (the second row takes the hints that do not fit in the first), else one. Depends on the terminal
+    /// size alone, so every pane layout and the reducers agree on it without knowing the hints.</summary>
+    /// <param name="screenWidth">Terminal columns.</param>
+    /// <param name="screenHeight">Terminal rows.</param>
+    public static int StatusRows(int screenWidth, int screenHeight) =>
+        screenHeight >= MinimumHeightWithSecondStatusRow && screenWidth < MinimumWidthForOneStatusRow ? 2 : 1;
+
+    /// <summary>The height the pane layout works with: the screen's rows less the banner row and the status bar's
+    /// second row, so the frame keeps its bottom edge above them (the status bar's first row still counts, as
+    /// <see cref="AreaHeight"/> expects).</summary>
+    /// <param name="screenWidth">Terminal columns.</param>
     /// <param name="screenHeight">Terminal rows.</param>
     /// <param name="hasBanner">An operation is in progress.</param>
-    public static int FrameHeight(int screenHeight, bool hasBanner) => screenHeight - BannerRows(screenHeight, hasBanner);
+    public static int FrameHeight(int screenWidth, int screenHeight, bool hasBanner) =>
+        screenHeight - BannerRows(screenHeight, hasBanner) - (StatusRows(screenWidth, screenHeight) - 1);
 
     /// <summary>Rows for the graph area: below the top edge and above the bottom edge and the status bar.</summary>
     public static int AreaHeight(int screenHeight) => Math.Max(0, screenHeight - GraphTop - 2);
