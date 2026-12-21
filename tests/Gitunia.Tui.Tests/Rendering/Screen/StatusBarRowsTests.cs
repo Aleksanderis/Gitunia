@@ -13,6 +13,10 @@ public class StatusBarRowsTests
 {
     private static readonly GraphGlyphSet Glyphs = GraphGlyphSet.Unicode;
 
+    // The balance may be off by about one hint (and a gap).
+    private static readonly int LongestHint = HintSet.For(PaneKind.Graph)
+        .Max(hint => hint.Keys.Length + hint.Description.Length + 3) + 2;
+
     private static ScreenModel Model(IReadOnlyList<KeyHint>? hints = null) =>
         new("repo", "main", 1, 1, "NORMAL", string.Empty, 1, 24, false, string.Empty, Hints: hints ?? HintSet.For(PaneKind.Graph));
 
@@ -90,7 +94,7 @@ public class StatusBarRowsTests
 
         Assert.Equal(width - 1, lines[0].Text.TrimEnd().Length);
         Assert.Equal(width - 1, lines[1].Text.TrimEnd().Length);
-        Assert.True(lower > 0 && Math.Abs(upper - lower) <= 40, $"upper {upper}, lower {lower}");
+        Assert.True(lower > 0 && Math.Abs(upper - lower) <= LongestHint, $"upper {upper}, lower {lower}");
     }
 
     [Fact]
@@ -101,7 +105,7 @@ public class StatusBarRowsTests
         var last = -1;
         foreach (var hint in HintSet.For(PaneKind.Graph))
         {
-            var at = text.IndexOf(hint.Description, StringComparison.Ordinal);
+            var at = text.IndexOf($"{hint.Keys} {hint.Description}", last + 1, StringComparison.Ordinal);
             Assert.True(at > last, hint.Description);
             last = at;
         }

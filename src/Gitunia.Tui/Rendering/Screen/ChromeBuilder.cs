@@ -17,6 +17,10 @@ namespace Gitunia.Tui.Rendering.Screen;
 public static class ChromeBuilder
 {
     private const string HintGap = "  ";
+    private const int RightMargin = 1;
+
+    // Columns before the first hint of a row (and the least between the left content and the bottom row's hints).
+    private const int LeadingMargin = 1;
 
     public static StyledLine Tabs(ScreenModel model, int width, GraphGlyphSet glyphs)
     {
@@ -58,11 +62,12 @@ public static class ChromeBuilder
             .Build(SegmentRole.Status);
     }
 
-    /// <summary>The status bar's rows on a screen of <paramref name="height"/> rows: one, or two when the screen is tall
-    /// enough and the hints would be cut (<see cref="PaneSizing.StatusRows"/>). The upper row is the hint row, right-aligned;
-    /// when the hints do not all fit in it they are split between the rows in declared order so both carry about the same
-    /// width. The bottom row keeps the mode chip, position and message at the left, the update notice at the right end and
-    /// its share of the hints right-aligned between them. Both rows span the full width in the bar's background.</summary>
+    /// <summary>The status bar's rows on a screen of <paramref name="height"/> rows: one, or two when the screen is
+    /// tall enough and the hints would be cut (<see cref="PaneSizing.StatusRows"/>). The upper row is the hint row,
+    /// right-aligned; when the hints do not all fit in it they are split between the rows in declared order so both
+    /// carry about the same width. The bottom row keeps the mode chip, position and message at the left, the update
+    /// notice at the right end and its share of the hints right-aligned between them. Both rows span the full width in
+    /// the bar's background.</summary>
     /// <param name="model">The screen model.</param>
     /// <param name="width">The status bar width.</param>
     /// <param name="height">The screen height.</param>
@@ -102,11 +107,10 @@ public static class ChromeBuilder
 
     private sealed record StatusRowPair(StyledLine First, StyledLine Second, IReadOnlyList<FrameTarget> Targets);
 
-    private const int RightMargin = 1;
-
     private static StatusRowPair TwoRows(ScreenModel model, int width, GraphGlyphSet glyphs)
     {
-        var notice = model.Update is { } update && model.Picker is null ? UpdateHintText.For(update, width) : string.Empty;
+        var update = model.Picker is null ? model.Update : null;
+        var notice = update is null ? string.Empty : UpdateHintText.For(update, width);
         var noticeColumns = notice.Length == 0 ? 0 : TextWidth.Of(notice) + RightMargin;
         var leftWidth = notice.Length == 0 ? width : Math.Max(0, width - noticeColumns - UpdateHintText.Gap);
         var left = LeftBuilder(model, leftWidth, glyphs).BuildUnfilled();
@@ -114,9 +118,9 @@ public static class ChromeBuilder
         var hints = model.Hints ?? HintSet.For(PaneKind.Graph);
         var items = model.SearchLine is null && model.Picker is null ? HintBar.Items(hints).ToImmutableArray() : [];
 
-        var upperAvailable = width - RightMargin - 1;
+        var upperAvailable = width - RightMargin - LeadingMargin;
         var lowerEnd = width - (notice.Length == 0 ? RightMargin : noticeColumns + UpdateHintText.Gap);
-        var upperCount = Split(items, upperAvailable, lowerEnd - leftUsed - 1, out var lowerCount);
+        var upperCount = Split(items, upperAvailable, lowerEnd - leftUsed - LeadingMargin, out var lowerCount);
 
         var targets = new List<FrameTarget>();
         var upper = new LineBuilder(width, glyphs.Ellipsis);
@@ -162,10 +166,11 @@ public static class ChromeBuilder
         {
             var upperWidth = RunWidth(items, 0, cut);
             var lowerWidth = RunWidth(items, cut, items.Length - cut);
-            if (upperWidth <= upperAvailable && lowerWidth <= lowerAvailable && Math.Max(upperWidth, lowerWidth) < bestWidth)
+            var wider = Math.Max(upperWidth, lowerWidth);
+            if (upperWidth <= upperAvailable && lowerWidth <= lowerAvailable && wider < bestWidth)
             {
                 best = cut;
-                bestWidth = Math.Max(upperWidth, lowerWidth);
+                bestWidth = wider;
             }
         }
 
@@ -191,7 +196,12 @@ public static class ChromeBuilder
     }
 
     // Draws the hints so the last one ends at column `end` (the builder's columns); returns each hint's columns.
-    private static List<HintSpan> AppendRightAligned(LineBuilder builder, ImmutableArray<HintItem> items, int first, int count, int end)
+    private static List<HintSpan> AppendRightAligned(
+        LineBuilder builder,
+        ImmutableArray<HintItem> items,
+        int first,
+        int count,
+        int end)
     {
         var spans = new List<HintSpan>();
         if (count == 0)
@@ -199,7 +209,8 @@ public static class ChromeBuilder
             return spans;
         }
 
-        builder.Append(new string(' ', Math.Max(0, end - RunWidth(items, first, count) - builder.Used)), SegmentRole.Status);
+        var padding = Math.Max(0, end - RunWidth(items, first, count) - builder.Used);
+        builder.Append(new string(' ', padding), SegmentRole.Status);
         for (var index = first; index < first + count; index++)
         {
             if (index > first)
@@ -244,7 +255,7 @@ public static class ChromeBuilder
         return builder.Build(SegmentRole.Status);
     }
 
-    // Mode chip, pending prefix, position (or find bar), selected name, progress and message: everything left of the hints.
+    // Mode chip, pending prefix, position (or find bar), selected name, progress and message: all left of the hints.
     private static LineBuilder LeftBuilder(ScreenModel model, int width, GraphGlyphSet glyphs)
     {
         var position = model.Picker is { } picker ? PickerPosition(picker) : GraphPosition(model);
