@@ -782,7 +782,7 @@ public class ConflictEditorInputTests
         using var harness = await Harness.CreateAsync(repository);
         await harness.OpenAsync();
         var state = harness.Controller.State!;
-        var layout = ConflictEditorFrameBuilder.LayoutFor(state, harness.Screen.Width, harness.Screen.Height - 1)!;
+        var layout = ConflictEditorFrameBuilder.LayoutFor(state, harness.Screen.Width, harness.Screen.Height - Gitunia.Core.Workspaces.Panes.PaneSizing.StatusRows(harness.Screen.Width, harness.Screen.Height))!;
 
         Assert.Null(harness.Controller.OnDragStarted(layout.ResultStartLine, 10));
         Assert.Null(harness.Controller.OnDragStarted(1, 5));
@@ -798,7 +798,7 @@ public class ConflictEditorInputTests
         using var harness = await Harness.CreateAsync(repository);
         await harness.OpenAsync();
         var state = harness.Controller.State!;
-        var layout = ConflictEditorFrameBuilder.LayoutFor(state, harness.Screen.Width, harness.Screen.Height - 1)!;
+        var layout = ConflictEditorFrameBuilder.LayoutFor(state, harness.Screen.Width, harness.Screen.Height - Gitunia.Core.Workspaces.Panes.PaneSizing.StatusRows(harness.Screen.Width, harness.Screen.Height))!;
 
         Assert.Null(harness.Controller.OnDragStarted(layout.ResultStartLine, 3));
 
@@ -806,7 +806,7 @@ public class ConflictEditorInputTests
         var resultLayout = ConflictEditorFrameBuilder.LayoutFor(
             harness.Controller.State!,
             harness.Screen.Width,
-            harness.Screen.Height - 1)!;
+            harness.Screen.Height - Gitunia.Core.Workspaces.Panes.PaneSizing.StatusRows(harness.Screen.Width, harness.Screen.Height))!;
         harness.Controller.OnDragged(resultLayout.ResultStartLine, 20);
 
         var editor = harness.Controller.State!.Result.Editor;
@@ -950,7 +950,7 @@ public class ConflictEditorInputTests
         var frame = harness.Controller.CurrentFrame()!;
 
         Assert.Equal(0, frame.Row);
-        Assert.Equal(harness.Screen.Height - 1, frame.Height);
+        Assert.Equal(harness.Screen.Height - Gitunia.Core.Workspaces.Panes.PaneSizing.StatusRows(harness.Screen.Width, harness.Screen.Height), frame.Height);
         Assert.Equal(harness.Screen.Width, frame.Width);
     }
 

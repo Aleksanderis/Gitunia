@@ -1,3 +1,4 @@
+using Gitunia.Tui.Rendering.Screen;
 using System.Globalization;
 using System.Text;
 using Gitunia.App.Blame;
@@ -25,7 +26,6 @@ public static class BlameFrameBuilder
 {
     // The title, the footer and the bottom rule; the chip rows come on top.
     private const int FixedChromeRows = 3;
-    private const int StatusRows = 1;
     private const int IdWidth = 9;
     private const int AuthorWidth = 14;
     private const int AgeWidth = 10;
@@ -103,7 +103,7 @@ public static class BlameFrameBuilder
 
     /// <summary>Lines the view shows at a screen size (the page size of the half-page motions).</summary>
     public static int VisibleRows(int screenWidth, int screenHeight, ChipKeys? keys = null) =>
-        screenHeight - StatusRows - FixedChromeRows - ChipRows(screenWidth, keys).Count;
+        screenHeight - ScreenLayout.StatusRows(screenWidth, screenHeight) - FixedChromeRows - ChipRows(screenWidth, keys).Count;
 
     /// <summary>The file line shown on a frame line, or null for none.</summary>
     public static int? LineIndexAt(

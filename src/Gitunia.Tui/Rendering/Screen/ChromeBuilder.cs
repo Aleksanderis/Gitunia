@@ -105,8 +105,7 @@ public static class ChromeBuilder
         var leftWidth = hint.Length == 0 ? width : width - TextWidth.Of(hint) - UpdateHintText.Gap;
         var hints = model.Hints ?? HintSet.For(PaneKind.Graph);
         var spans = new List<HintSpan>();
-        var shown = new int[1];
-        var left = StatusLeft(model, leftWidth, glyphs, spans, shown);
+        var left = StatusLeft(model, leftWidth, glyphs, spans, out var shown);
         var first = hint.Length == 0
             ? left
             : new LineBuilder(width, glyphs.Ellipsis)
@@ -115,7 +114,7 @@ public static class ChromeBuilder
                 .Append(hint, SegmentRole.StatusNotice)
                 .Build(SegmentRole.Status);
         var targets = HintTargets.Of(hints, spans, 0, 0);
-        var rest = hints.Skip(shown[0]).ToList();
+        var rest = hints.Skip(shown).ToList();
         var second = new LineBuilder(width, glyphs.Ellipsis);
         if (rest.Count > 0 && model.SearchLine is null && model.Picker is null)
         {
@@ -130,9 +129,22 @@ public static class ChromeBuilder
         ScreenModel model,
         int width,
         GraphGlyphSet glyphs,
-        List<HintSpan>? spans = null,
-        int[]? shown = null)
+        List<HintSpan>? spans = null)
     {
+        return StatusLeft(model, width, glyphs, spans, out _, false);
+    }
+
+    // With <paramref name="fitOnly"/> only the hints that fit are drawn and their count is returned in
+    // <paramref name="shown"/>, for the second row to continue with; otherwise the row is cut from the right.
+    private static StyledLine StatusLeft(
+        ScreenModel model,
+        int width,
+        GraphGlyphSet glyphs,
+        List<HintSpan>? spans,
+        out int shown,
+        bool fitOnly = true)
+    {
+        shown = 0;
         var position = model.Picker is { } picker ? PickerPosition(picker) : GraphPosition(model);
         var builder = new LineBuilder(width, glyphs.Ellipsis)
             .Append($" {model.ModeName} ", SegmentRole.StatusMode)
@@ -169,7 +181,7 @@ public static class ChromeBuilder
 
         if (model.SearchLine is null && model.Picker is null)
         {
-            AppendHints(builder, model.Hints ?? HintSet.For(PaneKind.Graph), spans, shown);
+            shown = AppendHints(builder, model.Hints ?? HintSet.For(PaneKind.Graph), spans, fitOnly);
         }
 
         return builder.Build(SegmentRole.Status);
@@ -221,21 +233,23 @@ public static class ChromeBuilder
         _ => model.MessageIsFresh ? SegmentRole.StatusNoticeFresh : SegmentRole.StatusNotice,
     };
 
-    // With <paramref name="shown"/> (a one-element holder) only the hints that fit are drawn and their count is stored,
-    // for the second row to continue with; without it the row is cut from the right.
-    private static void AppendHints(LineBuilder builder, IReadOnlyList<KeyHint> hints, List<HintSpan>? spans, int[]? shown)
+    // Returns how many hints were drawn: only whole hints that fit with <paramref name="fitOnly"/>, else all of them, the
+    // last ones cut at the right edge.
+    private static int AppendHints(LineBuilder builder, IReadOnlyList<KeyHint> hints, List<HintSpan>? spans, bool fitOnly)
     {
-        if (shown is not null)
+        if (fitOnly)
         {
             var fitted = new List<HintSpan>();
-            shown[0] = HintBar.AppendFitting(builder, HintBar.Items(hints), HintGap, fitted);
+            var count = HintBar.AppendFitting(builder, HintBar.Items(hints), HintGap, fitted);
             spans?.AddRange(fitted);
 
-            return;
+            return count;
         }
 
         var drawn = HintBar.Append(builder, HintBar.Items(hints), HintGap);
         spans?.AddRange(drawn);
+
+        return drawn.Count;
     }
 
     private static StyledLine TabRow(

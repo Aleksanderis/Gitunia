@@ -12,6 +12,7 @@ namespace Gitunia.Tui.Views.Lines;
 public sealed class StatusBarLine(IScreenContent content, PaneGeometry geometry, GraphGlyphSet glyphs, int row = 0) : ILineSource
 {
     /// <inheritdoc />
+    // Each of the two rows lays out both (a few string appends per redraw), so the rows never disagree about the split.
     public StyledLine Line(int width)
     {
         var lines = ChromeBuilder.StatusLines(

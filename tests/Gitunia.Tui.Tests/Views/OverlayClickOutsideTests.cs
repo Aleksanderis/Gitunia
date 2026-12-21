@@ -99,7 +99,7 @@ public sealed class OverlayClickOutsideTests
         fixture.Panes.Window.Width = StatusWidth;
         fixture.Panes.Window.Height = StatusHeight;
         fixture.Panes.Window.Layout();
-        var status = fixture.Panes.Window.SubViews.OfType<LineView>().Reverse().Skip(1).First();
+        var status = fixture.Panes.Window.SubViews.OfType<LineView>().Last(view => view.Frame.Height == 1);
 
         var column = StatusColumnOfHelp();
 

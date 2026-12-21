@@ -89,6 +89,35 @@ public class StatusBarRowsTests
     }
 
     [Fact]
+    public void GivenALongMessage_WhenDrawingTwoRows_ThenRowOneHoldsNoHintAndRowTwoStartsWithTheFirstOne()
+    {
+        var lines = ChromeBuilder.StatusLines(Model() with { Message = new string('m', 140) }, 150, 46, Glyphs);
+
+        Assert.DoesNotContain("? help", lines[0].Text, StringComparison.Ordinal);
+        Assert.StartsWith(" ? help", lines[1].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAPendingPrefixAndANarrowScreen_WhenDrawingTwoRows_ThenRowTwoIsCutAtTheRightEdge()
+    {
+        var model = Model() with { PendingKeys = "<space>" };
+        var lines = ChromeBuilder.StatusLines(model, 60, 46, Glyphs);
+
+        Assert.Contains("<space>", lines[0].Text, StringComparison.Ordinal);
+        Assert.All(lines, line => Assert.Equal(60, TextWidth.Of(line.Text)));
+        Assert.DoesNotContain("Ctrl-h/j/k/l pane", string.Concat(lines.Select(line => line.Text)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenTwoStatusRows_WhenSizingTheBlameView_ThenItLeavesBothRowsFree()
+    {
+        var wide = Gitunia.Tui.Rendering.Overlays.BlameFrameBuilder.VisibleRows(PaneSizing.MinimumWidthForOneStatusRow, 46);
+        var narrow = Gitunia.Tui.Rendering.Overlays.BlameFrameBuilder.VisibleRows(PaneSizing.MinimumWidthForOneStatusRow - 1, 46);
+
+        Assert.Equal(wide - 1, narrow);
+    }
+
+    [Fact]
     public void GivenAnUpdateNoticeAndTwoRows_WhenDrawingTheStatusBar_ThenTheNoticeEndsTheFirstRow()
     {
         var notice = new Gitunia.Core.Updates.UpdateNotice("0.9.0", "gitunia update");

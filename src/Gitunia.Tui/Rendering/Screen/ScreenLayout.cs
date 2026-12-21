@@ -45,7 +45,7 @@ public static class ScreenLayout
     /// <summary>Rows the operation banner takes between the frame and the status bar: one or none.</summary>
     public static int BannerRows(int screenHeight, bool hasBanner) => PaneSizing.BannerRows(screenHeight, hasBanner);
 
-    /// <summary>The height the frame and its panes are laid out in: the screen less the banner row. Every pane rectangle,
+    /// <summary>The height the frame and its panes are laid out in: the screen less the banner row and the status bar's second row. Every pane rectangle,
     /// hit test and list viewport derives from it.</summary>
     public static int FrameHeight(int screenWidth, int screenHeight, bool hasBanner) =>
         PaneSizing.FrameHeight(screenWidth, screenHeight, hasBanner);

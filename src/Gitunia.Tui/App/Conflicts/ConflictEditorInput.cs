@@ -1,3 +1,4 @@
+using Gitunia.Tui.Rendering.Screen;
 using Gitunia.App;
 using Gitunia.Core.Conflicts;
 using Gitunia.Core.Keymap;
@@ -21,8 +22,6 @@ namespace Gitunia.Tui.App.Conflicts;
 /// <param name="keys">Where the chips take their key text from; null uses the default keymap.</param>
 public sealed class ConflictEditorInput(Dispatcher host, GraphGlyphSet glyphs, ChipKeys? keys = null) : ITextKeyHandler
 {
-    private const int StatusBarRows = 1;
-
     private bool _isDragging;
     private bool _isResultDragging;
 
@@ -265,12 +264,12 @@ public sealed class ConflictEditorInput(Dispatcher host, GraphGlyphSet glyphs, C
         return true;
     }
 
-    // The whole screen but the status bar; the editor covers the tab row and the operation banner too.
+    // The whole screen but the status bar (one or two rows); the editor covers the tab row and the operation banner too.
     private ScreenExtent EditorArea()
     {
         var screen = host.State.Shell.Screen ?? new ScreenExtent(0, 0);
 
-        return screen with { Height = Math.Max(0, screen.Height - StatusBarRows) };
+        return screen with { Height = Math.Max(0, screen.Height - ScreenLayout.StatusRows(screen.Width, screen.Height)) };
     }
 
     // The pane rows at this screen size, which the reducer scrolls the panes with.
