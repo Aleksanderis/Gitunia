@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using Gitunia.Core.Editing;
 using Gitunia.Core.Hints;
@@ -111,7 +112,7 @@ public static class ChromeBuilder
         var left = LeftBuilder(model, leftWidth, glyphs).BuildUnfilled();
         var leftUsed = left.Segments.Sum(segment => TextWidth.Of(segment.Text));
         var hints = model.Hints ?? HintSet.For(PaneKind.Graph);
-        var items = model.SearchLine is null && model.Picker is null ? HintBar.Items(hints).ToList() : [];
+        var items = model.SearchLine is null && model.Picker is null ? HintBar.Items(hints).ToImmutableArray() : [];
 
         var upperAvailable = width - RightMargin - 1;
         var lowerEnd = width - (notice.Length == 0 ? RightMargin : noticeColumns + UpdateHintText.Gap);
@@ -134,7 +135,7 @@ public static class ChromeBuilder
         return new StatusRowPair(upper.Build(SegmentRole.Status), lower.Build(SegmentRole.Status), targets);
     }
 
-    private static int RunWidth(List<HintItem> items, int first, int count)
+    private static int RunWidth(ImmutableArray<HintItem> items, int first, int count)
     {
         var total = Math.Max(0, count - 1) * HintGap.Length;
         for (var index = first; index < first + count; index++)
@@ -147,20 +148,20 @@ public static class ChromeBuilder
 
     // Splits the hints in declared order: all in the upper row when they fit; else the cut that makes the two rows
     // closest in width (both within their space); else the upper row filled and the lower one with what still fits.
-    private static int Split(List<HintItem> items, int upperAvailable, int lowerAvailable, out int lowerCount)
+    private static int Split(ImmutableArray<HintItem> items, int upperAvailable, int lowerAvailable, out int lowerCount)
     {
         lowerCount = 0;
-        if (RunWidth(items, 0, items.Count) <= upperAvailable)
+        if (RunWidth(items, 0, items.Length) <= upperAvailable)
         {
-            return items.Count;
+            return items.Length;
         }
 
         var best = -1;
         var bestWidth = int.MaxValue;
-        for (var cut = 0; cut <= items.Count; cut++)
+        for (var cut = 0; cut <= items.Length; cut++)
         {
             var upperWidth = RunWidth(items, 0, cut);
-            var lowerWidth = RunWidth(items, cut, items.Count - cut);
+            var lowerWidth = RunWidth(items, cut, items.Length - cut);
             if (upperWidth <= upperAvailable && lowerWidth <= lowerAvailable && Math.Max(upperWidth, lowerWidth) < bestWidth)
             {
                 best = cut;
@@ -170,18 +171,18 @@ public static class ChromeBuilder
 
         if (best >= 0)
         {
-            lowerCount = items.Count - best;
+            lowerCount = items.Length - best;
 
             return best;
         }
 
         var count = 0;
-        while (count < items.Count && RunWidth(items, 0, count + 1) <= upperAvailable)
+        while (count < items.Length && RunWidth(items, 0, count + 1) <= upperAvailable)
         {
             count++;
         }
 
-        while (lowerCount < items.Count - count && RunWidth(items, count, lowerCount + 1) <= lowerAvailable)
+        while (lowerCount < items.Length - count && RunWidth(items, count, lowerCount + 1) <= lowerAvailable)
         {
             lowerCount++;
         }
@@ -190,7 +191,7 @@ public static class ChromeBuilder
     }
 
     // Draws the hints so the last one ends at column `end` (the builder's columns); returns each hint's columns.
-    private static List<HintSpan> AppendRightAligned(LineBuilder builder, List<HintItem> items, int first, int count, int end)
+    private static List<HintSpan> AppendRightAligned(LineBuilder builder, ImmutableArray<HintItem> items, int first, int count, int end)
     {
         var spans = new List<HintSpan>();
         if (count == 0)
