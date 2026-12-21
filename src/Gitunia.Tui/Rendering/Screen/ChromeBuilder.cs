@@ -58,8 +58,10 @@ public static class ChromeBuilder
     }
 
     /// <summary>The status bar's rows on a screen of <paramref name="height"/> rows: one, or two when the screen is tall
-    /// enough and the hints would be cut (<see cref="PaneSizing.StatusRows"/>). The first row holds the mode, position,
-    /// message and as many hints as fit; the second the hints that did not.</summary>
+    /// enough and the hints would be cut (<see cref="PaneSizing.StatusRows"/>). The upper row is the hint row, right-aligned;
+    /// when the hints do not all fit in it they are split between the rows in declared order so both carry about the same
+    /// width. The bottom row keeps the mode chip, position and message at the left, the update notice at the right end and
+    /// its share of the hints right-aligned between them. Both rows span the full width in the bar's background.</summary>
     /// <param name="model">The screen model.</param>
     /// <param name="width">The status bar width.</param>
     /// <param name="height">The screen height.</param>
@@ -99,30 +101,117 @@ public static class ChromeBuilder
 
     private sealed record StatusRowPair(StyledLine First, StyledLine Second, IReadOnlyList<FrameTarget> Targets);
 
+    private const int RightMargin = 1;
+
     private static StatusRowPair TwoRows(ScreenModel model, int width, GraphGlyphSet glyphs)
     {
-        var hint = model.Update is { } notice && model.Picker is null ? UpdateHintText.For(notice, width) : string.Empty;
-        var leftWidth = hint.Length == 0 ? width : width - TextWidth.Of(hint) - UpdateHintText.Gap;
+        var notice = model.Update is { } update && model.Picker is null ? UpdateHintText.For(update, width) : string.Empty;
+        var noticeColumns = notice.Length == 0 ? 0 : TextWidth.Of(notice) + RightMargin;
+        var leftWidth = notice.Length == 0 ? width : Math.Max(0, width - noticeColumns - UpdateHintText.Gap);
+        var left = LeftBuilder(model, leftWidth, glyphs).BuildUnfilled();
+        var leftUsed = left.Segments.Sum(segment => TextWidth.Of(segment.Text));
         var hints = model.Hints ?? HintSet.For(PaneKind.Graph);
-        var spans = new List<HintSpan>();
-        var left = StatusLeft(model, leftWidth, glyphs, spans, out var shown);
-        var first = hint.Length == 0
-            ? left
-            : new LineBuilder(width, glyphs.Ellipsis)
-                .Append(left)
-                .Append(new string(' ', UpdateHintText.Gap), SegmentRole.Status)
-                .Append(hint, SegmentRole.StatusNotice)
-                .Build(SegmentRole.Status);
-        var targets = HintTargets.Of(hints, spans, 0, 0);
-        var rest = hints.Skip(shown).ToList();
-        var second = new LineBuilder(width, glyphs.Ellipsis);
-        if (rest.Count > 0 && model.SearchLine is null && model.Picker is null)
+        var items = model.SearchLine is null && model.Picker is null ? HintBar.Items(hints).ToList() : [];
+
+        var upperAvailable = width - RightMargin - 1;
+        var lowerEnd = width - (notice.Length == 0 ? RightMargin : noticeColumns + UpdateHintText.Gap);
+        var upperCount = Split(items, upperAvailable, lowerEnd - leftUsed - 1, out var lowerCount);
+
+        var targets = new List<FrameTarget>();
+        var upper = new LineBuilder(width, glyphs.Ellipsis);
+        var upperSpans = AppendRightAligned(upper, items, 0, upperCount, width - RightMargin);
+        targets.AddRange(HintTargets.Of(hints.Take(upperCount).ToList(), upperSpans, 0, 0));
+
+        var lower = new LineBuilder(width, glyphs.Ellipsis).Append(left);
+        var lowerSpans = AppendRightAligned(lower, items, upperCount, lowerCount, lowerEnd);
+        targets.AddRange(HintTargets.Of(hints.Skip(upperCount).Take(lowerCount).ToList(), lowerSpans, 1, 0));
+        if (notice.Length > 0)
         {
-            var restSpans = HintBar.Append(second, HintBar.Items(rest), HintGap);
-            targets.AddRange(HintTargets.Of(rest, restSpans, 1, 0));
+            lower.Append(new string(' ', Math.Max(0, width - noticeColumns - lower.Used)), SegmentRole.Status);
+            lower.Append(notice, SegmentRole.StatusNotice);
         }
 
-        return new StatusRowPair(first, second.Build(SegmentRole.Status), targets);
+        return new StatusRowPair(upper.Build(SegmentRole.Status), lower.Build(SegmentRole.Status), targets);
+    }
+
+    private static int RunWidth(List<HintItem> items, int first, int count)
+    {
+        var total = Math.Max(0, count - 1) * HintGap.Length;
+        for (var index = first; index < first + count; index++)
+        {
+            total += HintBar.Width(items[index]);
+        }
+
+        return total;
+    }
+
+    // Splits the hints in declared order: all in the upper row when they fit; else the cut that makes the two rows
+    // closest in width (both within their space); else the upper row filled and the lower one with what still fits.
+    private static int Split(List<HintItem> items, int upperAvailable, int lowerAvailable, out int lowerCount)
+    {
+        lowerCount = 0;
+        if (RunWidth(items, 0, items.Count) <= upperAvailable)
+        {
+            return items.Count;
+        }
+
+        var best = -1;
+        var bestWidth = int.MaxValue;
+        for (var cut = 0; cut <= items.Count; cut++)
+        {
+            var upperWidth = RunWidth(items, 0, cut);
+            var lowerWidth = RunWidth(items, cut, items.Count - cut);
+            if (upperWidth <= upperAvailable && lowerWidth <= lowerAvailable && Math.Max(upperWidth, lowerWidth) < bestWidth)
+            {
+                best = cut;
+                bestWidth = Math.Max(upperWidth, lowerWidth);
+            }
+        }
+
+        if (best >= 0)
+        {
+            lowerCount = items.Count - best;
+
+            return best;
+        }
+
+        var count = 0;
+        while (count < items.Count && RunWidth(items, 0, count + 1) <= upperAvailable)
+        {
+            count++;
+        }
+
+        while (lowerCount < items.Count - count && RunWidth(items, count, lowerCount + 1) <= lowerAvailable)
+        {
+            lowerCount++;
+        }
+
+        return count;
+    }
+
+    // Draws the hints so the last one ends at column `end` (the builder's columns); returns each hint's columns.
+    private static List<HintSpan> AppendRightAligned(LineBuilder builder, List<HintItem> items, int first, int count, int end)
+    {
+        var spans = new List<HintSpan>();
+        if (count == 0)
+        {
+            return spans;
+        }
+
+        builder.Append(new string(' ', Math.Max(0, end - RunWidth(items, first, count) - builder.Used)), SegmentRole.Status);
+        for (var index = first; index < first + count; index++)
+        {
+            if (index > first)
+            {
+                builder.Append(HintGap, SegmentRole.Status);
+            }
+
+            var start = builder.Used;
+            HintBar.AppendOne(builder, items[index]);
+            spans.Add(new HintSpan(start, builder.Used - start));
+        }
+
+        return spans;
     }
 
     private static StyledLine StatusLeft(
@@ -145,6 +234,18 @@ public static class ChromeBuilder
         bool fitOnly = true)
     {
         shown = 0;
+        var builder = LeftBuilder(model, width, glyphs);
+        if (model.SearchLine is null && model.Picker is null)
+        {
+            shown = AppendHints(builder, model.Hints ?? HintSet.For(PaneKind.Graph), spans, fitOnly);
+        }
+
+        return builder.Build(SegmentRole.Status);
+    }
+
+    // Mode chip, pending prefix, position (or find bar), selected name, progress and message: everything left of the hints.
+    private static LineBuilder LeftBuilder(ScreenModel model, int width, GraphGlyphSet glyphs)
+    {
         var position = model.Picker is { } picker ? PickerPosition(picker) : GraphPosition(model);
         var builder = new LineBuilder(width, glyphs.Ellipsis)
             .Append($" {model.ModeName} ", SegmentRole.StatusMode)
@@ -179,12 +280,7 @@ public static class ChromeBuilder
             builder.Append($" {model.Message} ", MessageRole(model));
         }
 
-        if (model.SearchLine is null && model.Picker is null)
-        {
-            shown = AppendHints(builder, model.Hints ?? HintSet.For(PaneKind.Graph), spans, fitOnly);
-        }
-
-        return builder.Build(SegmentRole.Status);
+        return builder;
     }
 
     // The caret of a find bar is a cursor cell inside the typed text, like every other field.
