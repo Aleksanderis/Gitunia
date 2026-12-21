@@ -25,7 +25,7 @@ public static class SettingsFrameBuilder
     private const string AnswerYesLabel = "  remove it";
     private const string AnswerNoKey = "n";
     private const string AnswerNoLabel = "  keep it";
-    private const string CategoryHelp = "Enter or l opens the category; j and k move between categories.";
+    private const string CategoryHelp = "Enter or l opens the category; j/k or Up/Down move between categories.";
 
     /// <summary>The settings frame for a screen, or null when the screen is too small to show even a title.</summary>
     /// <param name="state">The settings state.</param>

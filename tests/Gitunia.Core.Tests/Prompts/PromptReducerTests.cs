@@ -334,8 +334,8 @@ public class PromptReducerTests
         Assert.Equal(["origin", "backup"], severalPopup.Details);
         Assert.Equal(0, severalPopup.Highlight);
         Assert.Equal("1/2", severalPopup.Position);
-        Assert.Contains("Ctrl-j/k move", severalPopup.Hint, StringComparison.Ordinal);
-        Assert.DoesNotContain("Ctrl-j/k", OpenPromptPopup.Of(single).Hint, StringComparison.Ordinal);
+        Assert.Contains("Ctrl-j/k/↑/↓ move", severalPopup.Hint, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ctrl-j/k/↑/↓", OpenPromptPopup.Of(single).Hint, StringComparison.Ordinal);
         var nonePopup = OpenPromptPopup.Of(none);
         Assert.Empty(nonePopup.Details);
         Assert.Equal("No matching remote", nonePopup.EmptyText);

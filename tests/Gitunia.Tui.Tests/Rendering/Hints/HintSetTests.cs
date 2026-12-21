@@ -514,6 +514,16 @@ public class HintSetTests
         }
     }
 
+    // The arrow glyphs of a hint name the arrow keys (#1587).
+    private static string ArrowKey(string alternative) => alternative switch
+    {
+        "↑" => "Up",
+        "↓" => "Down",
+        "←" => "Left",
+        "→" => "Right",
+        _ => alternative,
+    };
+
     // A hint such as "Ctrl-d/u" or "gg/G" lists alternatives; a bare character after "Ctrl-" reuses it (other modifiers are not supported yet). Each alternative maps to the action at the same index.
     private static IEnumerable<string> ExpandAlternatives(string keys)
     {
@@ -523,7 +533,7 @@ public class HintSetTests
         var alternatives = keys == slashKey ? [keys] : keys.Split(slashKey[0]);
         for (var index = 0; index < alternatives.Length; index++)
         {
-            var alternative = alternatives[index];
+            var alternative = ArrowKey(alternatives[index]);
             if (index > 0 && alternative.Length == 1 && alternatives[0].StartsWith(ctrlPrefix, StringComparison.Ordinal))
             {
                 yield return $"{ctrlPrefix}{alternative}";

@@ -118,7 +118,7 @@ public static class ChromeBuilder
         var second = new LineBuilder(width, glyphs.Ellipsis);
         if (rest.Count > 0 && model.SearchLine is null && model.Picker is null)
         {
-            var restSpans = HintBar.Append(second, HintBar.Items(rest), HintGap);
+            var restSpans = HintBar.Append(second, HintBar.Items(rest, glyphs.IsAscii), HintGap);
             targets.AddRange(HintTargets.Of(rest, restSpans, 1, 0));
         }
 
@@ -181,7 +181,7 @@ public static class ChromeBuilder
 
         if (model.SearchLine is null && model.Picker is null)
         {
-            shown = AppendHints(builder, model.Hints ?? HintSet.For(PaneKind.Graph), spans, fitOnly);
+            shown = AppendHints(builder, model.Hints ?? HintSet.For(PaneKind.Graph), spans, fitOnly, glyphs.IsAscii);
         }
 
         return builder.Build(SegmentRole.Status);
@@ -235,18 +235,18 @@ public static class ChromeBuilder
 
     // Returns how many hints were drawn: only whole hints that fit with <paramref name="fitOnly"/>, else all of them, the
     // last ones cut at the right edge.
-    private static int AppendHints(LineBuilder builder, IReadOnlyList<KeyHint> hints, List<HintSpan>? spans, bool fitOnly)
+    private static int AppendHints(LineBuilder builder, IReadOnlyList<KeyHint> hints, List<HintSpan>? spans, bool fitOnly, bool ascii)
     {
         if (fitOnly)
         {
             var fitted = new List<HintSpan>();
-            var count = HintBar.AppendFitting(builder, HintBar.Items(hints), HintGap, fitted);
+            var count = HintBar.AppendFitting(builder, HintBar.Items(hints, ascii), HintGap, fitted);
             spans?.AddRange(fitted);
 
             return count;
         }
 
-        var drawn = HintBar.Append(builder, HintBar.Items(hints), HintGap);
+        var drawn = HintBar.Append(builder, HintBar.Items(hints, ascii), HintGap);
         spans?.AddRange(drawn);
 
         return drawn.Count;

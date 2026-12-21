@@ -173,9 +173,9 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>bq` | Normal | `merge.branch-squash` | Squash-merge the selection (stages changes) |
 | `<space>bp` | Normal | `pick.cherry-pick` | Cherry-pick the selection onto the current branch |
 | `<space>bv` | Normal | `pick.revert` | Revert the selection with new commits |
-| `l` | Normal | `sidebar.expand` | Expand the sidebar entry |
+| `l` `Right` | Normal | `sidebar.expand` | Expand the sidebar entry |
 | `Enter` | Normal | `sidebar.activate` | Activate the sidebar entry |
-| `h` | Normal | `sidebar.collapse` | Collapse the sidebar entry |
+| `h` `Left` | Normal | `sidebar.collapse` | Collapse the sidebar entry |
 | `/` | Normal | `sidebar.filter` | Filter the sidebar |
 | `y` | Normal | `sidebar.copy` | Copy the branch, tag, stash name or worktree path |
 | `<space>ka` | Normal | `stash.apply` | Apply the selected stash and keep it |

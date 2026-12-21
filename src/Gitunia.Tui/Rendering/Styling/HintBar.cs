@@ -1,5 +1,6 @@
 using Gitunia.Core.Hints;
 using Gitunia.Core.Keymap;
+using Gitunia.Tui.Rendering.Graph;
 
 namespace Gitunia.Tui.Rendering.Styling;
 
@@ -24,8 +25,17 @@ public static class HintBar
 
     /// <summary>The items of <paramref name="hints"/>, in order.</summary>
     /// <param name="hints">The declared hints.</param>
-    public static IEnumerable<HintItem> Items(IEnumerable<KeyHint> hints) =>
-        hints.Select(hint => new HintItem(hint.Keys, hint.Description));
+    /// <param name="ascii">Whether the arrow keys are spelled <c>^ v &lt; &gt;</c> (the ASCII glyph tier).</param>
+    public static IEnumerable<HintItem> Items(IEnumerable<KeyHint> hints, bool ascii = false) =>
+        hints.Select(hint => new HintItem(ascii ? AsciiArrows(hint.Keys) : hint.Keys, hint.Description));
+
+    /// <summary>The key text with the arrow glyphs replaced by <c>^ v &lt; &gt;</c>, each still one column.</summary>
+    /// <param name="keys">The key text of a hint.</param>
+    public static string AsciiArrows(string keys) =>
+        keys.Replace(GlyphLiterals.Ahead, "^")
+            .Replace(GlyphLiterals.Behind, "v")
+            .Replace(GlyphLiterals.KeyLeft, "<")
+            .Replace(GlyphLiterals.KeyRight, ">");
 
     /// <summary>Appends <paramref name="items"/> separated by <paramref name="gap"/>, starting with a one-column
     /// margin.</summary>

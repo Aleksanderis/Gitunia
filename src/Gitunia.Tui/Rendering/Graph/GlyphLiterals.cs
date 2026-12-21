@@ -27,6 +27,12 @@ public static class GlyphLiterals
     /// <summary>Commits behind, on a tab label.</summary>
     public const string Behind = "↓";
 
+    /// <summary>The Left arrow key in a key hint.</summary>
+    public const string KeyLeft = "←";
+
+    /// <summary>The Right arrow key in a key hint.</summary>
+    public const string KeyRight = "→";
+
     /// <summary>The mark of a whitespace tab.</summary>
     public const char TabArrow = '→';
 }

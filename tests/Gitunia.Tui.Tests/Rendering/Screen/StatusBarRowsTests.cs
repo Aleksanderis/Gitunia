@@ -57,6 +57,31 @@ public class StatusBarRowsTests
     }
 
     [Fact]
+    public void GivenTheGraphHintsAtTheOneRowWidth_WhenDrawingTheStatusBar_ThenEveryHintFitsInTheSingleRow()
+    {
+        var lines = ChromeBuilder.StatusLines(Model(), PaneSizing.MinimumWidthForOneStatusRow, 46, Glyphs);
+        var text = string.Concat(lines.Select(line => line.Text));
+
+        Assert.Single(lines);
+        Assert.Contains("j/k/↑/↓ move", text, StringComparison.Ordinal);
+        foreach (var hint in HintSet.For(PaneKind.Graph))
+        {
+            Assert.Contains(hint.Description, text, StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain("…", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAnAsciiGlyphSet_WhenDrawingTheStatusBar_ThenTheArrowKeysAreSpelledAsCaretAndV()
+    {
+        var text = ChromeBuilder.Status(Model(), 200, GraphGlyphSet.Ascii).Text;
+
+        Assert.Contains("j/k/^/v move", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("↑", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GivenAnEightyByTwentyFourScreen_WhenDrawingTheStatusBar_ThenItStaysOneRowCutFromTheRight()
     {
         var lines = ChromeBuilder.StatusLines(Model(), 80, 24, Glyphs);

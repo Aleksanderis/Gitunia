@@ -33,7 +33,7 @@ public static partial class HintSet
         new("Esc", HintVerb.CancelOrClickOutside, [ActionIds.Cancel]),
     ];
 
-    private static readonly KeyHint SettingsMove = new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]);
+    private static readonly KeyHint SettingsMove = ListMove;
 
     private static readonly KeyHint SettingsBack = new("h", HintVerb.Back, [ActionIds.NavigateBack]);
 

@@ -415,8 +415,8 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `search.open` | Search | `/` | same | Everyday |  |
 | `search.previous` | Previous search match | `N` | same | Everyday |  |
 | `sidebar.activate` | Activate the sidebar entry | `Enter` | same | Everyday |  |
-| `sidebar.collapse` | Collapse the sidebar entry | `h` | same | Everyday |  |
-| `sidebar.expand` | Expand the sidebar entry | `l` | same | Everyday |  |
+| `sidebar.collapse` | Collapse the sidebar entry | `h` `Left` | same | Everyday |  |
+| `sidebar.expand` | Expand the sidebar entry | `l` `Right` | same | Everyday |  |
 | `sidebar.filter` | Filter the sidebar | `/` | same | Everyday |  |
 | `view.quick-jump-to-row` | Quick jump to a visible row | `<space>j` | same | Everyday |  |
 | `visual.toggle` | Start or end range selection | `v` | same | Everyday |  |

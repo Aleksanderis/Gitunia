@@ -36,6 +36,12 @@ public static partial class HintSet
         MergetoolLabel,
         [ActionIds.ToolMergetool]);
 
+    // j/k and the arrow keys move the highlight in every list (#1587); the arrows are drawn as ^ v in the ASCII tier.
+    private static readonly KeyHint ListMove = new(
+        "j/k/↑/↓",
+        HintVerb.Move,
+        [ActionIds.ListDown, ActionIds.ListUp, ActionIds.ListUp, ActionIds.ListDown]);
+
     // Ctrl-h/j/k/l move between panes in every view; bare h/j/k/l act inside the pane (ux.md, "Moving focus").
     private static readonly KeyHint PaneMove = new(
         "Ctrl-h/j/k/l",
@@ -49,7 +55,7 @@ public static partial class HintSet
     private static readonly ImmutableArray<KeyHint> Graph =
     [
         .. Pinned,
-        new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
+        ListMove,
         new("<space>s", "Changes view", [ActionIds.WorkingTreeToggle]),
         new("gg/G", "top/end", [ActionIds.ListTop, ActionIds.ListBottom]),
         new("Ctrl-d/u", "page", [ActionIds.ListHalfPageDown, ActionIds.ListHalfPageUp]),
@@ -70,10 +76,10 @@ public static partial class HintSet
     private static readonly ImmutableArray<KeyHint> Sidebar =
     [
         .. Pinned,
-        new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
+        ListMove,
         new("<space>s", "Changes view", [ActionIds.WorkingTreeToggle]),
-        new("l/Enter", "expand", [ActionIds.SidebarExpand, ActionIds.SidebarActivate]),
-        new("h", "collapse", [ActionIds.SidebarCollapse]),
+        new("l/→/Enter", "expand", [ActionIds.SidebarExpand, ActionIds.SidebarExpand, ActionIds.SidebarActivate]),
+        new("h/←", "collapse", [ActionIds.SidebarCollapse, ActionIds.SidebarCollapse]),
         new("/", "filter", [ActionIds.SidebarFilter]),
         new("Ctrl-t", "repositories", [ActionIds.PickerOpen]),
         PaneMove,
@@ -82,7 +88,7 @@ public static partial class HintSet
     private static readonly ImmutableArray<KeyHint> Detail =
     [
         .. Pinned,
-        new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
+        ListMove,
         new("<space>s", "Changes view", [ActionIds.WorkingTreeToggle]),
         new("]/[", "tabs", [ActionIds.DetailNextTab, ActionIds.DetailPreviousTab]),
         new("Enter", HintVerb.Open, [ActionIds.DetailOpenDiff]),
@@ -103,7 +109,7 @@ public static partial class HintSet
     private static readonly ImmutableArray<KeyHint> Diff =
     [
         .. Pinned,
-        new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
+        ListMove,
         new("]c/[c", "hunk", [ActionIds.DiffNextHunk, ActionIds.DiffPreviousHunk]),
         new("]f/[f", "file", [ActionIds.DiffNextFile, ActionIds.DiffPreviousFile]),
         new("/", "search", [ActionIds.DiffSearchOpen]),
@@ -117,7 +123,7 @@ public static partial class HintSet
     private static readonly ImmutableArray<KeyHint> FileContent =
     [
         .. Pinned,
-        new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
+        ListMove,
         new("/", "search", [ActionIds.DiffSearchOpen]),
         new("<space>j", "quick jump", [ActionIds.QuickJump]),
         new("<space>vw", "wrap", [ActionIds.DiffToggleWrap]),
@@ -151,7 +157,7 @@ public static partial class HintSet
     private static readonly ImmutableArray<KeyHint> WorkingUnstagedDiff =
     [
         .. Pinned,
-        new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
+        ListMove,
         new("<space>a", "stage change", [ActionIds.WorkingTreeStage]),
         new("<space>d", "discard", [ActionIds.WorkingTreeDiscard]),
         new("v", "select lines", [ActionIds.VisualToggle]),
@@ -162,7 +168,7 @@ public static partial class HintSet
     private static readonly ImmutableArray<KeyHint> WorkingStagedDiff =
     [
         .. Pinned,
-        new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
+        ListMove,
         new("<space>u", "unstage change", [ActionIds.WorkingTreeUnstage]),
         new("v", "select lines", [ActionIds.VisualToggle]),
         .. WorkingDiffCommon,
@@ -172,7 +178,7 @@ public static partial class HintSet
     private static readonly ImmutableArray<KeyHint> WorkingUnstaged =
     [
         .. Pinned,
-        new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
+        ListMove,
         new("<space>a", "stage", [ActionIds.WorkingTreeStage]),
         new("<space>A", "stage all", [ActionIds.WorkingTreeStageAll]),
         new("Enter", HintVerb.Open, [ActionIds.WorkingTreeOpenDiff]),
@@ -218,7 +224,7 @@ public static partial class HintSet
     private static readonly ImmutableArray<KeyHint> WorkingStaged =
     [
         .. Pinned,
-        new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
+        ListMove,
         new("<space>u", "unstage", [ActionIds.WorkingTreeUnstage]),
         new("<space>U", "unstage all", [ActionIds.WorkingTreeUnstageAll]),
         new("Enter", HintVerb.Open, [ActionIds.WorkingTreeOpenDiff]),
@@ -250,7 +256,7 @@ public static partial class HintSet
 
     private static readonly ImmutableArray<KeyHint> Palette =
     [
-        new("Ctrl-j/k", HintVerb.Move, [ActionIds.PaletteNext, ActionIds.PalettePrevious]),
+        new("Ctrl-j/k/↑/↓", HintVerb.Move, [ActionIds.PaletteNext, ActionIds.PalettePrevious, ActionIds.PalettePrevious, ActionIds.PaletteNext]),
         new("Enter", HintVerb.Run, [ActionIds.CommandExecute]),
         new("Esc", HintVerb.Close, [ActionIds.Cancel]),
     ];
@@ -311,7 +317,7 @@ public static partial class HintSet
 
     private static readonly ImmutableArray<KeyHint> RebaseEditor =
     [
-        new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
+        ListMove,
         new("p/r/s/f/d", "action", [
             ActionIds.RebaseEditorPick,
             ActionIds.RebaseEditorReword,
@@ -347,7 +353,7 @@ public static partial class HintSet
         new("<space>a", "take lines", [ActionIds.ConflictEditorTake]),
         new("<space>u", "untake lines", [ActionIds.ConflictEditorUntake]),
         new("y", "copy lines", [ActionIds.VisualCopy]),
-        new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
+        ListMove,
         new("v", "end selection", [ActionIds.VisualToggle]),
     ];
 

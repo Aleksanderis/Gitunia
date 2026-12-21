@@ -177,10 +177,26 @@ public class HintSetScreensTests
         }
     }
 
+    // The arrow glyphs of a hint name the arrow keys (#1587).
+    private static string ArrowKey(string alternative) => alternative switch
+    {
+        "↑" => "Up",
+        "↓" => "Down",
+        "←" => "Left",
+        "→" => "Right",
+        _ => alternative,
+    };
+
     // A bare character after the first alternative reuses its prefix ("Ctrl-j/k", "<space>1/2").
     private static string Expand(string[] alternatives, int index)
     {
         var first = alternatives[0];
+        var arrow = ArrowKey(alternatives[index]);
+        if (arrow != alternatives[index])
+        {
+            return arrow;
+        }
+
         foreach (var prefix in new[] { "Ctrl-", "Alt-", "<space>" })
         {
             if (index > 0 && alternatives[index].Length == 1 && first.StartsWith(prefix, StringComparison.Ordinal))
