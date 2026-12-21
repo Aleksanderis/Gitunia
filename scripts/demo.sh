@@ -156,6 +156,10 @@ export DEMO_BIN="$binary" DEMO_REPO="$repo"
 export XDG_CONFIG_HOME="$work/config" XDG_STATE_HOME="$work/state"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME="Ada Lovelace" GIT_AUTHOR_EMAIL=ada@example.com GIT_COMMITTER_NAME="Ada Lovelace" GIT_COMMITTER_EMAIL=ada@example.com
+# A tape may ship a setup script (scripts/<tape name>.setup.sh, e.g. navigation.setup.sh) that adds to the throwaway repo or the
+# session before recording; it gets DEMO_WORK and DEMO_REPO and runs under the same isolation as the recording.
+setup="$script_dir/${tape%.tape}.setup.sh"
+[ ! -f "$setup" ] || DEMO_WORK="$work" DEMO_REPO="$repo" bash "$setup" >&2
 cd "$work"
 [ -f "$script_dir/$tape" ] || { echo "tape '$script_dir/$tape' not found" >&2; exit 2; }
 vhs "$script_dir/$tape" >&2

@@ -84,7 +84,41 @@ UI pull requests with a visual change carry one capture (2-3 images at most); no
 
 ### Regenerating the README demo
 
-The animation in `README.md` is a scripted recording of the real binary on a generated throwaway repository (about 300 commits, three authors, a git-flow history drawn with straight lanes: main takes only tagged release merges, develop is one line, short feature bubbles follow one another, six branches side by side near the tip, merged from the outermost lane inwards so the merge lines cross the open lanes, two of them still open), never a real one. It is not committed here: the README links to the landing page copy (`https://gitunia.github.io/media/demo.gif`). On Linux with `vhs`, `ttyd` and `ffmpeg` installed, run `scripts/demo.sh` (it publishes the AOT binary first; pass `--binary <gitunia>` to reuse one). It writes `demo.gif` and `demo.webm` into the landing page checkout (`gitunia.github.io`, `media/`): `$GITUNIA_LANDING_MEDIA`, else `~/Projects/Gitunia-Landing/media`, or pass `--out <dir>`. Commit and push the files there, not in this repository. The key script is `scripts/demo.tape`: edit its `Type` and `Sleep` lines when the UI or keys change, then rerun (keep the GIF at a few MB; re-record only when the UI visibly changed). The recording works in the fixed directory `/tmp/gitunia-demo` (removed on exit) so the paths shown in it are the same on every run; only one run at a time is supported. `--tape <file>` records another tape from `scripts/` instead (e.g. `compare.tape`, a short "mark and compare" clip for posts: `compare.gif` and `compare.mp4`; pass `--out` to keep it out of the landing page checkout) and moves the files its `Output` lines name. For `compare.tape`, `scripts/compare-annotate.sh <compare.mp4> <dir>` then draws the key badges and highlight boxes onto the clip with ffmpeg and writes the final `compare.mp4` and `compare.gif`. Separate from the screenshots flow; never runs in CI.
+The animation in `README.md` is a scripted recording of the real binary on a generated throwaway repository (about 300 commits, three authors, a git-flow history drawn with straight lanes: main takes only tagged release merges, develop is one line, short feature bubbles follow one another, six branches side by side near the tip, merged from the outermost lane inwards so the merge lines cross the open lanes, two of them still open), never a real one. It is not committed here: the README links to the landing page copy (`https://gitunia.github.io/media/demo.gif`). On Linux with `vhs`, `ttyd` and `ffmpeg` installed, run `scripts/demo.sh` (it publishes the AOT binary first; pass `--binary <gitunia>` to reuse one). It writes `demo.gif` and `demo.webm` into the landing page checkout (`gitunia.github.io`, `media/`): `$GITUNIA_LANDING_MEDIA`, else `~/Projects/Gitunia-Landing/media`, or pass `--out <dir>`. Commit and push the files there, not in this repository. The key script is `scripts/demo.tape`: edit its `Type` and `Sleep` lines when the UI or keys change, then rerun (keep the GIF at a few MB; re-record only when the UI visibly changed). The recording works in the fixed directory `/tmp/gitunia-demo` (removed on exit) so the paths shown in it are the same on every run; only one run at a time is supported. `--tape <file>` records another tape from `scripts/` instead (e.g. `compare.tape`, a short "mark and compare" clip for posts: `compare.gif` and `compare.mp4`; pass `--out` to keep it out of the landing page checkout) and moves the files its `Output` lines name. For `compare.tape`, `scripts/compare-annotate.sh <compare.mp4> <dir>` then draws the key badges and highlight boxes onto the clip with ffmpeg and writes the final `compare.mp4` and `compare.gif`. `navigation.tape` records a keyboard navigation clip (three tabs and longer uncommitted edits come from `scripts/navigation.setup.sh`, which `demo.sh` runs for any tape that has a `<name>.setup.sh`); `scripts/tape-annotate.sh <tape> <recording.mp4> <name> <dir>` draws a key strip (last five keys) and captions from the `# @key` and `# @cap` cue comments in the tape. Separate from the screenshots flow; never runs in CI.
+
+### Recording clips for posts
+
+Short GIF and MP4 clips of a feature for social posts (Bluesky, Mastodon, X) are recorded with the same tooling as the README demo: `scripts/demo.sh --tape <name>.tape` records a tape on a generated throwaway repository (an optional `scripts/<name>.setup.sh` adds repositories, a session or working-tree edits first), then `scripts/tape-annotate.sh <tape> <recording.mp4> <name> <dir>` draws the overlays. `scripts/compare.tape` (with `compare-annotate.sh`) and `scripts/navigation.tape` are the examples. The clips go to the marketing repository, never into this one. The rules below apply to every clip; a request only has to list the steps.
+
+**Audience.** People who have never seen Gitunia. They watch once, muted, while scrolling, so every step must read without pausing.
+
+**Before recording**
+- Try every step by hand in the real binary first. If a key does nothing visible from where it is pressed (focus already there, already on that tab, a list too short to scroll), change the start position or the data so it does. If a key behaves differently from how it was described, report it; do not hide it.
+- The data serves the story: real-looking names, short readable lines, enough rows that scrolling is visible.
+- Record the real binary from a script (a VHS tape) so the clip can be re-recorded. Overlays only add labels; nothing is faked.
+
+**Pacing**
+- Open on the starting screen for about 1.5 s before the first key.
+- One idea per section, at most 6-7 sections, 20-30 s in total. If it runs over, cut a section rather than speed up.
+- A section's caption appears about 0.5 s before its first key.
+- Hold 0.8-1.2 s after each key that changes the screen, and about 1.5 s after the last key of a section.
+- Repeated presses about 300 ms apart. A count (`10j`) is one badge and one move.
+- Type into prompts at about 80 ms a character, with a short hold before `Enter`.
+- End on a calm screen held for about 2 s. Loop back to the opening screen if that works without a jump.
+
+**Overlays**
+- Key strip: bottom centre, the last 5 keys, comma-separated with even spacing; the newest is black on white, older ones grey.
+- Caption: one line under the strip, white on solid black, sentence case, at most about 6 words, saying what happens, not which key ("Jump to a branch or hash", not "Press `<space>J`").
+- Highlights only where the change is not obvious (the pane that got focus, a marked row): a thin outline with a label that reads clearly on the dark theme, shown for that step only, never covering what it points at, the tab names, the pane titles or the status bar.
+- Keep overlays out of the area the current step is about; move the strip for that step if needed (`# @at`).
+
+**Output**
+- The README demo's theme, font and size (1800x1000), with the fixed work directory.
+- `<name>.gif` about 1280 px wide, 12-15 fps, own palette, under 10 MB if possible (X's web limit is 15 MB; mastodon.social rejects 1800x1000). `<name>.mp4` H.264, yuv420p, `-movflags +faststart`, no audio, full size.
+- Before reporting, pull a still from the middle of each section (`ffmpeg -ss <t> -i <name>.mp4 -frames:v 1 frame.png`; `TAPE_TIMELINE=1 scripts/tape-annotate.sh <tape> x y z` prints the cue times) and look at it: every caption readable at 1280 px, no overlay over the subject.
+- The report gives paths, sizes, dimensions, duration, a one-line timeline (second: section) and every deviation with its reason.
+
+**Cues in a tape.** `tape-annotate.sh` walks the tape's `Sleep`, `Type` and key lines (time 0 is the `Show` line) and reads comments: `# @section <caption>`, `# @key <keys>` (before the key is sent), `# @at <centre-x>` (where the strip and caption are centred, default 900), `# @box <x> <y> <w> <h> | <label> | <label-x> <label-y>` and `# @box off`. Each cue holds until the next of its kind.
 
 ### Landing page screenshots
 
