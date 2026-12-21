@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Records the README demo: the real binary on a throwaway repo, scripted by scripts/demo.tape (VHS + ttyd), Linux only.
-# Usage: scripts/demo.sh [--binary <gitunia>] [--out <dir>]
+# Usage: scripts/demo.sh [--binary <gitunia>] [--tape <file.tape>] [--out <dir>]
 #   --binary  the AOT binary (default: publishes src/Gitunia.Tui into a temp dir first)
+#   --tape    the tape in scripts/ to record (default demo.tape; e.g. compare.tape, a short clip of "mark and compare"); the files
+#             named by its Output lines are moved to --out
 #   --out     output directory (default: $GITUNIA_LANDING_MEDIA, else ~/Projects/Gitunia-Landing/media, the landing page checkout
 #             of gitunia.github.io): demo.gif and demo.webm. The README links to the landing copy; this repo does not carry them.
 # Needs vhs, ttyd, ffmpeg, git (and dotnet unless --binary). Nothing here runs in CI.
@@ -18,12 +20,12 @@ done
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
-binary="" out_dir="${GITUNIA_LANDING_MEDIA:-$HOME/Projects/Gitunia-Landing/media}"
+binary="" tape=demo.tape out_dir="${GITUNIA_LANDING_MEDIA:-$HOME/Projects/Gitunia-Landing/media}"
 while [ $# -gt 0 ]; do
   case "$1" in
-    --binary|--out)
+    --binary|--out|--tape)
       [ $# -ge 2 ] || { echo "$1 needs a value" >&2; exit 2; }
-      if [ "$1" = "--binary" ]; then binary="$2"; else out_dir="$2"; fi
+      case "$1" in --binary) binary="$2" ;; --tape) tape="$2" ;; *) out_dir="$2" ;; esac
       shift 2 ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
@@ -155,7 +157,10 @@ export XDG_CONFIG_HOME="$work/config" XDG_STATE_HOME="$work/state"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME="Ada Lovelace" GIT_AUTHOR_EMAIL=ada@example.com GIT_COMMITTER_NAME="Ada Lovelace" GIT_COMMITTER_EMAIL=ada@example.com
 cd "$work"
-vhs "$script_dir/demo.tape" >&2
-mv "$work/demo.gif" "$out_dir/demo.gif"
-mv "$work/demo.webm" "$out_dir/demo.webm"
-ls -l "$out_dir/demo.gif" "$out_dir/demo.webm" >&2
+[ -f "$script_dir/$tape" ] || { echo "tape '$script_dir/$tape' not found" >&2; exit 2; }
+vhs "$script_dir/$tape" >&2
+# The tape's Output lines name the files it writes into the work dir.
+while read -r _ name _; do
+  mv "$work/$name" "$out_dir/$name"
+  ls -l "$out_dir/$name" >&2
+done < <(grep -E '^Output ' "$script_dir/$tape")
