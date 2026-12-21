@@ -78,7 +78,8 @@ public static class PaneSizing
         hasBanner && screenHeight >= MinimumHeightWithBanner ? 1 : 0;
 
     /// <summary>Rows of the status bar: two on a tall, not very wide terminal, where the key hints of one row
-    /// would be cut (the second row takes the hints that do not fit in the first), else one. Depends on the terminal
+    /// would be cut (the upper row is the hint row; the bottom one keeps mode, message and notice and takes its share
+    /// of the hints), else one. Depends on the terminal
     /// size alone, so every pane layout and the reducers agree on it without knowing the hints.</summary>
     /// <param name="screenWidth">Terminal columns.</param>
     /// <param name="screenHeight">Terminal rows.</param>
