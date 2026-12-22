@@ -357,3 +357,7 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 ## 2026-11-01 (archived 2026-12-22, superseded by #1295 and #1607)
 
 **Process:** The release guard is replaced by a `check` job (#937, owner): on a `v*` tag it only looks for a green full run for the tagged commit. Green: the legs only package; not green or lookup error: the same tag run builds and tests first. It never starts or awaits a run. Supersedes the #921 entry. Why: `gh run watch` billed runner minutes while waiting.
+
+## 2026-11-01 (archived 2026-12-22, superseded by #937, #1295 and #1607)
+
+**Process:** The release guard (#921, owner) starts the full CI run itself: it reuses a green `workflow_dispatch` run for the tagged commit, else awaits an active one or starts `ci.yml` (platform all) on the tag and watches it; only a red run fails the release. Supersedes the "run `gh workflow run ci.yml` before tagging" step of the #899 entry. Why: the first tag failed at the guard; tests still run once per release.

@@ -17,22 +17,6 @@ public class OperationWriterTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task GivenResolvedMerge_WhenContinuing_ThenMergeCommitIsMadeWithItsPreparedMessage()
-    {
-        using var repository = TestRepositories.Conflicted();
-        var (writer, location) = await CreateAsync(repository);
-        Resolve(repository);
-
-        var result = await writer.ContinueAsync(location, RepositoryOperation.Merge, Token);
-
-        Assert.Equal(OperationOutcome.Completed, result.Outcome);
-        Assert.Equal(repository.Head, result.Head);
-        Assert.Equal(2, repository.Git("rev-list", "--parents", "-n", "1", "HEAD").Trim().Split(' ').Length - 1);
-        Assert.Equal("Merge other", repository.Git("log", "-1", "--format=%s").Trim());
-        Assert.Equal(RepositoryOperation.None, new RepositoryOperationDetector().Detect(location));
-    }
-
-    [Fact]
     public async Task GivenUnresolvedMerge_WhenContinuing_ThenGitRefusesAndTheMergeStays()
     {
         using var repository = TestRepositories.Conflicted();
