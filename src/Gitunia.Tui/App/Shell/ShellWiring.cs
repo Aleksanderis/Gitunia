@@ -72,6 +72,18 @@ public sealed class ShellWiring(ShellComposition shell)
         var view = shell.Screen.View;
         view.Gestured += shell.Keys.GestureRouter.OnGestured;
         view.HintClicked += shell.Keys.GestureRouter.OnHintClicked;
+        var fields = new FieldPointerController(
+            shell.Foundation.Host,
+            shell.Keys.Keys,
+            shell.Keys.Mouse,
+            shell.Keys.Overlays.ResumeHelpFilter,
+            shell.Foundation.Panes.Sidebar,
+            shell.Foundation.Panes.Detail);
+        view.FieldPointed += pointed =>
+        {
+            fields.OnPointed(pointed);
+            view.RefreshChrome();
+        };
         view.MessageClicked += shell.Panes.Commits.OnPointer;
         view.MessageDragged += shell.Panes.Commits.OnPointerDragged;
         view.MessageDragged += _ => shell.Keys.DragScroll.Follow(shell.Panes.Commits);

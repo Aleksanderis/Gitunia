@@ -1,3 +1,4 @@
+using Gitunia.Tui.Input;
 using Gitunia.Tui.Input.Editing;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
@@ -120,6 +121,7 @@ public sealed class MainView : IDisposable
         };
 
         WireGestures();
+        WireFields();
         AddViews();
         ApplyVisibility();
         panes.Chrome.RefreshRequested += RefreshChrome;
@@ -156,6 +158,9 @@ public sealed class MainView : IDisposable
         add => _working.MessageDragReleased += value;
         remove => _working.MessageDragReleased -= value;
     }
+
+    /// <summary>Raised for the mouse on the one-line field on top, or on a filter that is not being typed.</summary>
+    public event Action<FieldPointed>? FieldPointed;
 
     /// <summary>Raised with the action of a hint of the status bar that was clicked.</summary>
     public event Action<ActionId>? HintClicked;
@@ -224,6 +229,25 @@ public sealed class MainView : IDisposable
 
     /// <summary>The same as of the last draw, without building any line.</summary>
     public FieldOnScreen? DrawnFieldOnScreen() => FirstField(static view => view.DrawnField());
+
+    // A field behind another one, or behind an overlay, must not take the pointer: the keys would reach the one on top.
+    private void WireFields()
+    {
+        View[] views = [_parts.Panes.Menu, _parts.Panes.Overlay, _picker, _sidebarFilter, _status];
+        foreach (var view in views)
+        {
+            var mouse = ((IFieldCaretView)view).FieldMouse;
+            var isOverlayView = view == _parts.Panes.Menu || view == _parts.Panes.Overlay;
+            mouse.Takes = idle =>
+            {
+                var top = views.FirstOrDefault(candidate =>
+                    candidate.Visible && ((IFieldCaretView)candidate).Field() is not null);
+
+                return idle is null ? top == view : top is null && (isOverlayView || !_parts.Gate.IsSuppressed);
+            };
+            mouse.Pointed += pointed => FieldPointed?.Invoke(pointed);
+        }
+    }
 
     // The menu box comes first: it draws the palette and the help over the blame view.
     private FieldOnScreen? FirstField(Func<IFieldCaretView, FieldOnScreen?> fieldOf)

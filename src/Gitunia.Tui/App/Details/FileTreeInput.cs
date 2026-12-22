@@ -45,7 +45,7 @@ public sealed class FileTreeInput(Dispatcher host, ListView detailList)
 
             return tree.IsEditingFilter
                 ? PromptLine.Editing(FilterLabel, tree.Field)
-                : new PromptLine(AppliedFilterLabel, tree.Filter);
+                : new PromptLine(AppliedFilterLabel, tree.Filter) { Idle = IdleField.FileTree };
         }
     }
 

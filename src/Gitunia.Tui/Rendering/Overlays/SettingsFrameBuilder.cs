@@ -1,3 +1,4 @@
+using Gitunia.Core.Editing;
 using Gitunia.Core.Hints;
 using Gitunia.Core.Lists;
 using Gitunia.Core.Settings;
@@ -207,12 +208,23 @@ public static class SettingsFrameBuilder
         {
             var count = state.Rows.Count(
                 row => row.Definition.Control != SettingControl.KeyReference || row.Kind == SettingRowKind.Binding);
-            var text = $"{glyphs.Picker.Prompt} {state.Filter}  {CountText.Plural(count, "match", "matches")}";
-
-            return OverlayBox.Text(text, layout.Width, glyphs);
+            return OverlayBox.Idle(
+                $"{glyphs.Picker.Prompt} ",
+                state.Filter,
+                $"  {CountText.Plural(count, "match", "matches")}",
+                IdleField.Settings,
+                layout.Width,
+                glyphs);
         }
 
-        return OverlayBox.Text(FilterPlaceholder, layout.Width, glyphs, SegmentRole.Faint);
+        return OverlayBox.Idle(
+            string.Empty,
+            FilterPlaceholder,
+            string.Empty,
+            IdleField.Settings,
+            layout.Width,
+            glyphs,
+            SegmentRole.Faint);
     }
 
     private static List<StyledLine> BodyLines(SettingsState state, SettingsLayout layout, GraphGlyphSet glyphs)

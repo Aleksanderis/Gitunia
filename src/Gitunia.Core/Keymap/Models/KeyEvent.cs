@@ -7,6 +7,16 @@ namespace Gitunia.Core.Keymap.Models;
 /// </summary>
 public readonly record struct KeyEvent(string Name, KeyModifiers Modifiers = KeyModifiers.None)
 {
+    /// <summary>
+    /// The mouse in a one-line field, for a key named <see cref="KeyNames.FieldPointer"/>: it goes the way typed keys
+    /// go, so the field that has the keys gets it.
+    /// </summary>
+    public Editing.FieldPointer? FieldPointer { get; init; }
+
+    /// <summary>The key that carries a pointer action to the field being typed.</summary>
+    /// <param name="action">The action.</param>
+    public static KeyEvent Of(Editing.FieldPointer action) => new(KeyNames.FieldPointer) { FieldPointer = action };
+
     /// <summary>True when the key types text: no Ctrl or Alt and not a named key.</summary>
     public bool IsPrintable => (Modifiers & (KeyModifiers.Ctrl | KeyModifiers.Alt)) == KeyModifiers.None && !KeyNames.IsNamed(Name);
 

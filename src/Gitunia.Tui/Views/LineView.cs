@@ -1,4 +1,5 @@
 using System.Drawing;
+using Gitunia.Tui.Input;
 using Gitunia.Tui.Input.Drag;
 using Gitunia.Tui.Rendering.Styling;
 using Gitunia.Tui.Views.Lines;
@@ -16,6 +17,10 @@ public sealed class LineView(ILineSource source) : View, IFieldCaretView
 {
     private readonly EdgeDragHandler _pointer = new();
     private FieldOnScreen? _drawnField;
+    private FieldMouse? _fieldMouse;
+
+    /// <inheritdoc />
+    public FieldMouse FieldMouse => _fieldMouse ??= new FieldMouse(row => row == 0 ? source.Line(Viewport.Width).Field : null);
 
     /// <summary>Raised with the view-relative column of a click.</summary>
     public event Action<int>? Clicked
@@ -49,5 +54,6 @@ public sealed class LineView(ILineSource source) : View, IFieldCaretView
     }
 
     protected override bool OnMouseEvent(Mouse mouse) =>
-        _pointer.IsListening && _pointer.Handle(this, mouse) || base.OnMouseEvent(mouse);
+        _fieldMouse?.Handle(this, mouse) == true
+        || _pointer.IsListening && _pointer.Handle(this, mouse) || base.OnMouseEvent(mouse);
 }

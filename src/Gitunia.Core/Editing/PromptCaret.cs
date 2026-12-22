@@ -72,7 +72,8 @@ public static class PromptCaret
     /// <param name="text">The field text.</param>
     /// <param name="caret">The caret column (<see cref="End"/> for after the last character).</param>
     /// <param name="columns">Columns the whole field, cursor cell included, may take.</param>
-    public static CaretText Split(string text, int caret, int columns = int.MaxValue)
+    /// <param name="first">Where a cut text is shown from when the caret can stay in view so; null follows the caret.</param>
+    public static CaretText Split(string text, int caret, int columns = int.MaxValue, int? first = null)
     {
         var at = Clamp(text, caret);
         var cell = at == text.Length ? EndCell : text[at..(at + StringInfo.GetNextTextElementLength(text.AsSpan(at)))];
@@ -85,6 +86,13 @@ public static class PromptCaret
         }
 
         var room = Math.Max(0, columns - cellWidth);
+        if (first is { } from)
+        {
+            var shown = Tail(before[Math.Min(Clamp(text, from), at)..], room);
+
+            return new CaretText(shown, cell, Head(after, room - DisplayWidth.Of(shown)));
+        }
+
         var afterRoom = Math.Min(DisplayWidth.Of(after), room / 2);
         var kept = Tail(before, room - afterRoom);
 

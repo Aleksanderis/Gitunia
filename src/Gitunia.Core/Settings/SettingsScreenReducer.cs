@@ -74,6 +74,7 @@ public static partial class SettingsScreenReducer
             SettingsEditorClosed => Reload(session, effects),
             SettingsFolderChecked checkedFolder => FolderChecked(session, checkedFolder, effects),
             SettingsFileRead read => Finished(session, read, effects),
+            SettingsFilterResumed => ResumeFilter(session, effects),
             SettingsKeyTyped typed => TypeKey(session, typed.Key),
             SettingsOperationCancelled => session with { IsBusy = false },
             SettingsOperationFailed failed => Failed(session, failed.Text, effects),
@@ -259,6 +260,18 @@ public static partial class SettingsScreenReducer
         }
 
         return session;
+    }
+
+    private static SettingsSession ResumeFilter(SettingsSession session, List<AppEffect> effects)
+    {
+        if (session.Screen is not { IsTyping: false, Removal: null, Choice: null } screen)
+        {
+            return session;
+        }
+
+        var resumed = screen with { IsEditingFilter = true, Column = SettingsColumn.Settings };
+
+        return SyncMode(session with { Screen = resumed }, effects);
     }
 
     private static SettingsSession SelectCategory(SettingsSession session, int index)

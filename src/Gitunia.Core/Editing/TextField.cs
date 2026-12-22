@@ -11,7 +11,10 @@ namespace Gitunia.Core.Editing;
 /// <param name="Text">The text.</param>
 /// <param name="Caret">Where the caret is, an index into the text.</param>
 /// <param name="Anchor">The other end of the selection, an index into the text; null without one.</param>
-public sealed record TextField(string Text = "", int Caret = PromptCaret.End, int? Anchor = null)
+/// <param name="First">
+/// Where a text wider than its field is shown from, as the mouse found it; null (after any key) follows the caret.
+/// </param>
+public sealed record TextField(string Text = "", int Caret = PromptCaret.End, int? Anchor = null, int? First = null)
 {
     public static TextField Of(string text) => new(text);
 
@@ -45,6 +48,11 @@ public sealed record TextField(string Text = "", int Caret = PromptCaret.End, in
     /// <param name="rawKey">The key.</param>
     public TextField? Apply(KeyEvent rawKey)
     {
+        if (rawKey.FieldPointer is { } pointer)
+        {
+            return Point(pointer);
+        }
+
         var key = rawKey.Normalize();
         if (key.Name is KeyNames.Enter or KeyNames.Tab or KeyNames.Up or KeyNames.Down or KeyNames.PageUp
             or KeyNames.PageDown)
@@ -80,6 +88,36 @@ public sealed record TextField(string Text = "", int Caret = PromptCaret.End, in
         editor.Insert(line);
 
         return Changed(editor);
+    }
+
+    // The mouse: place the caret, extend the selection to the pointer, or select the word there.
+    private TextField? Point(FieldPointer pointer)
+    {
+        var at = PromptCaret.Clamp(Text, pointer.Index);
+        var editor = Editor();
+        if (pointer.Kind == FieldPointerKind.Extend)
+        {
+            var anchor = Selection is null ? CaretColumn : PromptCaret.Clamp(Text, Anchor!.Value);
+            editor.SetCursor(0, at);
+            editor.SelectFrom(anchor);
+        }
+        else
+        {
+            editor.SetCursor(0, at);
+            if (pointer.Kind == FieldPointerKind.Word)
+            {
+                editor.SelectWordAtCursor();
+            }
+        }
+
+        var first = Math.Min(pointer.First, at);
+        var next = Changed(editor);
+        if (next is null && (First == first || (First is null && first == 0)))
+        {
+            return null;
+        }
+
+        return (next ?? this) with { First = first };
     }
 
     private MessageEditor Editor()

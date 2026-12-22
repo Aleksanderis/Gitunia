@@ -1,6 +1,7 @@
 using Gitunia.Tui.Rendering.Diff;
 using Gitunia.App;
 using Gitunia.Core;
+using Gitunia.Core.Editing;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Operations;
 using Gitunia.Core.Workspaces.Panes;
@@ -21,7 +22,7 @@ public sealed class MainViewFixture : IDisposable
 {
     /// <param name="banner">An operation banner to show, null for none; the window is then given a fixed size so the
     /// banner row has a place on screen.</param>
-    public MainViewFixture(OperationBanner? banner = null)
+    public MainViewFixture(OperationBanner? banner = null, PromptLine? search = null)
     {
         var chrome = new PaneChrome();
         Gate = new MouseGate();
@@ -37,7 +38,7 @@ public sealed class MainViewFixture : IDisposable
                 new SidebarListSource(GraphGlyphSet.Unicode),
                 new StateMessageBoxPort(new Dispatcher(AppState.Empty))));
         var mode = new ScreenMode();
-        var content = new EmptyContent(banner);
+        var content = new EmptyContent(banner, search);
         var grids = new FrameGrids(Panes, geometry, mode, content);
         var parts = new ChromeParts(Panes, geometry, grids, content, gate, mode);
         Working = new WorkingTreeChrome(parts, new WorkingListButtons(geometry, Panes));
@@ -87,10 +88,10 @@ public sealed class MainViewFixture : IDisposable
         public WorkingTreeButtons DiffButtons() => WorkingTreeButtons.None;
     }
 
-    private sealed class EmptyContent(OperationBanner? banner) : IScreenContent
+    private sealed class EmptyContent(OperationBanner? banner, PromptLine? search) : IScreenContent
     {
         private readonly ScreenModel _model =
-            new("repository", null, 1, 1, "Normal", string.Empty, 0, 0, false, string.Empty, Banner: banner);
+            new("repository", null, 1, 1, "Normal", string.Empty, 0, 0, false, string.Empty, Banner: banner, SearchLine: search);
 
         public ScreenModel Model() => _model;
 

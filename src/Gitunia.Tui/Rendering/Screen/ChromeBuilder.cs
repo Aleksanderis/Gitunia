@@ -129,12 +129,21 @@ public static class ChromeBuilder
     {
         if (search.Caret is not { } caret)
         {
-            builder.Append($"{search.Plain} ", SegmentRole.Status);
+            if (search.Idle is { } idle)
+            {
+                builder.Append(search.Prefix, SegmentRole.Status)
+                    .AppendIdle(search.Text, SegmentRole.Status, idle, TextWidth.Of(search.Prefix))
+                    .Append(" ", SegmentRole.Status);
+            }
+            else
+            {
+                builder.Append($"{search.Plain} ", SegmentRole.Status);
+            }
 
             return;
         }
 
-        new CaretField(search.Prefix, search.Text, caret, search.Suffix, Anchor: search.Anchor).AppendTo(builder, FieldRoles.Bar);
+        new CaretField(search.Prefix, search.Text, caret, search.Suffix, Anchor: search.Anchor, First: search.First).AppendTo(builder, FieldRoles.Bar);
         builder.Append(" ", SegmentRole.Status);
     }
 

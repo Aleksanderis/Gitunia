@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gitunia.App;
+using Gitunia.Core.Editing;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Tui.App;
@@ -97,6 +98,22 @@ public sealed class KeyController
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Gives a pointer action to the field being typed, the way a typed key reaches it but past the keymap, which has
+    /// no binding for it.
+    /// </summary>
+    /// <param name="action">The action.</param>
+    public void Point(FieldPointer action)
+    {
+        var key = KeyEvent.Of(action);
+        if (_textKeys?.HandleTextKey(key) != true)
+        {
+            TextKeyPressed?.Invoke(key);
+        }
+
+        PendingChanged?.Invoke();
     }
 
     /// <summary>Feeds an already translated key (a pasted character, see <see cref="PasteKeys"/>).</summary>

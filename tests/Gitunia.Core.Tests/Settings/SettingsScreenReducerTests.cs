@@ -515,6 +515,21 @@ public class SettingsScreenReducerTests
         }
     }
 
+    [Fact]
+    public void GivenAnAcceptedFilter_WhenItIsClicked_ThenItTakesTextWithWhatItHolds()
+    {
+        var session = Open();
+        session = Reduce(session, new SettingsActionPressed(ActionIds.SettingsFilter, null)).Session;
+        session = Reduce(session, new SettingsKeyTyped(new KeyEvent("t"))).Session;
+        session = Reduce(session, new SettingsActionPressed(ActionIds.InputAccept, null)).Session;
+
+        var update = Reduce(session, new SettingsFilterResumed());
+
+        Assert.True(update.Session.TakesText);
+        Assert.Equal("t", update.Session.Screen!.Filter);
+        Assert.Equal(KeyMode.Insert, Assert.IsType<SetKeyModeEffect>(Assert.Single(update.Effects)).Mode);
+    }
+
     private static SettingsUpdate Reduce(SettingsSession session, SettingsCommand command) =>
         SettingsScreenReducer.Reduce(session, command);
 

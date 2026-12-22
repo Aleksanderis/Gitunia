@@ -11,6 +11,12 @@ namespace Gitunia.Core.Editing;
 /// <param name="Suffix">Fixed text after the typed text, such as the match count.</param>
 public sealed record PromptLine(string Prefix, string Text, int? Caret = null, string Suffix = "", int? Anchor = null)
 {
+    /// <summary>Set when the text is a filter that is shown but not being typed.</summary>
+    public IdleField? Idle { get; init; }
+
+    /// <summary>Where the edited field is shown from (<see cref="TextField.First"/>).</summary>
+    public int? First { get; init; }
+
     /// <summary>No line.</summary>
     public static PromptLine Empty { get; } = new(string.Empty, string.Empty);
 
@@ -19,7 +25,7 @@ public sealed record PromptLine(string Prefix, string Text, int? Caret = null, s
     /// <param name="field">The text and caret.</param>
     /// <param name="suffix">Fixed text after the field.</param>
     public static PromptLine Editing(string prefix, TextField field, string suffix = "") =>
-        new(prefix, field.Text, field.Caret, suffix, field.Anchor);
+        new(prefix, field.Text, field.Caret, suffix, field.Anchor) { First = field.First };
 
     /// <summary>Whether there is nothing to show.</summary>
     public bool IsEmpty => Plain.Length == 0;
