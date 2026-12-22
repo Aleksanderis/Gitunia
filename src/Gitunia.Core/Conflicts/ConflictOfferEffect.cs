@@ -15,10 +15,14 @@ public sealed record CheckConflictsLeftEffect(TabId TabId) : AppEffect;
 /// <param name="TabId">The tab.</param>
 /// <param name="Location">Where to look.</param>
 /// <param name="File">The conflicted file.</param>
-public sealed record CheckConflictDiscardEffect(TabId TabId, RepositoryLocation Location, StatusEntry File)
-    : AppEffect;
+/// <param name="EndsRange">The file was picked by a Visual range, which ends once the discard starts.</param>
+public sealed record CheckConflictDiscardEffect(
+    TabId TabId,
+    RepositoryLocation Location,
+    StatusEntry File,
+    bool EndsRange = false) : AppEffect;
 
-/// <summary>Put one conflicted file back as the commit has it.</summary>
+/// <summary>Drop the incoming side of one conflicted file.</summary>
 /// <param name="TabId">The tab.</param>
 /// <param name="Location">Where the operation runs.</param>
 /// <param name="File">The file the dialog named.</param>

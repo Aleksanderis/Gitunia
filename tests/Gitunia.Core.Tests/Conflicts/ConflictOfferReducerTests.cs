@@ -95,7 +95,7 @@ public class ConflictOfferReducerTests
 
         var request = Ask(state, tab, Conflict("c.txt"), null).Request;
 
-        Assert.Equal("No stash holds your changes: they cannot be got back.", request.Warning);
+        Assert.Equal("No stash holds the incoming changes: they cannot be got back.", request.Warning);
         Assert.DoesNotContain("stash@", request.Context, StringComparison.Ordinal);
     }
 
@@ -150,6 +150,31 @@ public class ConflictOfferReducerTests
 
         Assert.Empty(Reduce(elsewhere, check).Effects);
         Assert.Empty(Reduce(covered, check).Effects);
+    }
+
+    [Theory]
+    [InlineData(false, false, "the incoming changes", true)]
+    [InlineData(true, false, "your changes", false)]
+    [InlineData(false, true, "The merged commits still hold them", false)]
+    public void GivenWhereTheIncomingChangesAreKept_WhenTheDiscardIsChecked_ThenTheDialogWarnsOnlyWithoutACopy(
+        bool isStashed,
+        bool isSquash,
+        string said,
+        bool isWarned)
+    {
+        var file = Conflict("c.txt");
+        var (state, tab) = Opened(file);
+        var check = new ConflictDiscardChecked(
+            tab,
+            file,
+            isStashed ? Stash : null,
+            ConflictOurs.Committed,
+            IsSquash: isSquash);
+
+        var request = Assert.IsType<ShowPromptEffect>(Assert.Single(Reduce(state, check).Effects)).Request;
+
+        Assert.Contains(said, request.Context, StringComparison.Ordinal);
+        Assert.Equal(isWarned, request.Warning is not null);
     }
 
     [Fact]

@@ -24,13 +24,27 @@ public sealed record ConflictsLeft(TabId TabId, int Count, bool IsStashKept) : C
 /// <param name="File">The conflicted file.</param>
 /// <param name="Stash">The stash that holds the changes to it, null when none does.</param>
 /// <param name="Ours">What discarding leaves of the file.</param>
-public sealed record ConflictDiscardChecked(TabId TabId, StatusEntry File, StashHolder? Stash, ConflictOurs Ours)
-    : ConflictOfferCommand(TabId);
+/// <param name="EndsRange">The file was picked by a Visual range.</param>
+/// <param name="IsSquash">A squash merge is pending: the merged commits still hold the incoming changes.</param>
+public sealed record ConflictDiscardChecked(
+    TabId TabId,
+    StatusEntry File,
+    StashHolder? Stash,
+    ConflictOurs Ours,
+    bool EndsRange = false,
+    bool IsSquash = false) : ConflictOfferCommand(TabId);
 
 /// <summary>An answer of one of the two conflict dialogs.</summary>
 /// <param name="TabId">The tab.</param>
-/// <param name="Choice"><see cref="ConflictOfferReducer.Resolve"/> or <see cref="ConflictOfferReducer.Discard"/>.</param>
+/// <param name="Choice">
+/// <see cref="ConflictOfferReducer.Resolve"/> or <see cref="ConflictOfferReducer.Discard"/>.
+/// </param>
 /// <param name="File">The file of the discard dialog, null for the dialog after an action.</param>
 /// <param name="Stash">The stash that holds the changes to the file, null when none does.</param>
-public sealed record ConflictOfferAnswered(TabId TabId, string Choice, StatusEntry? File, StashHolder? Stash)
-    : ConflictOfferCommand(TabId);
+/// <param name="EndsRange">The file was picked by a Visual range.</param>
+public sealed record ConflictOfferAnswered(
+    TabId TabId,
+    string Choice,
+    StatusEntry? File,
+    StashHolder? Stash,
+    bool EndsRange = false) : ConflictOfferCommand(TabId);

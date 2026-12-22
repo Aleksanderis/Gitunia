@@ -50,7 +50,9 @@ public sealed class ConflictOfferHandler(
         var stash = await leftovers.FindStashAsync(effect.Location, [effect.File], token).ConfigureAwait(false);
         var ours = await leftovers.ReadOursAsync(effect.Location, effect.File.Path, token).ConfigureAwait(false);
 
-        return new ConflictDiscardChecked(effect.TabId, effect.File, stash, ours);
+        var squash = leftovers.HasPendingSquash(effect.Location);
+
+        return new ConflictDiscardChecked(effect.TabId, effect.File, stash, ours, effect.EndsRange, squash);
     }
 
     private async Task<AppCommand> DiscardAsync(DiscardConflictEffect effect, CancellationToken token)

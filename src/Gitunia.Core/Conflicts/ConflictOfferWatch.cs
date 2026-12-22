@@ -1,7 +1,9 @@
+using Gitunia.Core.Integration;
 using Gitunia.Core.Operations;
 using Gitunia.Core.Running;
 using Gitunia.Core.Sync;
 using Gitunia.Core.Workspaces.Tabs;
+using Gitunia.Git.Merge;
 
 namespace Gitunia.Core.Conflicts;
 
@@ -37,12 +39,14 @@ public static class ConflictOfferWatch
             [.. update.Effects, new CheckConflictsLeftEffect(result.TabId)]);
     }
 
-    // Of the sync effects only a pull writes the working tree.
+    // Of the sync effects only a pull writes the working tree. A squash merge conflicts with the merged commits, not
+    // with local changes, and its own report says what to do.
     private static bool MayConflict(OperationEffect operation) =>
-        operation is PullEffect
-        || operation.Kind is RunningOperationKind.Integration
-            or RunningOperationKind.Rebase
-            or RunningOperationKind.Stash;
+        operation is not MergeBranchEffect { Mode: MergeMode.Squash }
+        && (operation is PullEffect
+            || operation.Kind is RunningOperationKind.Integration
+                or RunningOperationKind.Rebase
+                or RunningOperationKind.Stash);
 
     private static AppState Mark(AppState state, TabId tabId, RunningOperationKind? kind)
     {

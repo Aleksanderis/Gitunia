@@ -1,3 +1,5 @@
+using Gitunia.Core.Integration;
+using Gitunia.Git.Merge;
 using Gitunia.Core.Conflicts;
 using Gitunia.Core.Stash;
 using Gitunia.Core.Status;
@@ -15,6 +17,19 @@ namespace Gitunia.Core.Tests.Conflicts;
 // Which results ask for a look at the working tree, so the dialog is only raised for conflicts an action brought.
 public class ConflictOfferWatchTests
 {
+    [Theory]
+    [InlineData(MergeMode.Squash, false)]
+    [InlineData(MergeMode.Default, true)]
+    public void GivenAMerge_WhenItStarts_ThenOnlyASquashIsNotWatched(MergeMode mode, bool isWatched)
+    {
+        var (state, tab, location) = Opened();
+        var merge = new MergeBranchEffect(tab, location, "main", new MergeTarget("t", "t"), mode);
+
+        var started = ConflictOfferWatch.Apply(new StashPushRequested(tab, false), new AppUpdate(state, [merge]));
+
+        Assert.Equal(isWatched, started.State.Workspace.FindTab(tab)!.MayLeaveConflicts is not null);
+    }
+
     [Fact]
     public void GivenAPullOnACleanTab_WhenItsResultArrives_ThenTheConflictsAreChecked()
     {

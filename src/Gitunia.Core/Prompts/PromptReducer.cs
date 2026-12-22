@@ -156,7 +156,8 @@ public static class PromptReducer
 
     private static bool IsReadable(ShellState state, OpenPrompt prompt)
     {
-        var dialog = new ConfirmPrompt(prompt.Title, prompt.Context.Split('\n'), prompt.Warning ?? string.Empty, string.Empty);
+        var warning = prompt.Warning ?? string.Empty;
+        var dialog = new ConfirmPrompt(prompt.Title, prompt.Context.Split('\n'), warning, string.Empty);
 
         return state.Screen is not { } screen || ConfirmLayout.Fits(dialog, screen.Width, screen.Height);
     }

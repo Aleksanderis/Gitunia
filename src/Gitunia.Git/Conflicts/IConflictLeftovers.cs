@@ -13,6 +13,9 @@ public interface IConflictLeftovers
         IReadOnlyList<StatusEntry> conflicts,
         CancellationToken cancellationToken);
 
+    /// <summary>A squash merge is not committed yet: what conflicts came from the merged commits.</summary>
+    bool HasPendingSquash(RepositoryLocation location);
+
     /// <summary>What <see cref="RestoreOursAsync"/> would leave of a conflicted file.</summary>
     Task<ConflictOurs> ReadOursAsync(RepositoryLocation location, string path, CancellationToken cancellationToken);
 

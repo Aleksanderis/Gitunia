@@ -49,8 +49,8 @@ public sealed class PaneArrangements(Dispatcher host, IActiveSessions sessions) 
 
     /// <inheritdoc />
     public bool HasBanner() => OperationBannerBuilder.IsShown(
-            host.Workspace.ActiveTab?.Operation,
-            host.Workspace.ActiveTab?.WorkingTree);
+        host.Workspace.ActiveTab?.Operation,
+        host.Workspace.ActiveTab?.WorkingTree);
 
     /// <summary>The pane sizes saved in the active tab's view state.</summary>
     public PaneSizes SizesOfActiveTab() => host.Workspace.ActiveTab?.View is { } view

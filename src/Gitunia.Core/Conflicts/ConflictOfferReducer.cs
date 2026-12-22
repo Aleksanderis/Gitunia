@@ -77,12 +77,12 @@ public static class ConflictOfferReducer
 
         var request = new PromptRequest(
             Title,
-            ConflictOfferTexts.Discard(file, operation, checkedFile.Stash, checkedFile.Ours),
+            ConflictOfferTexts.Discard(file, operation, checkedFile),
             string.Empty,
-            new ConflictAnswer(tab.Id, file, checkedFile.Stash),
+            new ConflictAnswer(tab.Id, file, checkedFile.Stash, checkedFile.EndsRange),
             Owner: tab.Id,
             KeyChoices: [.. choices],
-            Warning: ConflictOfferTexts.NoCopy(operation, checkedFile.Stash));
+            Warning: ConflictOfferTexts.NoCopy(operation, checkedFile));
 
         return [new ShowPromptEffect(request)];
     }
@@ -103,7 +103,7 @@ public static class ConflictOfferReducer
 
             var target = new DiscardConflictFile(file, answered.Stash);
 
-            return AppReducer.Reduce(state, new DiscardConfirmed(tab.Id, target, false));
+            return AppReducer.Reduce(state, new DiscardConfirmed(tab.Id, target, answered.EndsRange));
         }
 
         var action = CanResolve(tab, answered.File) ? ActionIds.ConflictOpen : ActionIds.ToolMergetool;

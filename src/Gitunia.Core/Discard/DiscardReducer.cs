@@ -125,7 +125,7 @@ public static class DiscardReducer
         }
 
         // A conflicted submodule stays refused: restoring one can remove what is inside it.
-        if (entry is { Kind: StatusEntryKind.Unmerged, Submodule: null })
+        if (CanOfferConflictDiscard(entry))
         {
             return [new CheckConflictDiscardEffect(context.TabId, context.Location, entry)];
         }
@@ -172,9 +172,9 @@ public static class DiscardReducer
         bool endsRange,
         DiscardContext context)
     {
-        if (picked is [{ Kind: StatusEntryKind.Unmerged, Submodule: null } conflicted] && folderName is null)
+        if (picked is [var conflicted] && folderName is null && CanOfferConflictDiscard(conflicted))
         {
-            return [new CheckConflictDiscardEffect(context.TabId, context.Location, conflicted)];
+            return [new CheckConflictDiscardEffect(context.TabId, context.Location, conflicted, endsRange)];
         }
 
         var usable = picked.Where(entry => Refusal(entry, context).Length == 0).ToList();
@@ -230,12 +230,23 @@ public static class DiscardReducer
             selection.IsRange);
     }
 
+    // A conflicted submodule stays refused (restoring one can remove what is inside it), and so does a name that
+    // cannot be passed to git.
+    private static bool CanOfferConflictDiscard(StatusEntry entry) =>
+        entry is { Kind: StatusEntryKind.Unmerged, Submodule: null }
+        && !GitPathText.HasEscapedBytes(entry.Path);
+
     // The cases that never reach the dialog: nothing to discard here, or no safe way to do it.
     private static string Refusal(StatusEntry entry, DiscardContext context)
     {
         var name = PrintableText.Of(entry.Path);
         if (entry.Kind == StatusEntryKind.Unmerged)
         {
+            if (entry.Submodule is null && GitPathText.HasEscapedBytes(entry.Path))
+            {
+                return $"{name} has a name that is not valid UTF-8: discard it with git in a terminal";
+            }
+
             var key = ConflictEditorSupport.CanOpen(entry.Conflict)
                 ? KeyTokens.Of(ActionIds.ConflictOpen, HintVerb.Resolve)
                 : KeyTokens.Of(ActionIds.ToolMergetool, "mergetool");

@@ -23,11 +23,7 @@ public static class ConflictOfferTexts
     }
 
     /// <summary>The discard dialog, one paragraph per line: what goes and what stays.</summary>
-    public static string Discard(
-        StatusEntry file,
-        RepositoryOperation? operation,
-        StashHolder? stash,
-        ConflictOurs ours)
+    public static string Discard(StatusEntry file, RepositoryOperation? operation, ConflictDiscardChecked found)
     {
         var name = PrintableText.Of(file.Path);
         var text = $"{name} has conflicts.";
@@ -38,35 +34,36 @@ public static class ConflictOfferTexts
                 + $"{OperationKeys.Abort} gives it all up.";
         }
 
-        text = $"{text}\n{Lost(ours)}";
-        if (stash is null)
+        text = $"{text}\n{Lost(found.Ours, found.Stash is not null)}";
+        if (found.Stash is { } stash)
         {
-            return text;
+            return $"{text}\nYour stashed changes stay in {stash.Name}.";
         }
 
-        return $"{text}\nYour stashed changes stay in {stash.Name}.";
+        return found.IsSquash ? $"{text}\nThe merged commits still hold them." : text;
     }
 
     /// <summary>The warning of the discard dialog, only when no copy is left.</summary>
-    public static string? NoCopy(RepositoryOperation? operation, StashHolder? stash)
+    public static string? NoCopy(RepositoryOperation? operation, ConflictDiscardChecked found)
     {
-        if (operation is not null || stash is not null)
+        if (operation is not null || found.Stash is not null || found.IsSquash)
         {
             return null;
         }
 
-        return "No stash holds your changes: they cannot be got back.";
+        return "No stash holds the incoming changes: they cannot be got back.";
     }
 
-    // Our side comes back: what was committed or staged before, or no file.
-    private static string Lost(ConflictOurs ours) => ours switch
+    // Our side comes back: what was committed or staged before, or no file. Only a stash that holds the incoming
+    // changes shows that they are the user's own.
+    private static string Lost(ConflictOurs ours, bool isStashed) => ours switch
     {
         ConflictOurs.Absent => "Discarding deletes the file, which the commit does not have, with any edits in it.",
         ConflictOurs.StagedDeletion => "Discarding deletes the file, as you had staged, with any edits in it.",
         ConflictOurs.Staged =>
             "Discarding puts back the version you had staged: the incoming changes, the conflict markers and any "
                 + "edits since are removed from the file.",
-        _ => "Discarding puts the committed version back: your changes, the conflict markers and any edits since "
-            + "are removed from the file.",
+        _ => $"Discarding puts the committed version back: {(isStashed ? "your" : "the incoming")} changes, the "
+            + "conflict markers and any edits since are removed from the file.",
     };
 }

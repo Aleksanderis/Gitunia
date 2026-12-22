@@ -17,7 +17,7 @@ public class ConflictLeftoversTests
     private const string Menu = "menu.txt";
 
     // A space and glob characters: the path must be taken literally.
-    private const string OddName = "a [1] *.txt";
+    private const string OddName = "a [1] é.txt";
 
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();
     private static readonly RepositoryDiscovery Discovery = new(Runner);
@@ -166,6 +166,16 @@ public class ConflictLeftoversTests
 
         Assert.Equal(ConflictOurs.Staged, ours);
         Assert.Equal("staged\n", Read(repository, OddName));
+    }
+
+    [Fact]
+    public async Task GivenANameThatIsNotUtf8_WhenRestoring_ThenItIsRefused()
+    {
+        using var repository = Base();
+        var location = await Discovery.DiscoverAsync(repository.WorkingTreePath, Token);
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => Leftovers.RestoreOursAsync(location, "caf\uDCE9.txt", Token));
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using Gitunia.Core.Conflicts;
 using System.Collections.Immutable;
 using Gitunia.Core.Discard;
 using Gitunia.Core.Effects;
@@ -84,6 +85,23 @@ public class DiscardReducerTests
         Assert.NotEmpty(situation);
         var post = Assert.IsType<PostStatusEffect>(Assert.Single(update));
         Assert.Contains(expectedText, post.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAConflictedNameThatIsNotUtf8_WhenDiscarding_ThenItIsRefusedWithoutADialog()
+    {
+        var update = Reduce(new DiscardRequested(Tab), Context(Tree(Conflict("caf\uDCE9.txt"))));
+
+        var post = Assert.IsType<PostStatusEffect>(Assert.Single(update));
+        Assert.Contains("not valid UTF-8", post.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenARangeOverOneConflictedFile_WhenDiscarding_ThenTheRangeEndsWithTheDiscard()
+    {
+        var update = Reduce(new DiscardRequested(Tab, new RowRange(0, 0)), Context(Tree(Conflict("c.txt"))));
+
+        Assert.True(Assert.IsType<CheckConflictDiscardEffect>(Assert.Single(update)).EndsRange);
     }
 
     [Fact]

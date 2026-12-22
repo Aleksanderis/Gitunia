@@ -14,6 +14,7 @@ public sealed class ConflictLeftovers(GitRunner runner) : IConflictLeftovers
     private const string FirstParent = "^1";
     private const string OursStage = "2";
     private const string TheirsStage = "3";
+    private const string SquashMessageFile = "SQUASH_MSG";
     private const char NulSeparator = '\0';
     private const char PathSeparator = '\t';
     private const char FieldSeparator = ' ';
@@ -50,6 +51,9 @@ public sealed class ConflictLeftovers(GitRunner runner) : IConflictLeftovers
         return null;
     }
 
+    public bool HasPendingSquash(RepositoryLocation location) =>
+        File.Exists(Path.Combine(location.GitDirectory, SquashMessageFile));
+
     public async Task<ConflictOurs> ReadOursAsync(
         RepositoryLocation location,
         string path,
@@ -71,6 +75,12 @@ public sealed class ConflictLeftovers(GitRunner runner) : IConflictLeftovers
         string path,
         CancellationToken cancellationToken)
     {
+        // The argument would reach git with other bytes and write a second file beside the conflicted one.
+        if (GitPathText.HasEscapedBytes(path))
+        {
+            throw new ArgumentException("The name is not valid UTF-8: nothing was discarded", nameof(path));
+        }
+
         var unmerged = await UnmergedAsync(location, cancellationToken).ConfigureAwait(false);
         var stages = unmerged.Where(record => record.Path == path).ToList();
         if (stages.Count == 0)
