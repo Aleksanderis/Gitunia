@@ -31,16 +31,18 @@ public sealed class ScreenModelSource(ScreenModelParts parts)
             parts.Config.HomeDirectory,
             parts.Config.Keymap.Table);
 
+        var banner = BannerWhileAsking(model.Banner);
+
         return model with
         {
-            Banner = BannerWhileAsking(model.Banner),
+            Banner = banner,
             Update = host.State.Shell.Update.Notice,
             RemoteBusy = parts.Messages.IsRemoteBusy(),
             Keys = parts.Panes.Content.Keys,
             SelectedName = FocusedSidebarName(),
             MessageSeverity = parts.Messages.Severity(),
             MessageIsFresh = parts.Messages.IsFresh,
-            Hints = parts.Lines.CurrentHints(),
+            Hints = parts.Lines.CurrentHints(ShowsResolve(banner)),
             RepeatPane = parts.Lines.Repeat.Active?.Pane,
             SearchLine = parts.Lines.SearchLine() is { IsEmpty: false } line ? line : null,
             PickerBranches = model.Picker is null ? null : TabLabelFactory.OpenBranches(host.Workspace),
@@ -50,6 +52,11 @@ public sealed class ScreenModelSource(ScreenModelParts parts)
     // A dialog lists its own keys and the resolve key is asleep under it: the yellow row keeps only its text and chips.
     private OperationBanner? BannerWhileAsking(OperationBanner? banner) =>
         banner is not null && parts.Host.State.Shell.HasDialog ? banner with { Hint = null } : banner;
+
+    private bool ShowsResolve(OperationBanner? banner) =>
+        banner is not null
+        && parts.Host.State.Shell.Screen is { } screen
+        && BannerRenderer.ShowsHint(banner, screen, parts.Panes.Content.Glyphs);
 
     // The full name of the sidebar row under the cursor while the sidebar has focus (rows show short names).
     private string FocusedSidebarName()

@@ -3,6 +3,7 @@ using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Mouse;
 using Gitunia.Core.Operations;
+using Gitunia.Core.Shell;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Overlays;
 using Gitunia.Tui.Rendering.Styling;
@@ -61,6 +62,22 @@ public static class BannerRenderer
             .ToList();
 
         return new BannerLine(row.Line, areas);
+    }
+
+    /// <summary>The row is on screen and has room for its way to resolve.</summary>
+    /// <param name="banner">The row.</param>
+    /// <param name="screen">The terminal size.</param>
+    /// <param name="glyphs">The character set.</param>
+    public static bool ShowsHint(OperationBanner banner, ScreenExtent screen, GraphGlyphSet glyphs)
+    {
+        if (banner.Hint is not { } hint || screen.Height < ScreenLayout.MinimumHeightWithBanner)
+        {
+            return false;
+        }
+
+        var view = ViewOf(hint.Action);
+
+        return Build(banner, screen.Width, glyphs).Chips.Any(chip => chip.View == view);
     }
 
     // The long form of the editor hint, else its short form, else nothing, whichever the chips leave room for.

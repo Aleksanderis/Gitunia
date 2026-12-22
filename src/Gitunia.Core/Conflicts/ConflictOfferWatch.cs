@@ -20,18 +20,20 @@ public static class ConflictOfferWatch
         {
             if (effect is OperationEffect operation && MayConflict(operation))
             {
-                return new AppUpdate(Mark(state, operation.TabId, true), update.Effects);
+                return new AppUpdate(Mark(state, operation.TabId, operation.Kind), update.Effects);
             }
         }
 
+        // Only the marked action's own result: another one may end while a pull or a rebase runs.
         if (command is not IOperationResult result
-            || state.Workspace.FindTab(result.TabId) is not { MayLeaveConflicts: true })
+            || state.Workspace.FindTab(result.TabId) is not { } tab
+            || tab.MayLeaveConflicts != result.Kind)
         {
             return update;
         }
 
         return new AppUpdate(
-            Mark(state, result.TabId, false),
+            Mark(state, result.TabId, null),
             [.. update.Effects, new CheckConflictsLeftEffect(result.TabId)]);
     }
 
@@ -42,7 +44,7 @@ public static class ConflictOfferWatch
             or RunningOperationKind.Rebase
             or RunningOperationKind.Stash;
 
-    private static AppState Mark(AppState state, TabId tabId, bool isMarked)
+    private static AppState Mark(AppState state, TabId tabId, RunningOperationKind? kind)
     {
         var tabs = state.Workspace.Tabs;
         for (var index = 0; index < tabs.Length; index++)
@@ -54,7 +56,7 @@ public static class ConflictOfferWatch
             }
 
             // Conflicts that were there before the action are not its doing.
-            var marked = isMarked && !OperationBannerBuilder.HasConflicts(tab.WorkingTree);
+            var marked = OperationBannerBuilder.HasConflicts(tab.WorkingTree) ? null : kind;
             if (tab.MayLeaveConflicts == marked)
             {
                 return state;

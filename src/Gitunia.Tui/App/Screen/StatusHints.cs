@@ -1,4 +1,3 @@
-using Gitunia.Tui.Rendering.Screen;
 using Gitunia.Core.Operations;
 using Gitunia.App;
 using Gitunia.Core.Commits;
@@ -26,7 +25,8 @@ public sealed class StatusHints(
     HintContext context)
 {
     /// <summary>The hints to show now.</summary>
-    public IReadOnlyList<KeyHint> Current()
+    /// <param name="isResolveOnScreen">The yellow row shows the way to resolve.</param>
+    public IReadOnlyList<KeyHint> Current(bool isResolveOnScreen)
     {
         // A dialog lists its own keys; the bar repeats none and offers none that are asleep.
         if (host.State.Shell.HasDialog)
@@ -78,7 +78,7 @@ public sealed class StatusHints(
 
         // Dialogs, editors and the repeat mode above keep their hints: they say which keys act right now.
         return HintSet.Limit(
-            PaneAndConflictHints(),
+            PaneAndConflictHints(isResolveOnScreen),
             context.Config.Options.StatusBarHints,
             context.Config.Options.CommandLevel);
     }
@@ -98,7 +98,7 @@ public sealed class StatusHints(
         return editors.Conflict.IsVisual ? HintSet.ForConflictVisual() : HintSet.ForConflictVersions();
     }
 
-    private IReadOnlyList<KeyHint> PaneAndConflictHints()
+    private IReadOnlyList<KeyHint> PaneAndConflictHints(bool isResolveOnScreen)
     {
         var hints = HintSetOfFocus();
         if (!ConflictPending())
@@ -107,9 +107,8 @@ public sealed class StatusHints(
         }
 
         // The yellow row or the conflicts row under the cursor names the way to resolve; the bar says it only where
-        // neither shows.
-        var hasBanner = host.State.Shell.Screen is not { Height: < ScreenLayout.MinimumHeightWithBanner };
-        if (hasBanner || IsOnConflictsRow())
+        // neither does: a short screen, a yellow row without the room, an operation without that row.
+        if (isResolveOnScreen || IsOnConflictsRow())
         {
             return [.. hints.Where(hint => !IsInBanner(hint))];
         }

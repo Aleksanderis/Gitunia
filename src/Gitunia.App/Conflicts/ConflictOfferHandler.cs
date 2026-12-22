@@ -28,10 +28,7 @@ public sealed class ConflictOfferHandler(
     /// <summary>Asks the stashes about one conflicted file.</summary>
     public void Handle(CheckConflictDiscardEffect effect, CancellationToken token) =>
         tasks.Run(() => EffectWork.RunAsync<AppCommand>(
-            async inner => new ConflictDiscardChecked(
-                effect.TabId,
-                effect.File,
-                await leftovers.FindStashAsync(effect.Location, [effect.File], inner).ConfigureAwait(false)),
+            inner => CheckAsync(effect, inner),
             () => new DiscardCancelled(effect.TabId),
             exception => new DiscardFailed(effect.TabId, FailureText.Reason(exception)),
             host.Post,
@@ -48,11 +45,19 @@ public sealed class ConflictOfferHandler(
             token,
             host.Post));
 
+    private async Task<AppCommand> CheckAsync(CheckConflictDiscardEffect effect, CancellationToken token)
+    {
+        var stash = await leftovers.FindStashAsync(effect.Location, [effect.File], token).ConfigureAwait(false);
+        var ours = await leftovers.ReadOursAsync(effect.Location, effect.File.Path, token).ConfigureAwait(false);
+
+        return new ConflictDiscardChecked(effect.TabId, effect.File, stash, ours);
+    }
+
     private async Task<AppCommand> DiscardAsync(DiscardConflictEffect effect, CancellationToken token)
     {
         var path = effect.File.Path;
         var name = PrintableText.Of(path);
-        var restored = await leftovers.RestoreCommittedAsync(effect.Location, path, token).ConfigureAwait(false);
+        var restored = await leftovers.RestoreOursAsync(effect.Location, path, token).ConfigureAwait(false);
         if (!restored)
         {
             var notice = $"{name} is not conflicted any more: {UiTexts.NothingWas("discarded")}";
@@ -81,10 +86,18 @@ public sealed class ConflictOfferHandler(
             return;
         }
 
-        tasks.Run(async () =>
-        {
-            var stash = await leftovers.FindStashAsync(tab.Location, conflicts, token).ConfigureAwait(false);
-            host.Post(new ConflictsLeft(tabId, conflicts.Count, stash is not null));
-        });
+        // Stashes that cannot be read do not take the way to resolve: the dialog just names none.
+        tasks.Run(() => EffectWork.RunAsync(
+            async inner =>
+            {
+                var stash = await leftovers.FindStashAsync(tab.Location, conflicts, inner).ConfigureAwait(false);
+
+                return new ConflictsLeft(tabId, conflicts.Count, stash is not null);
+            },
+            () => new ConflictsLeft(tabId, conflicts.Count, false),
+            _ => new ConflictsLeft(tabId, conflicts.Count, false),
+            host.Post,
+            token,
+            _ => { }));
     }
 }

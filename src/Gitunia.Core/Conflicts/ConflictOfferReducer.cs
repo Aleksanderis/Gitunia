@@ -32,14 +32,14 @@ public static class ConflictOfferReducer
     public static AppUpdate Reduce(AppState state, RepositoryState tab, ConflictOfferCommand command) => command switch
     {
         ConflictsLeft left => new AppUpdate(state, Offer(state, tab, left)),
-        ConflictDiscardChecked discard => new AppUpdate(state, Offer(tab, discard)),
+        ConflictDiscardChecked discard => new AppUpdate(state, Offer(state, tab, discard)),
         ConflictOfferAnswered answered => Answer(state, tab, answered),
         _ => throw new UnhandledCommandException(command),
     };
 
     private static ImmutableArray<AppEffect> Offer(AppState state, RepositoryState tab, ConflictsLeft left)
     {
-        if (state.Workspace.ActiveTabId != tab.Id || state.Shell.HasOverlay)
+        if (!CanAsk(state, tab))
         {
             return [];
         }
@@ -56,8 +56,17 @@ public static class ConflictOfferReducer
         return [new ShowPromptEffect(request)];
     }
 
-    private static ImmutableArray<AppEffect> Offer(RepositoryState tab, ConflictDiscardChecked checkedFile)
+    private static ImmutableArray<AppEffect> Offer(
+        AppState state,
+        RepositoryState tab,
+        ConflictDiscardChecked checkedFile)
     {
+        // The stashes were read in the background: the user may be elsewhere by now.
+        if (!CanAsk(state, tab))
+        {
+            return [];
+        }
+
         var file = checkedFile.File;
         var operation = tab.Operation?.Kind;
         List<PromptKeyChoice> choices = [new(KeyNames.Enter, ResolveLabel(tab, file), Resolve)];
@@ -68,7 +77,7 @@ public static class ConflictOfferReducer
 
         var request = new PromptRequest(
             Title,
-            ConflictOfferTexts.Discard(file, operation, checkedFile.Stash),
+            ConflictOfferTexts.Discard(file, operation, checkedFile.Stash, checkedFile.Ours),
             string.Empty,
             new ConflictAnswer(tab.Id, file, checkedFile.Stash),
             Owner: tab.Id,
@@ -77,6 +86,10 @@ public static class ConflictOfferReducer
 
         return [new ShowPromptEffect(request)];
     }
+
+    // A dialog about a tab opens over that tab only, and on top of nothing.
+    private static bool CanAsk(AppState state, RepositoryState tab) =>
+        state.Workspace.ActiveTabId == tab.Id && !state.Shell.HasOverlay;
 
     // The dialog was the question: the d key discards. An operation started meanwhile keeps the file.
     private static AppUpdate Answer(AppState state, RepositoryState tab, ConflictOfferAnswered answered)

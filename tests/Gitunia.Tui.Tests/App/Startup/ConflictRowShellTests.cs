@@ -1,14 +1,17 @@
 using Gitunia.Core.Graph;
+using Gitunia.Core.Text;
 using Gitunia.Core.Input;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Mouse;
 using Gitunia.Core.Overlays;
+using Gitunia.Core.Shell;
 using Gitunia.Core.Workspaces;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.App;
+using Gitunia.Git.Operations.Models;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Git.Status.Models;
 using Gitunia.Platform;
@@ -141,6 +144,29 @@ public sealed class ConflictRowShellTests : IDisposable
         var screen = Screen(0);
 
         Assert.Equal("<space>gr resolve", screen.Banner!.Hint!.Text);
+    }
+
+    [Theory]
+    [InlineData(80, RepositoryOperation.Rebase, false)]
+    [InlineData(80, RepositoryOperation.Merge, true)]
+    [InlineData(150, RepositoryOperation.Rebase, true)]
+    public void GivenAnOperationWithConflicts_WhenTheYellowRowHasNoRoomForResolve_ThenTheBarNamesIt(
+        int width,
+        RepositoryOperation operation,
+        bool rowNamesIt)
+    {
+        AppendCommits();
+        Load(Conflict("c.txt"));
+        Focus(PaneKind.Graph);
+        var info = new OperationInfo(operation, "feature", 1, 2, null, null, null, null);
+        Host.Dispatch(new TabCommand(_tabId, new OperationLoadedCommand(info)));
+        Host.Dispatch(new ScreenResizedCommand(new ScreenExtent(width, 30), DateTimeOffset.UnixEpoch));
+        _shell.Foundation.Panes.Graph.SelectedItem = 1;
+
+        var model = _shell.Screen.Content.Model();
+
+        var barNamesIt = model.Hints!.Any(hint => hint.Description == HintVerb.Resolve);
+        Assert.Equal(!rowNamesIt, barNamesIt);
     }
 
     private ScreenModel Screen(int item)

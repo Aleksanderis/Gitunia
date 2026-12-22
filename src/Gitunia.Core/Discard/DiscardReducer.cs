@@ -124,7 +124,8 @@ public static class DiscardReducer
             return Refuse(SelectNotice);
         }
 
-        if (entry.Kind == StatusEntryKind.Unmerged)
+        // A conflicted submodule stays refused: restoring one can remove what is inside it.
+        if (entry is { Kind: StatusEntryKind.Unmerged, Submodule: null })
         {
             return [new CheckConflictDiscardEffect(context.TabId, context.Location, entry)];
         }
@@ -171,7 +172,7 @@ public static class DiscardReducer
         bool endsRange,
         DiscardContext context)
     {
-        if (picked is [{ Kind: StatusEntryKind.Unmerged } conflicted] && folderName is null)
+        if (picked is [{ Kind: StatusEntryKind.Unmerged, Submodule: null } conflicted] && folderName is null)
         {
             return [new CheckConflictDiscardEffect(context.TabId, context.Location, conflicted)];
         }

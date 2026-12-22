@@ -1,5 +1,6 @@
 using Gitunia.Git.Conflicts.Models;
 using Gitunia.Git.Execution;
+using Gitunia.Git.Execution.Models;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Git.Status.Models;
 
@@ -11,6 +12,7 @@ public sealed class ConflictLeftovers(GitRunner runner) : IConflictLeftovers
     private const string LiteralPathspecs = "--literal-pathspecs";
     private const string Head = "HEAD";
     private const string FirstParent = "^1";
+    private const string OursStage = "2";
     private const string TheirsStage = "3";
     private const char NulSeparator = '\0';
     private const char PathSeparator = '\t';
@@ -48,28 +50,53 @@ public sealed class ConflictLeftovers(GitRunner runner) : IConflictLeftovers
         return null;
     }
 
-    public async Task<bool> RestoreCommittedAsync(
+    public async Task<ConflictOurs> ReadOursAsync(
         RepositoryLocation location,
         string path,
         CancellationToken cancellationToken)
     {
         var unmerged = await UnmergedAsync(location, cancellationToken).ConfigureAwait(false);
-        if (!unmerged.Any(record => record.Path == path))
+        var inHead = await TreeAsync(location, Head, [path], cancellationToken).ConfigureAwait(false);
+        var committed = inHead.GetValueOrDefault(path);
+        if (unmerged.FirstOrDefault(record => record.Path == path && record.Stage == OursStage) is not { } ours)
+        {
+            return committed is null ? ConflictOurs.Absent : ConflictOurs.StagedDeletion;
+        }
+
+        return ours.BlobId == committed ? ConflictOurs.Committed : ConflictOurs.Staged;
+    }
+
+    public async Task<bool> RestoreOursAsync(
+        RepositoryLocation location,
+        string path,
+        CancellationToken cancellationToken)
+    {
+        var unmerged = await UnmergedAsync(location, cancellationToken).ConfigureAwait(false);
+        var stages = unmerged.Where(record => record.Path == path).ToList();
+        if (stages.Count == 0)
         {
             return false;
         }
 
-        var inHead = await TreeAsync(location, Head, [path], cancellationToken).ConfigureAwait(false);
-        string[] arguments = inHead.ContainsKey(path)
-            ? [LiteralPathspecs, "restore", "--source=HEAD", "--staged", "--worktree", GitOptions.EndOfOptions, path]
-            : [LiteralPathspecs, "rm", "--force", "--quiet", GitOptions.EndOfOptions, path];
-        var options = new GitRunOptions(Timeout: WriteTimeout);
-        await runner.RunAsync(location.CommandPath, arguments, options, cancellationToken).ConfigureAwait(false);
+        if (stages.FirstOrDefault(record => record.Stage == OursStage) is not { } ours)
+        {
+            string[] remove = [LiteralPathspecs, "rm", "--force", "--quiet", GitOptions.EndOfOptions, path];
+            await WriteAsync(location, remove, cancellationToken).ConfigureAwait(false);
+
+            return true;
+        }
+
+        // Stage 2 and not HEAD: what was staged before the conflict is in no stash.
+        string[] resolve = ["update-index", "--add", "--cacheinfo", $"{ours.Mode},{ours.BlobId},{path}"];
+        await WriteAsync(location, resolve, cancellationToken).ConfigureAwait(false);
+        string[] checkOut = ["checkout-index", "--force", "--", path];
+        await WriteAsync(location, checkOut, cancellationToken).ConfigureAwait(false);
 
         return true;
     }
 
-    // The stash holds a file when it has the conflict's stashed version or, for a deletion, dropped it.
+    // The stash holds a file when it changed it to the conflict's stashed version or, for a deletion, dropped it. A
+    // stash tree is a full snapshot, so a file the stash never touched is in it too and does not count.
     private async Task<bool> HoldsAsync(
         RepositoryLocation location,
         string hash,
@@ -78,20 +105,24 @@ public sealed class ConflictLeftovers(GitRunner runner) : IConflictLeftovers
         CancellationToken cancellationToken)
     {
         var tree = await TreeAsync(location, hash, paths, cancellationToken).ConfigureAwait(false);
-        List<string> deleted = [.. paths.Where(path => !stashed.ContainsKey(path))];
-        if (paths.Except(deleted).Any(path => !tree.TryGetValue(path, out var held) || held != stashed[path]))
+        var before = await TreeAsync(location, hash + FirstParent, paths, cancellationToken).ConfigureAwait(false);
+
+        return paths.All(path =>
         {
-            return false;
-        }
+            var held = tree.GetValueOrDefault(path);
 
-        if (deleted.Count == 0)
-        {
-            return true;
-        }
+            return held == stashed.GetValueOrDefault(path) && held != before.GetValueOrDefault(path);
+        });
+    }
 
-        var before = await TreeAsync(location, hash + FirstParent, deleted, cancellationToken).ConfigureAwait(false);
+    private Task<GitResult> WriteAsync(
+        RepositoryLocation location,
+        IReadOnlyList<string> arguments,
+        CancellationToken cancellationToken)
+    {
+        var options = new GitRunOptions(Timeout: WriteTimeout);
 
-        return deleted.All(path => before.ContainsKey(path) && !tree.ContainsKey(path));
+        return runner.RunAsync(location.CommandPath, arguments, options, cancellationToken);
     }
 
     // The stashed (theirs) blob of each conflicted path.
@@ -117,7 +148,7 @@ public sealed class ConflictLeftovers(GitRunner runner) : IConflictLeftovers
         {
             var tab = record.IndexOf(PathSeparator, StringComparison.Ordinal);
             var fields = record[..tab].Split(FieldSeparator);
-            records.Add(new UnmergedRecord(record[(tab + 1)..], fields[1], fields[2]));
+            records.Add(new UnmergedRecord(record[(tab + 1)..], fields[0], fields[1], fields[2]));
         }
 
         return records;

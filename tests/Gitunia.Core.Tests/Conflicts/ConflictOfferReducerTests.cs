@@ -114,18 +114,42 @@ public class ConflictOfferReducerTests
     }
 
     [Theory]
-    [InlineData(ConflictKind.DeletedByUs, "deletes the file")]
-    [InlineData(ConflictKind.DeletedByThem, "puts the committed version back")]
-    public void GivenOneSideDeletedTheFile_WhenTheDiscardIsChecked_ThenTheMergetoolIsOfferedAndTheLossIsSaid(
-        ConflictKind kind,
+    [InlineData(ConflictOurs.Committed, "puts the committed version back")]
+    [InlineData(ConflictOurs.Staged, "puts back the version you had staged")]
+    [InlineData(ConflictOurs.Absent, "deletes the file, which the commit does not have")]
+    [InlineData(ConflictOurs.StagedDeletion, "deletes the file, as you had staged")]
+    public void GivenOurSideOfTheFile_WhenTheDiscardIsChecked_ThenTheDialogSaysWhatComesBack(
+        ConflictOurs ours,
         string lost)
     {
-        var (state, tab) = Opened(Conflict("c.txt", kind));
+        var (state, tab) = Opened(Conflict("c.txt"));
 
-        var request = Ask(state, tab, Conflict("c.txt", kind), Stash).Request;
+        var request = Ask(state, tab, Conflict("c.txt"), Stash, ours).Request;
+
+        Assert.Contains(lost, request.Context, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenOneSideDeletedTheFile_WhenTheDiscardIsChecked_ThenTheMergetoolIsOffered()
+    {
+        var file = Conflict("c.txt", ConflictKind.DeletedByThem);
+        var (state, tab) = Opened(file);
+
+        var request = Ask(state, tab, file, Stash).Request;
 
         Assert.Equal("mergetool", request.KeyChoices!.Value[0].Text);
-        Assert.Contains(lost, request.Context, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenTheUserMovedOnWhileTheStashesWereRead_WhenTheDiscardIsChecked_ThenNoDialogOpens()
+    {
+        var (state, tab) = Opened(Conflict("c.txt"));
+        var check = new ConflictDiscardChecked(tab, Conflict("c.txt"), null, ConflictOurs.Committed);
+        var elsewhere = state with { Workspace = state.Workspace with { ActiveTabId = new TabId(99) } };
+        var covered = AppReducer.Reduce(state, new PromptRequestedCommand(Ask(state, tab).Request)).State;
+
+        Assert.Empty(Reduce(elsewhere, check).Effects);
+        Assert.Empty(Reduce(covered, check).Effects);
     }
 
     [Fact]
@@ -192,9 +216,14 @@ public class ConflictOfferReducerTests
         Assert.IsType<ShowPromptEffect>(
             Assert.Single(Reduce(state, new ConflictsLeft(tab, 1, false)).Effects));
 
-    private static ShowPromptEffect Ask(AppState state, TabId tab, StatusEntry file, StashHolder? stash) =>
+    private static ShowPromptEffect Ask(
+        AppState state,
+        TabId tab,
+        StatusEntry file,
+        StashHolder? stash,
+        ConflictOurs ours = ConflictOurs.Committed) =>
         Assert.IsType<ShowPromptEffect>(
-            Assert.Single(Reduce(state, new ConflictDiscardChecked(tab, file, stash)).Effects));
+            Assert.Single(Reduce(state, new ConflictDiscardChecked(tab, file, stash, ours)).Effects));
 
     private static AppState WithOperation(AppState state, TabId tab, RepositoryOperation operation)
     {

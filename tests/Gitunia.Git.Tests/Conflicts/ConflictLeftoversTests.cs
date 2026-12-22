@@ -115,6 +115,60 @@ public class ConflictLeftoversTests
     }
 
     [Fact]
+    public async Task GivenAStashThatNeverTouchedTheFile_WhenASquashConflicts_ThenItIsNotTheHolder()
+    {
+        using var repository = Base();
+        repository.CheckoutNewBranch("other").Commit("theirs", new TestFile(Greeting, "theirs\n"));
+        repository.Checkout("main").Commit("ours", new TestFile(Greeting, "ours\n"));
+        repository.Checkout("other").WriteFile(Menu, "unrelated\n").Git("stash", "push", "-q");
+        repository.Checkout("main").Git(["merge", "--squash", "other"], acceptedExitCodes: [1]);
+
+        var (location, conflicts) = await ConflictsAsync(repository);
+
+        Assert.Single(conflicts);
+        Assert.Null(await Leftovers.FindStashAsync(location, conflicts, Token));
+    }
+
+    [Theory]
+    [InlineData("staged words\n", ConflictOurs.Staged)]
+    [InlineData("committed\n", ConflictOurs.Committed)]
+    public async Task GivenWhatWasStagedBeforeTheStashArrived_WhenRestoring_ThenItIsStillThere(
+        string staged,
+        ConflictOurs expected)
+    {
+        using var repository = Base();
+        repository.WriteFile(Greeting, "mine\n").Git("stash", "push", "-q");
+        repository.Commit("theirs", new TestFile(Greeting, "committed\n"));
+        repository.WriteFile(Greeting, staged).Git("add", Greeting);
+        repository.Git(["stash", "apply", "-q"], acceptedExitCodes: [1]);
+        var location = await Discovery.DiscoverAsync(repository.WorkingTreePath, Token);
+
+        var ours = await Leftovers.ReadOursAsync(location, Greeting, Token);
+        var restored = await Leftovers.RestoreOursAsync(location, Greeting, Token);
+
+        Assert.Equal((expected, true), (ours, restored));
+        Assert.Equal(staged, Read(repository, Greeting));
+        Assert.Equal(staged, repository.Git("show", ":" + Greeting));
+    }
+
+    [Fact]
+    public async Task GivenAFileOnlyStagedAsNew_WhenRestoring_ThenTheStagedFileStays()
+    {
+        using var repository = Base();
+        repository.WriteFile(OddName, "stashed\n").Git("add", "-A");
+        repository.Git("stash", "push", "-q");
+        repository.WriteFile(OddName, "staged\n").Git("add", "-A");
+        repository.Git(["stash", "apply", "-q"], acceptedExitCodes: [1]);
+        var location = await Discovery.DiscoverAsync(repository.WorkingTreePath, Token);
+
+        var ours = await Leftovers.ReadOursAsync(location, OddName, Token);
+        await Leftovers.RestoreOursAsync(location, OddName, Token);
+
+        Assert.Equal(ConflictOurs.Staged, ours);
+        Assert.Equal("staged\n", Read(repository, OddName));
+    }
+
+    [Fact]
     public async Task GivenNoConflicts_WhenLookingForTheStash_ThenThereIsNone()
     {
         using var repository = Base();
@@ -136,7 +190,7 @@ public class ConflictLeftoversTests
         var menuBefore = Read(repository, Menu);
         var location = await Discovery.DiscoverAsync(repository.WorkingTreePath, Token);
 
-        var restored = await Leftovers.RestoreCommittedAsync(location, OddName, Token);
+        var restored = await Leftovers.RestoreOursAsync(location, OddName, Token);
 
         Assert.True(restored);
         Assert.Equal("committed\n", Read(repository, OddName));
@@ -155,11 +209,12 @@ public class ConflictLeftoversTests
         repository.Git(["stash", "pop", "-q"], acceptedExitCodes: [1]);
         var (location, conflicts) = await ConflictsAsync(repository);
 
-        var restored = await Leftovers.RestoreCommittedAsync(location, Greeting, Token);
+        var restored = await Leftovers.RestoreOursAsync(location, Greeting, Token);
 
         Assert.Equal(ConflictKind.DeletedByUs, Assert.Single(conflicts).Conflict);
         Assert.True(restored);
         Assert.False(File.Exists(Path.Combine(repository.WorkingTreePath, Greeting)));
+        Assert.Equal(ConflictOurs.Absent, await Leftovers.ReadOursAsync(location, Greeting, Token));
         Assert.Equal(string.Empty, repository.Git("status", "--porcelain"));
     }
 
@@ -170,7 +225,7 @@ public class ConflictLeftoversTests
         repository.WriteFile(Greeting, "edited\n");
         var location = await Discovery.DiscoverAsync(repository.WorkingTreePath, Token);
 
-        var restored = await Leftovers.RestoreCommittedAsync(location, Greeting, Token);
+        var restored = await Leftovers.RestoreOursAsync(location, Greeting, Token);
 
         Assert.False(restored);
         Assert.Equal("edited\n", Read(repository, Greeting));

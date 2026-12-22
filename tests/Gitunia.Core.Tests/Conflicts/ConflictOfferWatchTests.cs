@@ -23,10 +23,10 @@ public class ConflictOfferWatchTests
             new StashPushRequested(tab, false),
             new AppUpdate(state, [new PullEffect(tab, location)]));
 
-        var done = ConflictOfferWatch.Apply(Result(tab), new AppUpdate(started.State, []));
+        var done = ConflictOfferWatch.Apply(Pulled(tab), new AppUpdate(started.State, []));
 
         Assert.Equal(new CheckConflictsLeftEffect(tab), Assert.Single(done.Effects));
-        Assert.False(done.State.Workspace.FindTab(tab)!.MayLeaveConflicts);
+        Assert.Null(done.State.Workspace.FindTab(tab)!.MayLeaveConflicts);
     }
 
     [Fact]
@@ -37,9 +37,24 @@ public class ConflictOfferWatchTests
             new StashPushRequested(tab, false),
             new AppUpdate(state, [new PullEffect(tab, location)]));
 
-        var done = ConflictOfferWatch.Apply(Result(tab), new AppUpdate(started.State, []));
+        var done = ConflictOfferWatch.Apply(Pulled(tab), new AppUpdate(started.State, []));
 
         Assert.Empty(done.Effects);
+    }
+
+    [Fact]
+    public void GivenAPullThatStillRuns_WhenAnotherActionEnds_ThenTheMarkWaitsForThePull()
+    {
+        var (state, tab, location) = Opened();
+        var started = ConflictOfferWatch.Apply(
+            new StashPushRequested(tab, false),
+            new AppUpdate(state, [new PullEffect(tab, location)]));
+
+        var other = ConflictOfferWatch.Apply(Result(tab), new AppUpdate(started.State, []));
+        var pulled = ConflictOfferWatch.Apply(Pulled(tab), new AppUpdate(other.State, []));
+
+        Assert.Empty(other.Effects);
+        Assert.Single(pulled.Effects);
     }
 
     [Fact]
@@ -51,6 +66,8 @@ public class ConflictOfferWatchTests
 
         Assert.Empty(done.Effects);
     }
+
+    private static SyncSucceeded Pulled(TabId tab) => new(tab, "done");
 
     private static StashOperationSucceeded Result(TabId tab) => new(tab, "done", StatusSeverity.Info);
 

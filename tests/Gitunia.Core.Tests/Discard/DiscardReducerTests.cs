@@ -87,6 +87,16 @@ public class DiscardReducerTests
     }
 
     [Fact]
+    public void GivenAConflictedSubmodule_WhenDiscarding_ThenItStaysRefusedWithoutADialog()
+    {
+        var submodule = Conflict("vendor") with { Submodule = new SubmoduleState(true, true, false) };
+
+        var update = Reduce(new DiscardRequested(Tab), Context(Tree(submodule)));
+
+        Assert.IsType<PostStatusEffect>(Assert.Single(update));
+    }
+
+    [Fact]
     public void GivenAModifiedFile_WhenDiscarding_ThenTheDialogNamesWhatIsLostAndNothingRunsYet()
     {
         var update = Reduce(new DiscardRequested(Tab), Context(Tree(Modified("a.txt"))));

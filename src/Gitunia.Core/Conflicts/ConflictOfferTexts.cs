@@ -23,7 +23,11 @@ public static class ConflictOfferTexts
     }
 
     /// <summary>The discard dialog, one paragraph per line: what goes and what stays.</summary>
-    public static string Discard(StatusEntry file, RepositoryOperation? operation, StashHolder? stash)
+    public static string Discard(
+        StatusEntry file,
+        RepositoryOperation? operation,
+        StashHolder? stash,
+        ConflictOurs ours)
     {
         var name = PrintableText.Of(file.Path);
         var text = $"{name} has conflicts.";
@@ -34,7 +38,7 @@ public static class ConflictOfferTexts
                 + $"{OperationKeys.Abort} gives it all up.";
         }
 
-        text = $"{text}\n{Lost(file)}";
+        text = $"{text}\n{Lost(ours)}";
         if (stash is null)
         {
             return text;
@@ -54,15 +58,15 @@ public static class ConflictOfferTexts
         return "No stash holds your changes: they cannot be got back.";
     }
 
-    // A file the commit does not have goes away; any other goes back to the committed version.
-    private static string Lost(StatusEntry file)
+    // Our side comes back: what was committed or staged before, or no file.
+    private static string Lost(ConflictOurs ours) => ours switch
     {
-        if (file.Conflict is ConflictKind.DeletedByUs or ConflictKind.BothDeleted)
-        {
-            return "Discarding deletes the file, which the commit does not have, with any edits in it.";
-        }
-
-        return "Discarding puts the committed version back: your changes, the conflict markers and any edits since "
-            + "are removed from the file.";
-    }
+        ConflictOurs.Absent => "Discarding deletes the file, which the commit does not have, with any edits in it.",
+        ConflictOurs.StagedDeletion => "Discarding deletes the file, as you had staged, with any edits in it.",
+        ConflictOurs.Staged =>
+            "Discarding puts back the version you had staged: the incoming changes, the conflict markers and any "
+                + "edits since are removed from the file.",
+        _ => "Discarding puts the committed version back: your changes, the conflict markers and any edits since "
+            + "are removed from the file.",
+    };
 }

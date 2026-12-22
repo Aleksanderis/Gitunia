@@ -23,7 +23,8 @@ public sealed record ConflictsLeft(TabId TabId, int Count, bool IsStashKept) : C
 /// <param name="TabId">The tab.</param>
 /// <param name="File">The conflicted file.</param>
 /// <param name="Stash">The stash that holds the changes to it, null when none does.</param>
-public sealed record ConflictDiscardChecked(TabId TabId, StatusEntry File, StashHolder? Stash)
+/// <param name="Ours">What discarding leaves of the file.</param>
+public sealed record ConflictDiscardChecked(TabId TabId, StatusEntry File, StashHolder? Stash, ConflictOurs Ours)
     : ConflictOfferCommand(TabId);
 
 /// <summary>An answer of one of the two conflict dialogs.</summary>

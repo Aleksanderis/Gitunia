@@ -13,9 +13,13 @@ public interface IConflictLeftovers
         IReadOnlyList<StatusEntry> conflicts,
         CancellationToken cancellationToken);
 
+    /// <summary>What <see cref="RestoreOursAsync"/> would leave of a conflicted file.</summary>
+    Task<ConflictOurs> ReadOursAsync(RepositoryLocation location, string path, CancellationToken cancellationToken);
+
     /// <summary>
-    /// Puts one conflicted file back as HEAD has it (removes it when HEAD has none), index included. False, and
-    /// nothing changes, when the file is not conflicted any more.
+    /// Drops the incoming side of one conflicted file: index and working tree get our side back (the committed version,
+    /// or what was staged before; no file when our side has none). False, and nothing changes, when the file is not
+    /// conflicted any more.
     /// </summary>
-    Task<bool> RestoreCommittedAsync(RepositoryLocation location, string path, CancellationToken cancellationToken);
+    Task<bool> RestoreOursAsync(RepositoryLocation location, string path, CancellationToken cancellationToken);
 }

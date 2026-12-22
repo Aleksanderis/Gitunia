@@ -22,5 +22,6 @@ public sealed record StatusLines(StatusHints Hints, PromptDisplays Prompts, Popu
     }
 
     /// <summary>The key hints to show now.</summary>
-    public IReadOnlyList<KeyHint> CurrentHints() => Hints.Current();
+    /// <param name="isResolveOnScreen">The yellow row shows the way to resolve.</param>
+    public IReadOnlyList<KeyHint> CurrentHints(bool isResolveOnScreen) => Hints.Current(isResolveOnScreen);
 }
