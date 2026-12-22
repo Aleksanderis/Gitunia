@@ -62,8 +62,8 @@ public static class ChromeBuilder
         return HintTargets.Of(row.Hints, row.Spans, 0, 0);
     }
 
-    // Mode, position, message and notice on the left, hints pushed to the right edge, the bar colours all the way. Help,
-    // commands and quit are always drawn, so the left part is cut to leave them room; the rest take what is left.
+    // Mode, position, message and notice on the left, hints pushed to the right edge, the bar colours all the way.
+    // Help, commands and quit are always drawn, so the left part is cut to leave them room; the rest take what is left.
     private static StatusRow Compose(ScreenModel model, int width, GraphGlyphSet glyphs)
     {
         var showsHints = model.SearchLine is null && model.Picker is null;
@@ -78,7 +78,7 @@ public static class ChromeBuilder
         }
 
         var reserved = pinned.Count == 0 ? 0 : RunWidth(pinned, glyphs) + LeftGap + RightMargin;
-        var left = Left(model, Math.Max(0, width - reserved), width, glyphs);
+        var left = Left(model, Math.Max(0, width - reserved), glyphs);
         var used = left.Segments.Sum(segment => TextWidth.Of(segment.Text));
 
         var drawn = Fitting(hints, pinned, width - used - LeftGap - RightMargin, glyphs);
@@ -135,7 +135,7 @@ public static class ChromeBuilder
         + Math.Max(0, hints.Count - 1) * HintGap.Length;
 
     // Mode chip, pending prefix, position (or find bar), selected name, progress, message and the update notice.
-    private static StyledLine Left(ScreenModel model, int width, int barWidth, GraphGlyphSet glyphs)
+    private static StyledLine Left(ScreenModel model, int width, GraphGlyphSet glyphs)
     {
         var position = model.Picker is { } picker ? PickerPosition(picker) : GraphPosition(model);
         var builder = new LineBuilder(width, glyphs.Ellipsis)
@@ -172,22 +172,24 @@ public static class ChromeBuilder
             builder.Append($" {model.Message} ", MessageRole(model));
         }
 
-        AppendNotice(builder, model, barWidth);
+        AppendNotice(builder, model);
 
         return builder.BuildUnfilled();
     }
 
-    private static void AppendNotice(LineBuilder builder, ScreenModel model, int barWidth)
+    private static void AppendNotice(LineBuilder builder, ScreenModel model)
     {
         if (model.Update is not { } update || model.Picker is not null)
         {
             return;
         }
 
-        var notice = UpdateHintText.For(update, barWidth);
+        var notice = UpdateHintText.For(update, builder.Remaining);
         if (notice.Length > 0)
         {
-            builder.Append(" ", SegmentRole.Status).Append(notice, SegmentRole.StatusNotice).Append(" ", SegmentRole.Status);
+            builder.Append(" ", SegmentRole.Status)
+                .Append(notice, SegmentRole.StatusNotice)
+                .Append(" ", SegmentRole.Status);
         }
     }
 

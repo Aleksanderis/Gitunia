@@ -22,7 +22,8 @@ public class HintSetTests
     // Enter on a conflicted file names the editor it opens; the label is shared with WithConflictEditor.
     private const string ConflictEditorLabel = "conflict editor";
 
-    private static readonly string[] SharedKeys = ["Esc", "Enter", "j/k/↓/↑", "Ctrl-g", "Ctrl-s", "n/Esc", "↓/↑/Ctrl-j/k"];
+    private static readonly string[] SharedKeys =
+        ["Esc", "Enter", "j/k/↓/↑", "Ctrl-g", "Ctrl-s", "n/Esc", "↓/↑/Ctrl-j/k"];
 
     [Fact]
     public void GivenEverySetOfHints_WhenReadingTheSharedKeys_ThenTheirLabelIsAHintVerb()
@@ -195,7 +196,8 @@ public class HintSetTests
             HintSet.For(pane, showsFileContent: false, onRefusedConflict: true),
         ];
 
-        Assert.All(sets, hints => Assert.Equal(hints.Select(hint => hint.Keys).Distinct(), hints.Select(hint => hint.Keys)));
+        Assert.All(
+            sets, hints => Assert.Equal(hints.Select(hint => hint.Keys).Distinct(), hints.Select(hint => hint.Keys)));
     }
 
     [Theory]
@@ -418,7 +420,8 @@ public class HintSetTests
             "<space>s Changes view  <space> menu  j/k/↓/↑ move  q quit  : commands  ? help ",
             text,
             StringComparison.Ordinal);
-        Assert.All(HintSet.For(PaneKind.Graph), hint => Assert.Contains(hint.Description, text, StringComparison.Ordinal));
+        Assert.All(
+            HintSet.For(PaneKind.Graph), hint => Assert.Contains(hint.Description, text, StringComparison.Ordinal));
     }
 
     [Fact]

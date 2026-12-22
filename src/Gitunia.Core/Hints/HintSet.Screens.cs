@@ -5,6 +5,7 @@ using Gitunia.Core.Reflog;
 using Gitunia.Core.Settings;
 using Gitunia.Core.Settings.Models;
 using Gitunia.Core.Text;
+using static Gitunia.Core.Hints.SharedHints;
 
 namespace Gitunia.Core.Hints;
 
@@ -32,8 +33,6 @@ public static partial class HintSet
     [
         new("Esc", HintVerb.CancelOrClickOutside, [ActionIds.Cancel]),
     ];
-
-    private static readonly KeyHint SettingsMove = ListMove;
 
     private static readonly KeyHint SettingsBack = new(
         "h/←",
@@ -75,14 +74,14 @@ public static partial class HintSet
 
     private static readonly ImmutableArray<KeyHint> SettingsChoice =
     [
-        SettingsMove,
+        ListMove,
         new("Enter", HintVerb.Keep, [ActionIds.InputAccept]),
         new("Esc", HintVerb.Cancel, [ActionIds.Cancel]),
     ];
 
     private static readonly ImmutableArray<KeyHint> SettingsFiltered =
     [
-        SettingsMove,
+        ListMove,
         SettingsEnterOpen,
         new("/", "new filter", [ActionIds.SettingsFilter]),
         new("Esc", HintVerb.Clear, [ActionIds.NavigateBack]),
@@ -90,7 +89,7 @@ public static partial class HintSet
 
     private static readonly ImmutableArray<KeyHint> SettingsCategories =
     [
-        SettingsMove,
+        ListMove,
         SettingsOpenOrEdit with { Description = HintVerb.Open },
         SettingsFilterHint,
         SettingsClose,
@@ -109,7 +108,7 @@ public static partial class HintSet
     private static readonly ImmutableArray<KeyHint> SettingsPathList =
     [
         new("Enter/a", "add", [ActionIds.SettingsActivate, ActionIds.SettingsAdd]),
-        SettingsMove,
+        ListMove,
         SettingsBack,
         SettingsFilterHint,
         SettingsClose,
@@ -118,7 +117,7 @@ public static partial class HintSet
     private static readonly ImmutableArray<KeyHint> SettingsToggle =
     [
         new("Enter/x", "flip", [ActionIds.SettingsActivate, ActionIds.SettingsToggle]),
-        SettingsMove,
+        ListMove,
         SettingsBack,
         SettingsFilterHint,
         SettingsClose,
@@ -128,19 +127,19 @@ public static partial class HintSet
     [
         SettingsEnterEdit,
         new("+/-", "step", [ActionIds.SettingsIncrease, ActionIds.SettingsDecrease]),
-        SettingsMove,
+        ListMove,
         SettingsBack,
         SettingsClose,
     ];
 
     private static readonly ImmutableArray<KeyHint> SettingsOpenable =
-        [SettingsEnterOpen, SettingsMove, SettingsBack, SettingsFilterHint, SettingsClose];
+        [SettingsEnterOpen, ListMove, SettingsBack, SettingsFilterHint, SettingsClose];
 
     private static readonly ImmutableArray<KeyHint> SettingsReadOnly =
-        [SettingsMove, SettingsBack, SettingsFilterHint, SettingsClose];
+        [ListMove, SettingsBack, SettingsFilterHint, SettingsClose];
 
     private static readonly ImmutableArray<KeyHint> SettingsDefault =
-        [SettingsMove, SettingsOpenOrEdit, SettingsBack, SettingsFilterHint, SettingsClose];
+        [ListMove, SettingsOpenOrEdit, SettingsBack, SettingsFilterHint, SettingsClose];
 
     /// <summary>The hints while the reflog is open: the list, the ref picker, or the search being typed or kept.</summary>
     /// <param name="state">The reflog.</param>
@@ -188,13 +187,17 @@ public static partial class HintSet
     /// <param name="hasTabs">There is more than one tab or section.</param>
     /// <param name="hasMenu">The tabs are a menu (sections), not a row of tabs.</param>
     /// <param name="scrolls">The content is longer than the box.</param>
+    /// <param name="isBasics">The first help screen with the basic keys is shown.</param>
+    /// <param name="isKeyHelp">The overlay is the key help, not the message history or a command's output: only there
+    /// do the search and the basic keys exist.</param>
     public static IReadOnlyList<KeyHint> ForHelp(
         bool isFiltered,
         bool isEditingFilter,
         bool hasTabs,
         bool hasMenu,
         bool scrolls,
-        bool isBasics = false)
+        bool isBasics = false,
+        bool isKeyHelp = true)
     {
         if (isBasics)
         {
@@ -220,7 +223,7 @@ public static partial class HintSet
             hints.Add(new("Enter", HintVerb.Keep, [ActionIds.InputAccept]));
         }
 
-        if (!isEditingFilter)
+        if (isKeyHelp && !isEditingFilter)
         {
             hints.Add(new("/", "search", [ActionIds.HelpSearch]));
         }
@@ -240,7 +243,7 @@ public static partial class HintSet
             hints.Add(new(string.Empty, "list keys scroll", []));
         }
 
-        if (!isEditingFilter)
+        if (isKeyHelp && !isEditingFilter)
         {
             hints.Add(new("m", "basic keys", [ActionIds.HelpMore]));
         }

@@ -17,7 +17,8 @@ public static class OverlayFrameFactory
     /// <param name="screenHeight">Terminal rows.</param>
     /// <param name="glyphs">The characters to draw rules with.</param>
     /// <param name="bannerShown">Whether the operation banner is drawn above the status bar.</param>
-    /// <param name="helpBasics">The first help screen, shown while <see cref="OverlayState.IsHelpBasics"/> is set.</param>
+    /// <param name="helpBasics">The first help screen, shown while <see cref="OverlayState.IsHelpBasics"/> is
+    /// set.</param>
     /// <param name="keys">The keymap lookup for the keys of a dialog's rows; null uses the default keymap.</param>
     public static OverlayFrame? Create(
         OverlayState state,
@@ -69,7 +70,8 @@ public static class OverlayFrameFactory
                 screenWidth,
                 screenHeight,
                 glyphs,
-                "Status messages"),
+                "Status messages",
+                isKeyHelp: false),
             OverlayKind.Output => HelpFrameBuilder.Build(
                 helpTabs,
                 0,
@@ -78,7 +80,8 @@ public static class OverlayFrameFactory
                 screenWidth,
                 screenHeight,
                 glyphs,
-                state.HelpView),
+                state.HelpView,
+                isKeyHelp: false),
             OverlayKind.Confirm when state.Confirm is { } prompt =>
                 ConfirmFrameBuilder.Build(prompt, screenWidth, screenHeight, glyphs, keys),
             OverlayKind.Palette when state.Palette is { } palette => PaletteFrameBuilder.Build(palette, screenWidth, screenHeight, glyphs),

@@ -101,7 +101,8 @@ public static class HelpFrameBuilder
         string? title = null,
         TextField? filter = null,
         bool isEditingFilter = false,
-        bool isBasics = false)
+        bool isBasics = false,
+        bool isKeyHelp = true)
     {
         var rowCount = VisibleRows(tabs, tab, screenWidth, screenHeight);
         if (rowCount == 0)
@@ -137,7 +138,8 @@ public static class HelpFrameBuilder
             tabs.Count > 1,
             HasMenu(tabs, screenWidth),
             content.Count > rowCount,
-            isBasics);
+            isBasics,
+            isKeyHelp);
         var targets = new List<FrameTarget>();
         lines.Add(OverlayBox.Hints(hints, targets, lines.Count, width, glyphs, lead));
         lines.Add(OverlayBox.Bottom(width, glyphs));
@@ -399,7 +401,8 @@ public static class HelpFrameBuilder
                 var shown = glyphs.IsAscii ? HintBar.AsciiArrows(row.Keys) : row.Keys;
                 var keys = TextWidth.Fit(shown, keysWidth, glyphs.Ellipsis);
                 var padded = keys + new string(' ', Math.Max(0, keysWidth - TextWidth.Of(keys)));
-                var wrapped = WrapText(row.Text, descriptionWidth);
+                var text = glyphs.IsAscii ? HintBar.AsciiArrows(row.Text) : row.Text;
+                var wrapped = WrapText(text, descriptionWidth);
                 for (var index = 0; index < wrapped.Count; index++)
                 {
                     lines.Add(KeysAndDescription(index == 0 ? padded : blankKeys, wrapped[index], width, glyphs, row.IsEmptyText));

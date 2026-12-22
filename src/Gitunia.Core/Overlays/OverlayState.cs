@@ -75,7 +75,9 @@ public sealed record OverlayState(
     /// <summary>Shows another help tab, from its first line.</summary>
     public OverlayState ShowHelpTab(int tab) => this with { HelpTab = Math.Max(0, tab), HelpScroll = 0 };
 
-    /// <summary>Switches the help between its basic keys and the full pages (from the first line of the first page).</summary>
+    /// <summary>
+    /// Switches the help between its basic keys and the full pages (from the first line of the first page).
+    /// </summary>
     public OverlayState ToggleHelpBasics() =>
         this with { IsHelpBasics = !IsHelpBasics, HelpTab = 0, HelpScroll = 0 };
 

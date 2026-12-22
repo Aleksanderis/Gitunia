@@ -317,7 +317,8 @@ public static class HelpBuilder
     private static HelpDraft Draft(ActionId action, List<KeyBinding> bindings)
     {
         var mode = bindings.Any(binding => binding.Mode == KeyMode.Normal) ? KeyMode.Normal : bindings[0].Mode;
-        var keys = ArrowKeys.Display(bindings.Where(binding => binding.Mode == mode).Select(binding => binding.Sequence));
+        var keys = ArrowKeys.Display(
+            bindings.Where(binding => binding.Mode == mode).Select(binding => binding.Sequence));
         var title = ActionCatalog.Describe(action);
         var description = mode == KeyMode.Normal ? title : $"({mode} mode) {title}";
         return new HelpDraft(action, keys[0], string.Join(AlsoSeparator, keys.Skip(1)), description);

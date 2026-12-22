@@ -57,7 +57,8 @@ public static class PaletteFrameBuilder
             var role = entry.IsImplemented ? SegmentRole.Plain : SegmentRole.Faint;
             var keyRole = entry.IsImplemented ? SegmentRole.KeyLabel : SegmentRole.Faint;
             var isSelected = index == selectedEntry;
-            lines.Add(OverlayBox.TwoColumns(entry.Title, glyphs.IsAscii ? HintBar.AsciiArrows(entry.Keys) : entry.Keys, width, glyphs, role, keyRole, isSelected));
+            var keys = glyphs.IsAscii ? HintBar.AsciiArrows(entry.Keys) : entry.Keys;
+            lines.Add(OverlayBox.TwoColumns(entry.Title, keys, width, glyphs, role, keyRole, isSelected));
         }
 
         while (lines.Count < rowCount + 1)
@@ -66,7 +67,8 @@ public static class PaletteFrameBuilder
         }
 
         var targets = new List<FrameTarget>();
-        lines.Add(OverlayBox.Hints(HintSet.ForPalette(), targets, lines.Count, width, glyphs));
+        var hints = HintSet.ForPalette();
+        lines.Add(OverlayBox.Hints(hints, targets, lines.Count, width, glyphs, gap: FooterGap(hints, width, glyphs)));
         lines.Add(OverlayBox.Bottom(width, glyphs));
         return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets);
     }
@@ -84,5 +86,17 @@ public static class PaletteFrameBuilder
         var window = rows.Window(selectedEntry, maximumRows);
         var offset = frameLine - 1;
         return offset >= 0 && offset < window.RowCount ? rows.EntryAt(window.Top + offset) : null;
+    }
+
+    // A narrow palette closes the gaps between its footer hints so that each stays whole.
+    private static string FooterGap(IReadOnlyList<KeyHint> hints, int width, GraphGlyphSet glyphs)
+    {
+        var items = HintBar.Items(hints, glyphs.IsAscii).ToList();
+        var gaps = OverlayBox.HintGap.Length * (items.Count - 1);
+
+        // One column of margin, then "keys label" for each hint.
+        var needed = 1 + gaps + items.Sum(item => TextWidth.Of(item.Text));
+
+        return needed > OverlayBox.InnerWidth(width) ? " " : OverlayBox.HintGap;
     }
 }

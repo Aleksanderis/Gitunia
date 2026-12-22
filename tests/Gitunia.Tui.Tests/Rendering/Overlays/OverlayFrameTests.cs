@@ -117,6 +117,19 @@ public class OverlayFrameTests
     }
 
     [Fact]
+    public void GivenTheAsciiGlyphSet_WhenARowNamesArrowsInItsText_ThenTheyAreAsciiToo()
+    {
+        var sections = new List<HelpSection> { new("S", [new HelpRow("j/↓", "Next pane (also Ctrl-w h/←, l/→)")]) };
+        var state = OverlayState.OpenMessages(KeyMode.Normal);
+
+        var frame = OverlayFrameFactory.Create(state, Page(sections), string.Empty, [], 60, 10, GraphGlyphSet.Ascii);
+
+        var text = Text(frame);
+        Assert.Contains("j/v", text, StringComparison.Ordinal);
+        Assert.Contains("(also Ctrl-w h/<, l/>)", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GivenMessagesOverlay_WhenRendering_ThenItListsSeverityAndTextWithTheMessagesTitle()
     {
         var sections = new List<HelpSection> { new("Newest first", [new HelpRow("error", "repo: could not read the stashes"), new HelpRow("info", "ok")]) };
@@ -128,6 +141,8 @@ public class OverlayFrameTests
         Assert.Contains("Status messages", text, StringComparison.Ordinal);
         Assert.Contains("error │ repo: could not read the stashes", text, StringComparison.Ordinal);
         Assert.Contains("Esc close", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("/ search", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("basic keys", text, StringComparison.Ordinal);
         var tiny = OverlayFrameFactory.Create(state, Page(sections), string.Empty, [], 20, 6, GraphGlyphSet.Unicode);
         Assert.NotNull(tiny);
     }
@@ -251,7 +266,7 @@ public class OverlayFrameTests
                 "| Branch                               |",
                 "| Create a branch and chec~  <space>bc |",
                 "| Create a branch without ~  <space>bC |",
-                "| v/^/Ctrl-j/k move  Enter run  Esc cl~|",
+                "| v/^/Ctrl-j/k move Enter run Esc close|",
                 "+--------------------------------------+"),
             Text(frame));
         Assert.Equal(SegmentRole.Heading, frame.Lines[1].Segments[1].Role);
@@ -437,7 +452,7 @@ public class OverlayFrameTests
                 '\n',
                 " : zzzzqq                               ",
                 "| No matching action                   |",
-                "| v/^/Ctrl-j/k move  Enter run  Esc cl~|",
+                "| v/^/Ctrl-j/k move Enter run Esc close|",
                 "+--------------------------------------+"),
             Text(frame));
     }

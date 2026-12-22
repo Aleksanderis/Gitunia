@@ -145,7 +145,8 @@ public class PromptPopupFrameBuilderTests
         Assert.Equal(1, frame.Lines.Count(line => line.IsSelected));
         Assert.DoesNotContain("> relay", text, StringComparison.Ordinal);
         Assert.DoesNotContain("(2/2)", text, StringComparison.Ordinal);
-        Assert.Contains("type to filter   v/^/Ctrl-j/k move   Enter switch   Esc cancel", text, StringComparison.Ordinal);
+        Assert.Contains(
+            "type to filter   v/^/Ctrl-j/k move   Enter switch   Esc cancel", text, StringComparison.Ordinal);
         Assert.Contains("v/^/Ctrl-j/k move", text, StringComparison.Ordinal);
     }
 

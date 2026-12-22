@@ -4,9 +4,10 @@ using Gitunia.Core.Keymap.Models;
 namespace Gitunia.Core.Overlays;
 
 /// <summary>
-/// The first screen of the help (#1588): about ten keys in four plain groups, enough to start with. The keys come
-/// from the keymap (what the user bound wins; <c>Enter</c>, <c>Esc</c> and the <c>&lt;space&gt;</c> leader are fixed
-/// text, as their meaning depends on the view), a row whose action has no key is left out, the wording is short on purpose; everything else is behind
+/// The first screen of the help (#1588): about ten keys in four plain groups, enough to start with. The keys come from
+/// the keymap (what the user bound wins; <c>Enter</c>, <c>Esc</c> and the <c>&lt;space&gt;</c> leader are fixed text,
+/// as their meaning depends on the view), a row whose action has no key is left out, the wording is short on purpose;
+/// everything else is behind
 /// <see cref="ActionIds.HelpMore"/>. The arrow keys follow the letters they mirror (<see cref="ArrowKeys"/>).
 /// </summary>
 public static class HelpBasics
@@ -66,7 +67,11 @@ public static class HelpBasics
                 new HelpSection(
                     "Help and quit",
                     [
-                        new HelpRow(Main(table, ActionIds.HelpShow), "Show or close this help", string.Empty, ActionIds.HelpShow),
+                        new HelpRow(
+                            Main(table, ActionIds.HelpShow),
+                            "Show or close this help",
+                            string.Empty,
+                            ActionIds.HelpShow),
                         new HelpRow(Main(table, ActionIds.AppQuit), "Quit", string.Empty, ActionIds.AppQuit),
                     ]),
             ]);
@@ -84,8 +89,11 @@ public static class HelpBasics
             .Where(section => section.Rows.Count > 0),
     ];
 
-    /// <summary>The first binding of <paramref name="action"/> in Normal mode as it is shown, empty when it has none.</summary>
-    private static string Main(KeyBindingTable table, ActionId action) => Keys(table, action).FirstOrDefault() ?? string.Empty;
+    /// <summary>
+    /// The first binding of <paramref name="action"/> in Normal mode as it is shown, empty when it has none.
+    /// </summary>
+    private static string Main(KeyBindingTable table, ActionId action) =>
+        Keys(table, action).FirstOrDefault() ?? string.Empty;
 
     private static List<string> Keys(KeyBindingTable table, ActionId action) =>
     [
@@ -112,7 +120,8 @@ public static class HelpBasics
             return string.Join(PairSeparator, keys);
         }
 
-        return string.Join(PairSeparator, keys.Select((key, index) => index > 0 && !IsSign(key) ? key[prefix.Length..] : key));
+        return string.Join(PairSeparator,
+            keys.Select((key, index) => index > 0 && !IsSign(key) ? key[prefix.Length..] : key));
     }
 
     // Opposite actions as one row: "j/k/↓/↑", the letters first, then their arrow twins in the same order.

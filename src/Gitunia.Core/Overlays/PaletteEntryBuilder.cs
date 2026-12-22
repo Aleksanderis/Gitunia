@@ -48,7 +48,8 @@ public static class PaletteEntryBuilder
             .Where(group => !ActionCatalog.IsModalOnly(group.Key) && ActionCatalog.IsListedAt(group.Key, level));
         foreach (var group in listedGroups)
         {
-            var bound = group.OrderBy(binding => binding.Mode == KeyMode.Normal ? 0 : 1).Select(binding => binding.Sequence);
+            var bound = group
+                .OrderBy(binding => binding.Mode == KeyMode.Normal ? 0 : 1).Select(binding => binding.Sequence);
             var keys = ArrowKeys.Display(bound).Take(MaximumShownBindings);
             var entry = new PaletteEntry(
                 group.Key,

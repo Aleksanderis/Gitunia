@@ -176,7 +176,8 @@ public class ScreenComposerTests
         var lines = ScreenComposer.Compose(model, Diamond(), 0, 0, 80, 4, GraphGlyphSet.Unicode);
 
         var status = lines[^1];
-        Assert.Equal(" NORMAL  1/4  Could not read the stashes: boom       q quit  : commands  ? help", status.Text.TrimEnd());
+        Assert.Equal(
+            " NORMAL  1/4  Could not read the stashes: boom       q quit  : commands  ? help", status.Text.TrimEnd());
         Assert.Contains(status.Segments, segment => segment.Role == SegmentRole.StatusError && segment.Text.Contains("stashes", StringComparison.Ordinal));
     }
 
@@ -221,7 +222,8 @@ public class ScreenComposerTests
     [Fact]
     public void GivenEmptyGraph_WhenComposing_ThenFrameIsStillCompleteAndNothingIsSelected()
     {
-        var lines = ScreenComposer.Compose(Model(0, 0, isLoading: true), new CommitGraph(), 0, 0, 60, 6, GraphGlyphSet.Unicode);
+        var lines = ScreenComposer.Compose(
+            Model(0, 0, isLoading: true), new CommitGraph(), 0, 0, 60, 6, GraphGlyphSet.Unicode);
 
         Assert.Equal(6, lines.Count);
         Assert.All(lines, line => Assert.Equal(60, TextWidth.Of(line.Text)));
