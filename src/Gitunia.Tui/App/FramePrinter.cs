@@ -114,11 +114,11 @@ public sealed class FramePrinter
             string.Empty);
         var repositoryState = await ReadTabAsync(location, head, cancellationToken);
         var sidebar = new SidebarModel(SidebarBuilder.Build(repositoryState), 0, 0, string.Empty, false, false);
-        var uncommitted = ShowsUncommittedRow ? UncommittedChanges.Of(repositoryState) : null;
+        var leading = GraphLeadingRows.Of(repositoryState, ShowsUncommittedRow);
         var lines = ScreenComposer.Compose(
             model,
             graph,
-            uncommitted is null ? 0 : 1,
+            leading.Count,
             0,
             width,
             height,
@@ -130,7 +130,7 @@ public sealed class FramePrinter
             diff is null ? null : arrangement,
             UpstreamGoneBranches.Of(repositoryState.Refs),
             RemoteNamedBranches.Of(repositoryState.Refs),
-            uncommitted);
+            leading);
         if (colors is not null)
         {
             await output.WriteAsync(AnsiFrameWriter.Render(lines, colors).AsMemory(), cancellationToken);

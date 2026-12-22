@@ -1,4 +1,5 @@
 using Gitunia.Core.Staging;
+using Gitunia.Git.Conflicts.Models;
 using Gitunia.Git.Status.Models;
 
 namespace Gitunia.Core.Discard;
@@ -25,3 +26,9 @@ public sealed record DiscardFiles(IReadOnlyList<StatusEntry> Files, int Skipped)
 /// <param name="Selection">The file and the changed lines taken from what was on screen.</param>
 /// <param name="Move">Where the diff cursor goes once the diff is read again.</param>
 public sealed record DiscardLines(StagingSelection Selection, DiffCursorMove Move) : DiscardTarget;
+
+/// <summary>The incoming side of a conflicted file: our side comes back (committed or staged before, or no file).
+/// </summary>
+/// <param name="File">The file.</param>
+/// <param name="Stash">The stash that holds the changes, null when none does.</param>
+public sealed record DiscardConflictFile(StatusEntry File, StashHolder? Stash) : DiscardTarget;

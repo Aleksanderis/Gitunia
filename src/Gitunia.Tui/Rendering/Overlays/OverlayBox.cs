@@ -72,6 +72,14 @@ public static class OverlayBox
         string gap = HintGap,
         CaretField? field = null) => HintsRow(hints, width, glyphs, lead, gap, field).Line;
 
+    /// <summary>A footer row of declared hints with the columns of each, for a caller that adds its own click
+    /// targets.</summary>
+    public static HintsLine HintsWithSpans(
+        IReadOnlyList<KeyHint> hints,
+        int width,
+        GraphGlyphSet glyphs,
+        string gap) => HintsRow(HintBar.Items(hints, glyphs.IsAscii), width, glyphs, string.Empty, gap, null);
+
     /// <summary>
     /// A footer row of declared hints (<see cref="HintSet"/>): drawn like <see cref="Hints(IEnumerable{HintItem}, int, GraphGlyphSet, string, string, CaretField?)"/>
     /// and its clickable stretches added to <paramref name="targets"/>, so a click on a hint runs its action.

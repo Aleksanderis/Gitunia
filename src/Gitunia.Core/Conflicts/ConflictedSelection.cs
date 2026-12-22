@@ -1,3 +1,5 @@
+using Gitunia.Core.Keymap;
+using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Git.Status.Models;
@@ -36,6 +38,22 @@ public static class ConflictedSelection
     /// one.</summary>
     /// <param name="tab">The tab.</param>
     public static StatusEntry? ToOpen(RepositoryState tab) => UnderCursor(tab) ?? FindFirst(tab.WorkingTree);
+
+    /// <summary>
+    /// The action <c>Enter</c> runs on a conflicted file of the Unstaged list the editor takes: it resolves, so its key
+    /// is the shortest way there. Null anywhere else.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    public static ActionId? EnterAction(RepositoryState tab)
+    {
+        var isListed = tab.View is { Mode: TabViewMode.WorkingTree, FocusedPane: PaneKind.WorkingUnstaged };
+        if (isListed && Find(tab.WorkingTree) is { } entry && ConflictEditorSupport.CanOpen(entry.Conflict))
+        {
+            return ActionIds.WorkingTreeOpenDiff;
+        }
+
+        return null;
+    }
 
     /// <summary>The conflicted file under the cursor when the Unstaged list or its diff has the focus, else
     /// null.</summary>

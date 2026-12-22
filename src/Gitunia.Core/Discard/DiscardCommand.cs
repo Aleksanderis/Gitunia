@@ -40,7 +40,13 @@ public sealed record DiscardConfirmed(TabId TabId, DiscardTarget Target, bool En
 /// <param name="Text">What to tell the user.</param>
 /// <param name="Severity">How serious it is.</param>
 /// <param name="Move">Where the diff cursor goes, null when nothing was discarded or the key was not in the diff.</param>
-public sealed record DiscardSucceeded(TabId TabId, string Text, StatusSeverity Severity, DiffCursorMove? Move)
+/// <param name="Detail">The restore command for the message history, null when there is none.</param>
+public sealed record DiscardSucceeded(
+    TabId TabId,
+    string Text,
+    StatusSeverity Severity,
+    DiffCursorMove? Move,
+    string? Detail = null)
     : DiscardCommand(TabId), IOperationResult
 {
     RunningOperationKind IOperationResult.Kind => RunningOperationKind.Discard;

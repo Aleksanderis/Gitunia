@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using Gitunia.Core.Conflicts;
+using Gitunia.Core.Keymap;
 using Gitunia.Core.Effects;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Lists;
@@ -74,6 +76,11 @@ public static class DiscardReducer
     {
         var isRange = requested.Range is not null;
         var focus = context.FocusedPane;
+        if (focus == PaneKind.WorkingUnstagedDiff && context.Tree?.SelectedEntry is { Kind: StatusEntryKind.Unmerged })
+        {
+            focus = PaneKind.WorkingUnstaged;
+        }
+
         if (focus == PaneKind.WorkingStaged)
         {
             return Refuse(isRange
@@ -115,6 +122,12 @@ public static class DiscardReducer
         if (entry is null)
         {
             return Refuse(SelectNotice);
+        }
+
+        // A conflicted submodule stays refused: restoring one can remove what is inside it.
+        if (CanOfferConflictDiscard(entry))
+        {
+            return [new CheckConflictDiscardEffect(context.TabId, context.Location, entry)];
         }
 
         var refusal = Refusal(entry, context);
@@ -159,6 +172,11 @@ public static class DiscardReducer
         bool endsRange,
         DiscardContext context)
     {
+        if (picked is [var conflicted] && folderName is null && CanOfferConflictDiscard(conflicted))
+        {
+            return [new CheckConflictDiscardEffect(context.TabId, context.Location, conflicted, endsRange)];
+        }
+
         var usable = picked.Where(entry => Refusal(entry, context).Length == 0).ToList();
         var skipped = picked.Count - usable.Count;
         if (usable.Count == 0)
@@ -212,13 +230,28 @@ public static class DiscardReducer
             selection.IsRange);
     }
 
+    // A conflicted submodule stays refused (restoring one can remove what is inside it), and so does a name that
+    // cannot be passed to git.
+    private static bool CanOfferConflictDiscard(StatusEntry entry) =>
+        entry is { Kind: StatusEntryKind.Unmerged, Submodule: null }
+        && !GitPathText.HasEscapedBytes(entry.Path);
+
     // The cases that never reach the dialog: nothing to discard here, or no safe way to do it.
     private static string Refusal(StatusEntry entry, DiscardContext context)
     {
         var name = PrintableText.Of(entry.Path);
         if (entry.Kind == StatusEntryKind.Unmerged)
         {
-            return $"{name} is conflicted: resolve it first (a conflict is not discarded from here)";
+            if (entry.Submodule is null && GitPathText.HasEscapedBytes(entry.Path))
+            {
+                return $"{name} has a name that is not valid UTF-8: discard it with git in a terminal";
+            }
+
+            var key = ConflictEditorSupport.CanOpen(entry.Conflict)
+                ? KeyTokens.Of(ActionIds.ConflictOpen, HintVerb.Resolve)
+                : KeyTokens.Of(ActionIds.ToolMergetool, "mergetool");
+
+            return $"{name} is conflicted: resolve it first ({key})";
         }
 
         if (entry.Submodule is not null)
@@ -249,6 +282,8 @@ public static class DiscardReducer
 
         return confirmed.Target switch
         {
+            DiscardConflictFile conflict =>
+                [new DiscardConflictEffect(tabId, location, conflict.File, conflict.Stash)],
             DiscardFile file => [FileEffect(tabId, location, file.Entry)],
             DiscardFiles files => [new DiscardFilesEffect(tabId, location, files.Files, files.Skipped)],
             DiscardLines lines => [LinesEffect(tabId, location, lines)],
@@ -274,7 +309,7 @@ public static class DiscardReducer
 
     private static ImmutableArray<AppEffect> Succeeded(DiscardSucceeded succeeded)
     {
-        var post = Post(succeeded.Text, succeeded.Severity);
+        var post = new PostStatusEffect(succeeded.Text, succeeded.Severity, succeeded.Detail);
         if (succeeded.Move is { } move)
         {
             return [post, new MoveDiffCursorEffect(succeeded.TabId, move)];

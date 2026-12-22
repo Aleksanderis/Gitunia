@@ -122,10 +122,48 @@ public static class GraphRowRenderer
         var builder = new LineBuilder(options.Width, options.Glyphs.Ellipsis);
         builder.Append(options.Glyphs.MergeNode.ToString(), SegmentRole.Faint);
         builder.Append(new string(' ', MinimumLaneGap), SegmentRole.Plain);
-        builder.Append(UncommittedRow.Title, SegmentRole.Heading);
+        builder.Append(LeadingRow.UncommittedTitle, SegmentRole.Heading);
         AppendCount(builder, changes.Staged, "staged", SegmentRole.Faint);
         AppendCount(builder, changes.Unstaged, "unstaged", SegmentRole.Faint);
-        AppendCount(builder, changes.Conflicted, "conflicted", SegmentRole.Warning);
+
+        return builder.Build(SegmentRole.Plain, isSelected);
+    }
+
+    /// <summary>
+    /// The row at the top of the graph while files are conflicted (#1592): a mark, how many files, and at the right
+    /// <c>resolve</c>, with the key while <c>Enter</c> acts on the row. It holds no commit.
+    /// </summary>
+    /// <param name="rows">The rows above the commits; its count of conflicted files is shown.</param>
+    /// <param name="enterKey">The key that opens the row, empty while it does not act there (the cursor is
+    /// elsewhere) or when unbound.</param>
+    /// <param name="options">The layout of the graph rows.</param>
+    /// <param name="isSelected">The cursor is on the row.</param>
+    public static StyledLine RenderConflicts(
+        GraphLeadingRows rows,
+        string enterKey,
+        GraphRowOptions options,
+        bool isSelected)
+    {
+        var builder = new LineBuilder(options.Width, options.Glyphs.Ellipsis);
+        builder.Append("!", SegmentRole.Warning);
+        builder.Append(new string(' ', MinimumLaneGap), SegmentRole.Plain);
+        builder.Append(LeadingRow.ConflictsTitle(rows.Conflicted), SegmentRole.Warning);
+
+        var label = rows.EditorOpens ? HintVerb.Resolve : "mergetool";
+        var hint = enterKey.Length > 0 ? $"{enterKey} {label}" : label;
+        var room = builder.Remaining - TextWidth.Of(hint) - 1;
+        if (room >= MinimumLaneGap)
+        {
+            builder.Append(new string(' ', room), SegmentRole.Plain);
+            if (enterKey.Length > 0)
+            {
+                HintBar.AppendInRow(builder, enterKey, label);
+            }
+            else
+            {
+                builder.Append(label, SegmentRole.Plain);
+            }
+        }
 
         return builder.Build(SegmentRole.Plain, isSelected);
     }

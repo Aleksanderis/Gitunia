@@ -19,6 +19,8 @@ public static class DiffTitleButtons
     /// <summary>Columns of the title text that are never given to buttons.</summary>
     public const int MinimumTitleWidth = 30;
 
+    private static readonly ButtonSpecification Resolve = new(DefaultMouseMap.DiffResolveButton, " resolve ");
+
     private static readonly ButtonSpecification Stage = new(DefaultMouseMap.DiffStageButton, " stage ");
 
     private static readonly ButtonSpecification Unstage = new(DefaultMouseMap.DiffUnstageButton, " unstage ");
@@ -46,6 +48,7 @@ public static class DiffTitleButtons
     // Left to right on the row.
     private static readonly string[] DisplayOrder =
     [
+        DefaultMouseMap.DiffResolveButton,
         DefaultMouseMap.DiffStageButton,
         DefaultMouseMap.DiffUnstageButton,
         DefaultMouseMap.DiffDiscardButton,
@@ -109,7 +112,7 @@ public static class DiffTitleButtons
 
         var keyView = KeyViewOf(staging);
         var lookup = keys ?? ChipKeys.Default;
-        var chips = chosen.Select(button => WithKey(button, lookup.For(button.View, keyView))).ToList();
+        var chips = chosen.Select(button => WithKey(button, KeyOf(button, lookup, keyView))).ToList();
         var keyedUsed = chips.Sum(chip => chip.Width) + Math.Max(0, chips.Count - 1);
         var showKeys = width - 2 - keyedUsed >= MinimumTitleWidth;
         var buttons = new List<TitleButton>(chosen.Count);
@@ -127,10 +130,14 @@ public static class DiffTitleButtons
     /// <summary>The keymap view the buttons of a diff on <paramref name="staging"/> take their keys from.</summary>
     public static string KeyViewOf(WorkingTreeButtons staging) => staging switch
     {
-        WorkingTreeButtons.Unstaged => DefaultKeymap.WorkingUnstagedDiffView,
+        WorkingTreeButtons.Unstaged or WorkingTreeButtons.UnstagedConflict => DefaultKeymap.WorkingUnstagedDiffView,
         WorkingTreeButtons.Staged => DefaultKeymap.WorkingStagedDiffView,
         _ => DefaultKeymap.DiffView,
     };
+
+    // The yellow row names the way to resolve, so its button carries no key: a key hint shows in one place.
+    private static string? KeyOf(ButtonSpecification button, ChipKeys keys, string keyView) =>
+        button == Resolve ? null : keys.For(button.View, keyView);
 
     private static TitleButton WithKey(ButtonSpecification button, string? key) =>
         KeyedChip.Keyed(button.View, button.Label, key);
@@ -140,7 +147,13 @@ public static class DiffTitleButtons
 
     private static IEnumerable<ButtonSpecification> Prioritized(WorkingTreeButtons staging)
     {
-        if (staging == WorkingTreeButtons.Unstaged)
+        var isUnstaged = staging is WorkingTreeButtons.Unstaged or WorkingTreeButtons.UnstagedConflict;
+        if (staging == WorkingTreeButtons.UnstagedConflict)
+        {
+            yield return Resolve;
+        }
+
+        if (isUnstaged)
         {
             yield return Stage;
         }
@@ -152,7 +165,7 @@ public static class DiffTitleButtons
         foreach (var candidate in Candidates)
         {
             yield return candidate;
-            if (staging == WorkingTreeButtons.Unstaged && candidate.View == DefaultMouseMap.DiffPreviousHunkButton)
+            if (isUnstaged && candidate.View == DefaultMouseMap.DiffPreviousHunkButton)
             {
                 yield return Discard;
             }

@@ -27,6 +27,7 @@ public static class PromptPopupFrameBuilder
         var widest = prompt.Lines
             .Concat(prompt.Details)
             .Append(prompt.Hint)
+            .Append(prompt.Warning ?? string.Empty)
             .Append(prompt.EmptyText ?? string.Empty)
             .Append(prompt.Position is { } position ? $"{prompt.Title}  {position}" : prompt.Title)
             .Select(TextWidth.Of)
@@ -44,6 +45,12 @@ public static class PromptPopupFrameBuilder
         {
             lines.AddRange(HelpFrameBuilder.WrapText(paragraph, textWidth)
                 .Select(line => OverlayBox.Text(line, width, glyphs)));
+        }
+
+        if (prompt.Warning is { } warning)
+        {
+            lines.AddRange(HelpFrameBuilder.WrapText(warning, textWidth)
+                .Select(line => OverlayBox.Text(line, width, glyphs, SegmentRole.Error)));
         }
 
         if (prompt.Input is { } input)
@@ -67,13 +74,7 @@ public static class PromptPopupFrameBuilder
         }
 
         lines.Add(OverlayBox.Text(string.Empty, width, glyphs));
-        lines.Add(OverlayBox.Hints(
-            [.. prompt.Hints.Select(Declared)],
-            targets,
-            lines.Count,
-            width,
-            glyphs,
-            gap: PromptPopup.HintGap));
+        lines.Add(Footer(prompt.Hints, targets, lines.Count, width, glyphs));
         lines.Add(OverlayBox.Bottom(width, glyphs));
         if (lines.Count > screenHeight - ScreenMargin)
         {
@@ -85,6 +86,35 @@ public static class PromptPopupFrameBuilder
             Math.Max(0, (screenHeight - lines.Count) / 2),
             lines,
             targets);
+    }
+
+    // The answering keys. The key of a one-key prompt's option has no action of its own: a click on it answers like
+    // a click on an option row.
+    private static StyledLine Footer(
+        IReadOnlyList<PromptHint> hints,
+        List<FrameTarget> targets,
+        int line,
+        int width,
+        GraphGlyphSet glyphs)
+    {
+        List<KeyHint> declared = [.. hints.Select(Declared)];
+        var row = OverlayBox.HintsWithSpans(declared, width, glyphs, PromptPopup.HintGap);
+        targets.AddRange(HintTargets.Of(declared, row.Spans, line, 1));
+        for (var index = 0; index < hints.Count && index < row.Spans.Count; index++)
+        {
+            var span = row.Spans[index];
+            if (hints[index].Row is { } option && span.Width > 0)
+            {
+                targets.Add(new FrameTarget(
+                    line,
+                    span.Start + 1,
+                    span.Start + 1 + span.Width,
+                    View: DefaultMouseMap.PromptRowButton,
+                    Target: option));
+            }
+        }
+
+        return row.Line;
     }
 
     private static KeyHint Declared(PromptHint hint) =>

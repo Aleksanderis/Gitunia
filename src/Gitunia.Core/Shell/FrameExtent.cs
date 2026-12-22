@@ -17,7 +17,7 @@ public static class FrameExtent
             return null;
         }
 
-        var hasBanner = OperationBannerBuilder.IsShown(tab?.Operation);
+        var hasBanner = OperationBannerBuilder.IsShown(tab?.Operation, tab?.WorkingTree);
 
         return screen with { Height = PaneSizing.FrameHeight(screen.Height, hasBanner) };
     }

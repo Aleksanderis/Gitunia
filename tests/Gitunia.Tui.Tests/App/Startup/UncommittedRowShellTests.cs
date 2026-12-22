@@ -120,7 +120,7 @@ public sealed class UncommittedRowShellTests : IDisposable
 
         Assert.Equal(TabViewMode.History, Mode);
         Assert.Null(Host.State.Shell.Prompt);
-        Assert.Equal(Core.Graph.UncommittedRow.Refusal, _shell.Foundation.Statuses.Log.Latest?.Text);
+        Assert.Equal(Core.Graph.LeadingRow.Refusal(Core.Graph.LeadingRowKind.Uncommitted), _shell.Foundation.Statuses.Log.Latest?.Text);
     }
 
     [Fact]

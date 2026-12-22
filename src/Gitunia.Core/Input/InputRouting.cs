@@ -21,7 +21,7 @@ public static class InputRouting
         InputHandler.Reflog,
         InputHandler.FileHistory,
         InputHandler.Blame,
-        InputHandler.UncommittedRow,
+        InputHandler.LeadingRow,
         InputHandler.Overlays,
         InputHandler.Creation,
         InputHandler.WorkspaceActions,

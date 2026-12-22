@@ -1,3 +1,4 @@
+using Gitunia.Core.Conflicts;
 using System.Collections.Immutable;
 using Gitunia.Core.Discard;
 using Gitunia.Core.Effects;
@@ -30,7 +31,6 @@ public class DiscardReducerTests
 
         return new TheoryData<string, DiscardCommand, DiscardContext, string>
         {
-            { "a conflicted file", new DiscardRequested(Tab), Context(Tree(Conflict("c.txt"))), "conflicted" },
             {
                 "only conflicted files in a range",
                 new DiscardRequested(Tab, new RowRange(0, 1)),
@@ -85,6 +85,33 @@ public class DiscardReducerTests
         Assert.NotEmpty(situation);
         var post = Assert.IsType<PostStatusEffect>(Assert.Single(update));
         Assert.Contains(expectedText, post.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAConflictedNameThatIsNotUtf8_WhenDiscarding_ThenItIsRefusedWithoutADialog()
+    {
+        var update = Reduce(new DiscardRequested(Tab), Context(Tree(Conflict("caf\uDCE9.txt"))));
+
+        var post = Assert.IsType<PostStatusEffect>(Assert.Single(update));
+        Assert.Contains("not valid UTF-8", post.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenARangeOverOneConflictedFile_WhenDiscarding_ThenTheRangeEndsWithTheDiscard()
+    {
+        var update = Reduce(new DiscardRequested(Tab, new RowRange(0, 0)), Context(Tree(Conflict("c.txt"))));
+
+        Assert.True(Assert.IsType<CheckConflictDiscardEffect>(Assert.Single(update)).EndsRange);
+    }
+
+    [Fact]
+    public void GivenAConflictedSubmodule_WhenDiscarding_ThenItStaysRefusedWithoutADialog()
+    {
+        var submodule = Conflict("vendor") with { Submodule = new SubmoduleState(true, true, false) };
+
+        var update = Reduce(new DiscardRequested(Tab), Context(Tree(submodule)));
+
+        Assert.IsType<PostStatusEffect>(Assert.Single(update));
     }
 
     [Fact]

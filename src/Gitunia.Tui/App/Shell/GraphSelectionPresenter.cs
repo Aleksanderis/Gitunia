@@ -72,9 +72,9 @@ public sealed class GraphSelectionPresenter
                 _detail.RefreshDetail();
             }
         }
-        else if (commitIndex < 0 && record)
+        else if (commitIndex < 0 && record && session.Source.LeadingRowAt(item) is { } row)
         {
-            _host.Dispatch(new TabCommand(tabId.Value, new SelectUncommittedRowCommand()));
+            _host.Dispatch(new TabCommand(tabId.Value, new SelectLeadingRowCommand(row)));
         }
 
         // The continues-below marker and the row above the commits hold no commit.

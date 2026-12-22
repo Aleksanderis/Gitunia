@@ -59,6 +59,16 @@ public static class HintBar
         return spans;
     }
 
+    /// <summary>Appends the hint of a body row (not a bar): its keys in the key style, then its label.</summary>
+    /// <param name="builder">The row being built.</param>
+    /// <param name="keys">The keys.</param>
+    /// <param name="label">What they do there.</param>
+    public static void AppendInRow(LineBuilder builder, string keys, string label)
+    {
+        builder.Append(KeyFormatter.BreakLigatures(keys), SegmentRole.KeyLabel);
+        builder.Append($" {label}", SegmentRole.Plain);
+    }
+
     /// <summary>Appends one hint without margin or gap: its key in the key style, then its label.</summary>
     public static void AppendOne(LineBuilder builder, HintItem item)
     {

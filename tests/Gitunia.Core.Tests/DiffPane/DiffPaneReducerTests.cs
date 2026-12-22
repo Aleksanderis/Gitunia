@@ -704,7 +704,7 @@ public class DiffPaneReducerTests
     {
         var state = WithTab(WideWidth, TallHeight, BottomTab.Changes, PaneKind.Detail);
 
-        var update = Follow(state, Facts(storeLoaded: true) with { IsOnUncommittedRow = true });
+        var update = Follow(state, Facts(storeLoaded: true) with { IsOnLeadingRow = true });
 
         Assert.IsType<ClearDiffEffect>(Assert.Single(update.Effects));
     }

@@ -26,6 +26,18 @@ public static class DefaultMouseMap
 
     public const string BannerSkipButton = "BannerButton.Skip";
 
+    /// <summary>The resolve hint of the conflict banner.</summary>
+    public const string BannerResolveButton = "BannerButton.Resolve";
+
+    /// <summary>The same hint when the editor takes none of the files.</summary>
+    public const string BannerMergetoolButton = "BannerButton.Mergetool";
+
+    /// <summary>The graph's conflicts row: one click opens the editor (#1592).</summary>
+    public const string GraphConflictsRow = "GraphRow.Conflicts";
+
+    /// <summary>The same row when the editor takes none of the files.</summary>
+    public const string GraphMergetoolRow = "GraphRow.Mergetool";
+
     /// <summary>
     /// The <c>...</c> marker at the right edge of the selected graph or sidebar row;
     /// a click opens the row's actions menu (#479).
@@ -64,6 +76,9 @@ public static class DefaultMouseMap
 
     /// <summary>The staging buttons of the Changes view diff's title row (#343): stage or unstage the hunk, discard it.</summary>
     public const string DiffStageButton = "DiffButton.Stage";
+
+    /// <summary>The <c>resolve</c> button of a conflicted file's diff (#1592).</summary>
+    public const string DiffResolveButton = "DiffButton.Resolve";
 
     public const string DiffUnstageButton = "DiffButton.Unstage";
 
@@ -341,6 +356,10 @@ public static class DefaultMouseMap
         new(BannerContinueButton, MouseGesture.Click, ActionIds.OperationContinue),
         new(BannerAbortButton, MouseGesture.Click, ActionIds.OperationAbort),
         new(BannerSkipButton, MouseGesture.Click, ActionIds.OperationSkip),
+        new(BannerResolveButton, MouseGesture.Click, ActionIds.ConflictOpen),
+        new(BannerMergetoolButton, MouseGesture.Click, ActionIds.ToolMergetool),
+        new(GraphConflictsRow, MouseGesture.Click, ActionIds.ConflictOpen),
+        new(GraphMergetoolRow, MouseGesture.Click, ActionIds.ToolMergetool),
         new(DefaultKeymap.HelpView, MouseGesture.WheelUp, ActionIds.ListUp, WheelLines),
         new(DefaultKeymap.HelpView, MouseGesture.WheelDown, ActionIds.ListDown, WheelLines),
         new(DefaultKeymap.MessagesView, MouseGesture.WheelUp, ActionIds.ListUp, WheelLines),
@@ -417,6 +436,7 @@ public static class DefaultMouseMap
         new(DiffWrapButton, MouseGesture.Click, ActionIds.DiffToggleWrap),
         new(DiffZoomButton, MouseGesture.Click, ActionIds.PaneZoom),
         new(DiffViewButton, MouseGesture.Click, ActionIds.DiffOpenViewOptions),
+        new(DiffResolveButton, MouseGesture.Click, ActionIds.ConflictOpen),
         new(DiffStageButton, MouseGesture.Click, ActionIds.WorkingTreeStage),
         new(DiffUnstageButton, MouseGesture.Click, ActionIds.WorkingTreeUnstage),
         new(DiffDiscardButton, MouseGesture.Click, ActionIds.WorkingTreeDiscard),

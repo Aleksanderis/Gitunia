@@ -3,6 +3,10 @@ using Gitunia.Git.Commits.Models;
 using Gitunia.Git.Refs.Models;
 using Gitunia.Git.Status.Models;
 using Gitunia.Core.Conflicts;
+using Gitunia.Core.Keymap;
+using Gitunia.Core.Workspaces.Panes;
+using Gitunia.Core.Workspaces.Tabs;
+using Gitunia.Git.Repositories.Models;
 using Xunit;
 
 namespace Gitunia.Core.Tests.Conflicts;
@@ -71,6 +75,27 @@ public class ConflictedSelectionTests
         var tree = Tree(Selection("z.txt"), Entry(StatusEntryKind.Unmerged, "a.txt", ConflictKind.DeletedByUs));
 
         Assert.Equal("a.txt", ConflictedSelection.FindFirst(tree)?.Path);
+    }
+
+    [Theory]
+    [InlineData(TabViewMode.WorkingTree, PaneKind.WorkingUnstaged, ConflictKind.BothModified, true)]
+    [InlineData(TabViewMode.WorkingTree, PaneKind.WorkingUnstaged, ConflictKind.DeletedByThem, false)]
+    [InlineData(TabViewMode.WorkingTree, PaneKind.WorkingStaged, ConflictKind.BothModified, false)]
+    [InlineData(TabViewMode.History, PaneKind.Graph, ConflictKind.BothModified, false)]
+    public void GivenAConflictedFile_WhenAskingWhatEnterDoes_ThenItResolvesOnlyWhereTheEditorOpensFromTheList(
+        TabViewMode mode,
+        PaneKind focus,
+        ConflictKind conflict,
+        bool resolves)
+    {
+        var tree = Tree(Selection("a.txt"), Entry(StatusEntryKind.Unmerged, "a.txt", conflict));
+        var location = new RepositoryLocation("/r", "/r/.git", "/r/.git", false, false);
+        var tab = RepositoryState.Create(new TabId(1), location) with { WorkingTree = tree };
+        tab = tab with { View = tab.View with { Mode = mode, FocusedPane = focus } };
+
+        var action = ConflictedSelection.EnterAction(tab);
+
+        Assert.Equal(resolves ? ActionIds.WorkingTreeOpenDiff : null, action);
     }
 
     private static WorkingTreeSelection Selection(string path) => new(WorkingTreeSection.Unstaged, path, 0);

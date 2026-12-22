@@ -1,3 +1,4 @@
+using Gitunia.Core.Conflicts;
 using System.Globalization;
 using Gitunia.Core.Jump.Models;
 using Gitunia.Core.Keymap.Repeat;
@@ -208,9 +209,16 @@ public static class WorkingTreePaneRenderer
     public static WorkingTreeButtons StagingButtons(WorkingTreeState? tree) => tree?.Selection?.Section switch
     {
         WorkingTreeSection.Staged => WorkingTreeButtons.Staged,
-        WorkingTreeSection.Unstaged => WorkingTreeButtons.Unstaged,
+        WorkingTreeSection.Unstaged => OnConflict(tree),
         _ => WorkingTreeButtons.None,
     };
+
+    private static WorkingTreeButtons OnConflict(WorkingTreeState tree)
+    {
+        var isResolvable = ConflictedSelection.Find(tree) is { } entry && ConflictEditorSupport.CanOpen(entry.Conflict);
+
+        return isResolvable ? WorkingTreeButtons.UnstagedConflict : WorkingTreeButtons.Unstaged;
+    }
 
     /// <summary>The rows of the diff box, starting at the model's top row; blank rows when the tab has no diff.</summary>
     public static IReadOnlyList<StyledLine> DiffLines(

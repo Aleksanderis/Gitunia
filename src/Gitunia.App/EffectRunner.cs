@@ -107,6 +107,7 @@ public sealed partial class EffectRunner<TSession> : IDisposable, ITabSessions, 
     private readonly CommitEffectHandler _commits;
     private readonly CompareEffectHandler _compare;
     private readonly ConflictEffectHandler _conflicts;
+    private readonly ConflictOfferHandler _conflictOffers;
     private readonly PickerEffectHandler _picker;
     private readonly PickEffectHandler _pick;
     private readonly RebaseEffectHandler _rebase;
@@ -163,6 +164,7 @@ public sealed partial class EffectRunner<TSession> : IDisposable, ITabSessions, 
             services.ConflictWriter,
             services.ConflictRecreator,
             host);
+        _conflictOffers = new ConflictOfferHandler(services.ConflictLeftovers, this, host, _loads);
         _creation = new CreationEffectHandler(services.Creator, pickerServices.Files, host, _loads);
         _diffPane = new DiffPaneEffectHandler(this);
         _discard = new DiscardEffectHandler(new PatchDiscarder(services.Diff, services.Discarder), this, host, _loads);
@@ -379,6 +381,15 @@ public sealed partial class EffectRunner<TSession> : IDisposable, ITabSessions, 
                 break;
             case CompareEffect compare:
                 _compare.Handle(compare);
+                break;
+            case CheckConflictDiscardEffect check:
+                _conflictOffers.Handle(check, _cancellation.TokenOf(check.TabId));
+                break;
+            case CheckConflictsLeftEffect check:
+                _conflictOffers.Handle(check, _cancellation.TokenOf(check.TabId));
+                break;
+            case DiscardConflictEffect discardConflict:
+                _conflictOffers.Handle(discardConflict, _cancellation.TokenOf(discardConflict.TabId));
                 break;
             case ConflictEffect conflict:
                 _conflicts.Handle(conflict, _cancellation.TokenOf(conflict.TabId));

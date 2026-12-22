@@ -3,6 +3,7 @@ using Gitunia.Core.Editing;
 using Gitunia.Core.Effects;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
+using Gitunia.Core.Overlays;
 using Gitunia.Core.Shell;
 using Gitunia.Core.Status;
 using Gitunia.Core.Text;
@@ -17,6 +18,9 @@ namespace Gitunia.Core.Prompts;
 /// </summary>
 public static class PromptReducer
 {
+    private static readonly string TooSmallNotice =
+        $"The screen is too small to ask: {UiTexts.NothingWas("discarded")}";
+
     /// <summary>Applies a command to the prompt in the shell state.</summary>
     public static ShellUpdate Reduce(ShellState state, PromptCommand command) => command switch
     {
@@ -53,7 +57,9 @@ public static class PromptReducer
             request.Owner,
             state.ReturnMode,
             request.ListOnly,
-            request.KeyChoices);
+            request.KeyChoices,
+            request.CancelLabel,
+            request.Warning);
         var opened = (state with { Prompt = prompt, Confirm = null, Output = null }).WithMode(KeyMode.Insert);
 
         return new ShellUpdate(opened, []);
@@ -102,14 +108,19 @@ public static class PromptReducer
 
     private static ShellUpdate ChoiceSelected(ShellState state, int index)
     {
-        if (state.Prompt is not { KeyChoices: { } keys } prompt || index < 0 || index >= keys.Length)
+        if (state.Prompt is not { KeyChoices: { } all } prompt)
         {
             return new ShellUpdate(state, []);
         }
 
-        var answer = new PromptAnswer(string.Empty, keys[index].Value);
+        // The rows of the popup are the options without the Enter one, which is in the footer.
+        var keys = all.Where(choice => choice.Key != KeyNames.Enter).ToImmutableArray();
+        if (index < 0 || index >= keys.Length)
+        {
+            return new ShellUpdate(state, []);
+        }
 
-        return new ShellUpdate(Close(state, prompt), [], prompt.OnAccepted.Answered(answer));
+        return Chosen(state, prompt, keys[index]);
     }
 
     // A one-key prompt closes on a listed key and ignores every other, like Enter.
@@ -125,9 +136,30 @@ public static class PromptReducer
             return new ShellUpdate(state, []);
         }
 
+        return Chosen(state, prompt, chosen);
+    }
+
+    // An answer that loses something needs a dialog the user could read, as a confirm dialog does.
+    private static ShellUpdate Chosen(ShellState state, OpenPrompt prompt, PromptKeyChoice chosen)
+    {
+        if (chosen.IsDestructive && !IsReadable(state, prompt))
+        {
+            var warning = new PostStatusEffect(TooSmallNotice, StatusSeverity.Warning);
+
+            return new ShellUpdate(Close(state, prompt), [warning]);
+        }
+
         var answer = new PromptAnswer(string.Empty, chosen.Value);
 
         return new ShellUpdate(Close(state, prompt), [], prompt.OnAccepted.Answered(answer));
+    }
+
+    private static bool IsReadable(ShellState state, OpenPrompt prompt)
+    {
+        var warning = prompt.Warning ?? string.Empty;
+        var dialog = new ConfirmPrompt(prompt.Title, prompt.Context.Split('\n'), warning, string.Empty);
+
+        return state.Screen is not { } screen || ConfirmLayout.Fits(dialog, screen.Width, screen.Height);
     }
 
     private static bool IsLetterMove(KeyEvent key, out int step)
@@ -150,9 +182,14 @@ public static class PromptReducer
 
     private static ShellUpdate Accept(ShellState state)
     {
-        if (state.Prompt is not { } prompt || prompt.KeyChoices is not null)
+        if (state.Prompt is not { } prompt)
         {
             return new ShellUpdate(state, []);
+        }
+
+        if (prompt.KeyChoices is { } keys)
+        {
+            return KeyChosen(state, prompt, keys, new KeyEvent(KeyNames.Enter));
         }
 
         string? choice = null;

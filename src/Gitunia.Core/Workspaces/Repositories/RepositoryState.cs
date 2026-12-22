@@ -51,6 +51,10 @@ public sealed record RepositoryState(
     /// <summary>The operations in flight for this tab; the root reducer keeps them (tab eviction and busy refusals read them).</summary>
     public RunningOperations Running { get; init; } = RunningOperations.Empty;
 
+    /// <summary>The kind of an action that started without conflicts and may leave some; the root reducer keeps
+    /// it.</summary>
+    public RunningOperationKind? MayLeaveConflicts { get; init; }
+
     /// <summary>The fetch, pull or push that runs for this tab (the status bar line), null when none; the root reducer keeps it.</summary>
     public SyncState? Sync { get; init; }
 

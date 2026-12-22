@@ -54,28 +54,28 @@ public class UncommittedChangesTests
     public void GivenTheCursorOnTheRow_WhenACommitIsSelectedAgain_ThenTheTabForgetsTheRow()
     {
         var commit = Commit();
-        var onRow = RepositoryReducer.Reduce(Tab(), new SelectUncommittedRowCommand());
+        var onRow = RepositoryReducer.Reduce(Tab(), new SelectLeadingRowCommand(LeadingRowKind.Uncommitted));
 
         var onCommit = RepositoryReducer.Reduce(onRow, new SelectCommitCommand(commit));
 
-        Assert.True(onRow.View.IsUncommittedRowSelected);
-        Assert.False(onCommit.View.IsUncommittedRowSelected);
+        Assert.Equal(LeadingRowKind.Uncommitted, onRow.View.SelectedLeadingRow);
+        Assert.Null(onCommit.View.SelectedLeadingRow);
         Assert.Equal(commit, onCommit.View.SelectedCommit);
     }
 
     [Fact]
     public void GivenTheRow_WhenAskingWhatOpensIt_ThenEnterAndTheMouseDoubleClickDo()
     {
-        Assert.True(UncommittedRow.Opens(ActionIds.GraphOpenDetails));
-        Assert.True(UncommittedRow.Opens(ActionIds.MenuOpenForRow));
-        Assert.False(UncommittedRow.Opens(ActionIds.ListDown));
+        Assert.True(LeadingRow.Opens(ActionIds.GraphOpenDetails));
+        Assert.True(LeadingRow.Opens(ActionIds.MenuOpenForRow));
+        Assert.False(LeadingRow.Opens(ActionIds.ListDown));
     }
 
     [Fact]
     public void GivenEveryActionOfACommitRowMenu_WhenOnTheRow_ThenItIsRefusedOrOpensTheChangesView()
     {
         var unhandled = Core.Overlays.RowActions.OfGraphRowFor(true, true)
-            .Where(action => !UncommittedRow.Refuses(action) && !UncommittedRow.Opens(action));
+            .Where(action => !LeadingRow.Refuses(action) && !LeadingRow.Opens(action));
 
         Assert.Empty(unhandled);
     }

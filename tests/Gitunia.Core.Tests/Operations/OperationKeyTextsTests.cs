@@ -71,8 +71,8 @@ public sealed class OperationKeyTextsTests
         var banner = OperationBannerBuilder.Build(Info(RepositoryOperation.Rebase), 2, keymap: Remapped())!;
 
         Assert.Equal(["<space>zc", "<space>za", "<space>zs"], banner.Chips.Select(chip => chip.Keys));
-        Assert.Equal("<space>zr open conflict editor", banner.Hint!.Text);
-        Assert.Equal("<space>zr conflict editor", banner.Hint.ShortText);
+        Assert.Equal("<space>zr resolve", banner.Hint!.Text);
+        Assert.Equal("<space>zr resolve", banner.Hint.ShortText);
     }
 
     [Fact]

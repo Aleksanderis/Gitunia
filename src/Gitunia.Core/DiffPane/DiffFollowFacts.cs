@@ -10,7 +10,7 @@ namespace Gitunia.Core.DiffPane;
 /// <param name="CurrentFilePath">The file under the diff's cursor, null when none.</param>
 /// <param name="Cursor">What the Changes list's cursor is on.</param>
 /// <param name="Content">What the Files tab's pane should show for its cursor.</param>
-/// <param name="IsOnUncommittedRow">The graph cursor is on the <c>Uncommitted changes</c> row: there is no diff to
+/// <param name="IsOnLeadingRow">The graph cursor is on a row above the commits: there is no diff to
 /// show, though the details still hold the commit left behind (#1557).</param>
 public sealed record DiffFollowFacts(
     ObjectId? GraphCommit,
@@ -20,4 +20,4 @@ public sealed record DiffFollowFacts(
     string? CurrentFilePath,
     DiffCursor Cursor,
     DiffContentTarget Content,
-    bool IsOnUncommittedRow = false);
+    bool IsOnLeadingRow = false);
