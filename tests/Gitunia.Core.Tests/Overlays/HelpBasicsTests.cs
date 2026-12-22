@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Overlays;
 
+[Trait("Os", "Independent")]
 public class HelpBasicsTests
 {
     private static readonly KeyBindingTable Table = DefaultKeymap.Create();

@@ -40,6 +40,18 @@ public class BannerRendererTests
     }
 
     [Fact]
+    public void GivenALongBranchName_WhenBuildingAt80Columns_ThenTheTitleIsCutAndEveryChipStays()
+    {
+        var banner = Rebase with { Title = "REBASING feature/1588-a-rather-long-branch-name-for-a-banner" };
+
+        var line = BannerRenderer.Build(banner, 80, GraphGlyphSet.Unicode);
+
+        Assert.Equal(3, line.Chips.Count);
+        Assert.StartsWith(" REBASING", line.Line.Text, StringComparison.Ordinal);
+        Assert.Contains("<space>gs skip", line.Line.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GivenABanner_WhenBuilding_ThenTheTitleChipStartsAtColumnZeroInTheWarningRole()
     {
         var segments = BannerRenderer.Build(Rebase, 100, GraphGlyphSet.Unicode).Line.Segments;
