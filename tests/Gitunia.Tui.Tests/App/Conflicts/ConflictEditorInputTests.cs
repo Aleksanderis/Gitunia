@@ -1435,6 +1435,17 @@ public class ConflictEditorInputTests
             throw new InvalidOperationException("the file has no conflict to re-create, refused");
     }
 
+    [Fact]
+    public async Task GivenTheEditorOpen_WhenOpeningTheMenuOrTheHelp_ThenTheyArePassedOnToTheOverlays()
+    {
+        using var repository = TestRepositories.Conflicted();
+        using var harness = await Harness.CreateAsync(repository);
+        await harness.OpenAsync();
+
+        Assert.False(harness.Controller.TryExecute(ActionIds.MenuOpenForRow, null));
+        Assert.False(harness.Controller.TryExecute(ActionIds.HelpShow, null));
+    }
+
     private sealed class Harness : IDisposable
     {
         private readonly UiPump _pump = new(TestContext.Current.CancellationToken);
