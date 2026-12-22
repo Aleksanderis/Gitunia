@@ -8,6 +8,7 @@ using Gitunia.App.Status;
 using Gitunia.App.Tabs;
 using Gitunia.Core;
 using Gitunia.Core.Clipboard;
+using Gitunia.Core.Conflicts;
 using Gitunia.Core.Diff;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
@@ -620,6 +621,20 @@ public class WorkingDiffControllerTests
         Handle(harness, ActionIds.WorkingTreeStage);
 
         Assert.Contains("is conflicted", harness.Handler.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GivenAConflictedFile_WhenDiscardingInTheDiff_ThenTheConflictDialogIsAskedFor()
+    {
+        using var repository = TestRepository.FromTemplate("working-diff-conflicted", BuildConflicted);
+        using var harness = await Harness.OpenAsync(repository);
+        await harness.ExecuteAsync(ActionIds.WorkingTreeOpenDiff);
+        var effects = new List<AppEffect>();
+        harness.Host.EffectRaised += effects.Add;
+
+        Handle(harness, ActionIds.WorkingTreeDiscard);
+
+        Assert.Equal("f.txt", Assert.Single(effects.OfType<CheckConflictDiscardEffect>()).File.Path);
     }
 
     [Fact]

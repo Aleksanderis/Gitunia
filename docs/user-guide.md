@@ -73,7 +73,7 @@ Gitunia looks for a newer release in the background, at most once a day (the ans
 
 - Sidebar (branches, remotes, tags, stashes, worktrees), commit graph, detail pane (Details, Changes, Files).
 - `Tab` or `Ctrl-w h/j/k/l` (or `Ctrl-w` + arrow) moves between panes. `<space>z` zooms one.
-- `<space>s` toggles the Changes view. While the worktree has changes, the history also has an `Uncommitted changes` row above the commits with the staged, unstaged and conflicted counts: `Enter` or a double-click on it opens the Changes view, and `Esc` there returns to it. To hide the row, turn `Uncommitted changes row` off in Settings (`<space>,`, Appearance; `"showUncommittedRow": false` in `config.json`).
+- `<space>s` toggles the Changes view. While the worktree has changes, the history also has an `Uncommitted changes` row above the commits with the staged and unstaged counts: `Enter` or a double-click on it opens the Changes view, and `Esc` there returns to it. To hide the row, turn `Uncommitted changes row` off in Settings (`<space>,`, Appearance; `"showUncommittedRow": false` in `config.json`).
 - In the Changes view `<space>i` on an untracked file or folder offers the lines to add to `.gitignore` (this path, its extension, its folder) and shows each before you pick one with a key; the file leaves the list at once.
 
 | Key | Does |
@@ -91,7 +91,8 @@ Full table: [keymap.md](keymap.md). To rebind: [customising-keys.md](customising
 - **Browse:** `Enter` focuses details, `]` / `[` cycle tabs, `<space>h` jumps to HEAD, `/` searches.
 - **Read a diff:** `Enter` on a file, `]c` / `[c` jump hunks. `<space>vs` side-by-side.
 - **Commit:** `<space>s`, stage with `<space>a` (file, hunk or selected lines), message `<space>c`, commit `Ctrl-g`, `Alt-a` amend.
-- **Conflicts:** `Enter` on a `!` file opens the conflict editor. Press `?` there for its keys.
+- **Conflicts:** while files are conflicted the history's top row reads `Conflicts in N files`: `Enter` or a click on it opens the conflict editor. From anywhere else `<space>gr` does (the yellow row above the status bar names it), and so does `Enter` on a `!` file in the Changes view. Press `?` in the editor for its keys.
+- **Conflicts from your own changes:** a stash pop, or a rebase or pull with autostash, can leave conflicts with no operation to abort. `<space>d` on a conflicted file in the Changes view then offers `Enter` to resolve it or `d` to discard your changes to that one file (the committed version comes back, or what you had staged before; the dialog says which, and whether a stash still holds your changes; the stash is never dropped).
 - **Copy from the graph:** `y` copies the commit hash, `<space>by` the name of the branch on the commit (with several branches you pick one; with none nothing is copied). In the sidebar, `y` copies the row's name (the path for a worktree).
 - **Branches, tags, worktrees, stashes:** select in the sidebar, then `<space>b`, `t`, `w`, `k`, or `<space>.` for a menu.
 - **Interactive rebase:** `<space>bri` opens the todo editor.

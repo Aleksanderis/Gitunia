@@ -44,6 +44,10 @@ Views inherit like in the keymap: `Lists` covers Graph, Detail, Sidebar, Diff, t
 | BannerButton.Continue | Click | `operation.continue` | The `continue` chip of the in-progress operation banner: same as `<space>gc` |
 | BannerButton.Abort | Click | `operation.abort` | The `abort` chip of the banner: same as `<space>ga` (asks first) |
 | BannerButton.Skip | Click | `operation.skip` | The `skip` chip of the banner (not shown for a merge): same as `<space>gs` (asks first) |
+| BannerButton.Resolve | Click | `conflict.open` | The `resolve` hint of the conflict banner: same as `<space>gr` |
+| BannerButton.Mergetool | Click | `tool.mergetool` | The same hint when the editor takes none of the files: same as `<space>em` |
+| GraphRow.Conflicts | Click | `conflict.open` | The conflicts row at the top of the graph: one click opens the editor |
+| GraphRow.Mergetool | Click | `tool.mergetool` | The same row when the editor takes none of the files |
 | RowMenuButton | Click | `menu.open-for-row` | The `...` marker in the last three columns of the selected sidebar row, or of the selected file row of the commit Changes and Files tabs and of both Changes view lists (not on folder rows): opens the actions menu of that row without moving the cursor (see Actions menu); the file menu offers `<space>H` file history and `<space>gb` blame (#1132); other rows only select on a click; on file rows only a single click hits the marker, a double-click keeps its own action |
 | Backdrop | Click | `cancel` | While the help, palette or status history is open, a click on a pane or the tab row outside it closes it (like `Esc`); the double-click that follows is ignored |
 | Palette | Click | `command.execute` | Run the clicked entry (it is highlighted first) |
@@ -138,6 +142,7 @@ Views inherit like in the keymap: `Lists` covers Graph, Detail, Sidebar, Diff, t
 | DiffButton.Wrap | Click | `diff.toggle-wrap` | Button `wrap` (a file's content only; the diff has it in the `view ▾` dropdown), same as `<space>vw` |
 | DiffButton.Zoom | Click | `pane.zoom` | Button `zoom` of a file's content (the diff has the entry in the `view ▾` dropdown instead, #758), same as `<space>z` |
 | DiffButton.View | Click | `diff.open-view-options` | Button `view ▾`, same as `<space>vv`: opens the dropdown of context, whole file, ignore space, split, wrap, whitespace marks, reset to the defaults and zoom |
+| DiffButton.Resolve | Click | `conflict.open` | The `resolve` button of a conflicted file's diff |
 | DiffButton.Stage | Click | `working-tree.stage` | Changes view diff, Unstaged side: button `stage`, same as `<space>a` (the change group under the cursor, or the Visual range); also a chip at the right end of the group's first line (same view, same action) |
 | DiffButton.Unstage | Click | `working-tree.unstage` | Changes view diff, Staged side: button `unstage`, same as `<space>u`; also a chip on the group's first line |
 | DiffButton.Discard | Click | `working-tree.discard` | Changes view diff, Unstaged side: button `discard`, same as `<space>d`; opens the Confirm dialog, nothing is discarded before `y`; also a chip on the group's first line |

@@ -1,3 +1,4 @@
+using Gitunia.Core.Text;
 using Gitunia.Core.Config.Models;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
@@ -33,9 +34,6 @@ public static partial class HintSet
     /// The hints while the commit message box is in Insert mode (typed keys are text, so only these act).
     /// </summary>
     public static IReadOnlyList<KeyHint> ForMessageEditing() => MessageEditing;
-
-    /// <summary>The hints while a confirm dialog is open (only its answers act).</summary>
-    public static IReadOnlyList<KeyHint> ForConfirm() => Confirm;
 
     /// <summary>The hints while the file history is open.</summary>
     public static IReadOnlyList<KeyHint> ForFileHistory() => FileHistory;
@@ -122,7 +120,7 @@ public static partial class HintSet
     /// </summary>
     /// <param name="hints">The hints of the focused pane.</param>
     public static IReadOnlyList<KeyHint> WithConflictEditor(IReadOnlyList<KeyHint> hints) =>
-        WithConflictHint(hints, ConflictEditorHint, ConflictEditorLabel);
+        WithConflictHint(hints, ConflictEditorHint, HintVerb.Resolve);
 
     /// <summary>
     /// <paramref name="hints"/> with <c>&lt;space&gt;em mergetool</c> in the same place, for conflicted files

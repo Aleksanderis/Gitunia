@@ -1,6 +1,7 @@
 using Gitunia.Tui.Views;
 using Gitunia.Tui.Tests.Fakes;
 using Gitunia.App.Status;
+using Gitunia.Core.Graph;
 using Gitunia.Core;
 using Gitunia.App;
 using Gitunia.App.Loading.Commits;
@@ -178,7 +179,7 @@ public class NavigationActionsTests
     public void GivenTheUncommittedRow_WhenPressingGWithACount_ThenTheCountNamesACommit(int count, int item)
     {
         using var harness = new NavigationHarness(isLoading: false);
-        harness.Session.Source.Uncommitted = new UncommittedChanges(1, 0, 0);
+        harness.Session.Source.Leading = new GraphLeadingRows(0, false, new UncommittedChanges(1, 0, 0));
 
         harness.Actions.TryExecute(ActionIds.ListBottom, count);
         var fromBottom = harness.GraphList.SelectedItem;
@@ -192,7 +193,7 @@ public class NavigationActionsTests
     public void GivenTheUncommittedRow_WhenPressingGgWithoutACount_ThenTheRowIsSelected()
     {
         using var harness = new NavigationHarness(isLoading: false);
-        harness.Session.Source.Uncommitted = new UncommittedChanges(1, 0, 0);
+        harness.Session.Source.Leading = new GraphLeadingRows(0, false, new UncommittedChanges(1, 0, 0));
         harness.GraphList.SelectedItem = 3;
 
         harness.Actions.TryExecute(ActionIds.ListTop, null);

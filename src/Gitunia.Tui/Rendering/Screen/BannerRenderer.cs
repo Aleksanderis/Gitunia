@@ -3,6 +3,7 @@ using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Mouse;
 using Gitunia.Core.Operations;
+using Gitunia.Core.Shell;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Overlays;
 using Gitunia.Tui.Rendering.Styling;
@@ -34,7 +35,15 @@ public static class BannerRenderer
         var titleRoom = Math.Max(MinimumTitleColumns, width - BarRow.Reserved(hints, glyphs) - 2);
         var title = $" {TextWidth.Fit(banner.Title, titleRoom, glyphs.Ellipsis)} ";
         var detail = banner.Detail.Length > 0 ? $"{Gap}{banner.Detail}" : string.Empty;
-        if (TextWidth.Of(title) + TextWidth.Of(detail) + BarRow.Reserved(hints, glyphs) > width)
+
+        // The counts go before the chips, and before the way to resolve: the graph and the file list count too.
+        List<KeyHint> wanted = [.. hints];
+        if (banner.Hint is { } resolve)
+        {
+            wanted.Add(new KeyHint(resolve.Keys, resolve.ShortLabel, [resolve.Action]));
+        }
+
+        if (TextWidth.Of(title) + TextWidth.Of(detail) + BarRow.Reserved(wanted, glyphs) > width)
         {
             detail = string.Empty;
         }
@@ -55,6 +64,22 @@ public static class BannerRenderer
         return new BannerLine(row.Line, areas);
     }
 
+    /// <summary>The row is on screen and has room for its way to resolve.</summary>
+    /// <param name="banner">The row.</param>
+    /// <param name="screen">The terminal size.</param>
+    /// <param name="glyphs">The character set.</param>
+    public static bool ShowsHint(OperationBanner banner, ScreenExtent screen, GraphGlyphSet glyphs)
+    {
+        if (banner.Hint is not { } hint || screen.Height < ScreenLayout.MinimumHeightWithBanner)
+        {
+            return false;
+        }
+
+        var view = ViewOf(hint.Action);
+
+        return Build(banner, screen.Width, glyphs).Chips.Any(chip => chip.View == view);
+    }
+
     // The long form of the editor hint, else its short form, else nothing, whichever the chips leave room for.
     private static void AddEditorHint(List<KeyHint> hints, OperationBanner banner, int free, GraphGlyphSet glyphs)
     {
@@ -65,7 +90,7 @@ public static class BannerRenderer
 
         foreach (var label in (string[])[hint.Label, hint.ShortLabel])
         {
-            var candidate = new KeyHint(hint.Keys, label, []);
+            var candidate = new KeyHint(hint.Keys, label, [hint.Action]);
             if (BarRow.Reserved([.. hints, candidate], glyphs) <= free)
             {
                 hints.Add(candidate);
@@ -111,6 +136,16 @@ public static class BannerRenderer
         if (action == ActionIds.OperationAbort)
         {
             return DefaultMouseMap.BannerAbortButton;
+        }
+
+        if (action == ActionIds.ConflictOpen)
+        {
+            return DefaultMouseMap.BannerResolveButton;
+        }
+
+        if (action == ActionIds.ToolMergetool)
+        {
+            return DefaultMouseMap.BannerMergetoolButton;
         }
 
         return DefaultMouseMap.BannerSkipButton;

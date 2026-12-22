@@ -1,3 +1,4 @@
+using Gitunia.Core.Conflicts;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Discard;
@@ -119,6 +120,14 @@ public sealed partial class WorkingTreeActionHandler
         if (tab.View.FocusedPane != PaneKind.WorkingUnstagedDiff)
         {
             return "Discard works in the Unstaged diff: unstage the changes first";
+        }
+
+        // A conflicted file has no lines to pick: the key opens its dialog, as in the list.
+        if (ConflictedSelection.Find(tab.WorkingTree) is not null)
+        {
+            host.Dispatch(new DiscardRequested(tab.Id));
+
+            return string.Empty;
         }
 
         if (context.Diff is null)

@@ -272,7 +272,7 @@ public class BannerRendererTests
         Assert.StartsWith("+", lines[^3].Text, StringComparison.Ordinal);
     }
 
-    private static BannerHint EditorHint(string keys) => new(keys, "open conflict editor", "conflict editor");
+    private static BannerHint EditorHint(string keys) => new(keys, "open conflict editor", "conflict editor", ActionIds.ConflictOpen);
 
     private static ScreenModel Model(OperationBanner? banner) =>
         new("repo", "main", 1, 1, "NORMAL", string.Empty, 1, 1, false, string.Empty, Banner: banner);

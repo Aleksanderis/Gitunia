@@ -370,3 +370,9 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 **UI:** One component, `BarRow`, lays out every bar row (status bar, operation banner, key lines of settings, reflog, blame, file history, rebase message): status left, hints right, full-width background, hints whole or left out (#1588, owner). Popup footers and the action chip rows are not bars and stay left-aligned (owner).
 
 **UI:** The four pane keys read `Ctrl-hjkl/←↓↑→` in hints and the basic help (each key still clickable), the fold hints read `close/open` instead of `fold`, and the basic help has an `h/l/←/→` row (#1588, owner).
+
+**UI:** Conflicts are led to, not only reachable by `<space>gr` (#1592, owner): the yellow row also shows without an operation, a `Conflicts in N files` row tops the graph (`Enter` or one click opens the editor), and a dialog follows an action of Gitunia that left conflicts. The resolve key shows once: on the conflicts row only the row says `Enter resolve`; elsewhere the yellow row names the key and the row has a plain `resolve`.
+
+**UI:** Discarding a conflicted file is one dialog with `Enter resolve`, `d discard my changes`, `Esc cancel` (#1592, owner). It deviates from "destructive actions go through Confirm mode (`y`/`n`)" and from #1480's "no restore note": the same key press asks to resolve or discard, so `Enter` must stay the safe choice, and the dialog says whether a stash still holds the changes because that decides whether anything is lost. No second Confirm. With an operation in progress discard is not offered; abort is the way out.
+
+**UI:** While a dialog is open the status bar shows the Confirm badge and no key hints (#1592, owner: keys only in the dialog).

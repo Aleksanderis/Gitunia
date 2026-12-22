@@ -42,7 +42,7 @@ public static class ChangeGroupButtons
         var free = Math.Max(MinimumTextWidth, contentWidth);
         TitleButton[] wanted = side switch
         {
-            WorkingTreeButtons.Unstaged => [Stage, Discard],
+            WorkingTreeButtons.Unstaged or WorkingTreeButtons.UnstagedConflict => [Stage, Discard],
             WorkingTreeButtons.Staged => [Unstage],
             _ => [],
         };

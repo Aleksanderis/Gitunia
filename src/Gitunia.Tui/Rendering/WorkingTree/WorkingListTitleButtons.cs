@@ -92,20 +92,13 @@ public static class WorkingListTitleButtons
         var viewStart = ViewButton(section, title, paneWidth, keys, hasDiffButton)?.Start ?? paneWidth;
         var diffStart = hasDiffButton ? DiffButton(section, title, paneWidth, keys)?.Start ?? paneWidth : paneWidth;
         var rightEdge = Math.Min(Math.Min(stageStart, viewStart), diffStart) - 1;
-        var key = (keys ?? ChipKeys.Default).For(DefaultMouseMap.ListResolveButton, DefaultKeymap.WorkingUnstagedView);
-        var earliest = TextWidth.Of(title) + TitleOverhead + 1;
-        var candidates = (TitleButton[])
-        [
-            KeyedChip.Keyed(DefaultMouseMap.ListResolveButton, ResolveLabel, key),
-            KeyedChip.Plain(DefaultMouseMap.ListResolveButton, ResolveLabel),
-        ];
-        foreach (var candidate in candidates)
+
+        // No key on the chip: the yellow row names it, and a key hint shows in one place.
+        var chip = KeyedChip.Plain(DefaultMouseMap.ListResolveButton, ResolveLabel);
+        var start = rightEdge - chip.Width;
+        if (start >= TextWidth.Of(title) + TitleOverhead + 1)
         {
-            var start = rightEdge - candidate.Width;
-            if (start >= earliest)
-            {
-                return candidate with { Start = start };
-            }
+            return chip with { Start = start };
         }
 
         return null;

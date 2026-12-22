@@ -132,7 +132,7 @@ public static class DiffPaneReducer
         {
             // A file of one commit's tree stays on screen only while that commit is selected.
             var isLeft = facts.GraphCommit is { } onGraph && onGraph != diff.ContentCommit;
-            if (isLeft || facts.IsOnUncommittedRow)
+            if (isLeft || facts.IsOnLeadingRow)
             {
                 return Set(pane, CloseContent(diff, pane.ShowsWithChanges), new ClearFileContentEffect(pane.Tab.Id));
             }
@@ -140,7 +140,7 @@ public static class DiffPaneReducer
             return pane.Unchanged;
         }
 
-        if (facts.IsOnUncommittedRow)
+        if (facts.IsOnLeadingRow)
         {
             return Set(pane, diff, new ClearDiffEffect(pane.Tab.Id));
         }

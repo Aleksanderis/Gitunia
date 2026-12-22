@@ -33,7 +33,7 @@ public class GraphTabBinderTests
         repository.Git("add", "new.txt");
         await harness.RefreshUntilAsync(() => harness.Session.Source.LeadingRows == 1);
 
-        Assert.Equal(new UncommittedChanges(1, 1, 0), harness.Session.Source.Uncommitted);
+        Assert.Equal(new UncommittedChanges(1, 1, 0), harness.Session.Source.Leading.Uncommitted);
         Assert.Equal(1, harness.Graph.SelectedItem);
         Assert.Equal(0, harness.Graph.Viewport.Y);
         Assert.Equal(head, harness.Host.Workspace.FindTab(harness.TabId)!.View.SelectedCommit);
@@ -47,7 +47,7 @@ public class GraphTabBinderTests
         using var harness = await Harness.LoadAsync(repository);
         Assert.Equal(1, harness.Session.Source.LeadingRows);
         harness.Graph.SelectedItem = 0;
-        harness.Host.Dispatch(new TabCommand(harness.TabId, new SelectUncommittedRowCommand()));
+        harness.Host.Dispatch(new TabCommand(harness.TabId, new SelectLeadingRowCommand(LeadingRowKind.Uncommitted)));
 
         repository.Git("commit", "-am", "three");
         await harness.RefreshUntilAsync(
@@ -56,7 +56,7 @@ public class GraphTabBinderTests
         var view = harness.Host.Workspace.FindTab(harness.TabId)!.View;
         Assert.Equal(0, harness.Graph.SelectedItem);
         Assert.Equal(harness.Session.Graph[0].Id, view.SelectedCommit);
-        Assert.False(view.IsUncommittedRowSelected);
+        Assert.Null(view.SelectedLeadingRow);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class GraphTabBinderTests
         repository.WriteFile("other.txt", "untracked");
         using var harness = await Harness.LoadAsync(repository);
         harness.Graph.SelectedItem = 0;
-        harness.Host.Dispatch(new TabCommand(harness.TabId, new SelectUncommittedRowCommand()));
+        harness.Host.Dispatch(new TabCommand(harness.TabId, new SelectLeadingRowCommand(LeadingRowKind.Uncommitted)));
 
         // Commits a tracked file only: the untracked one keeps the tree dirty.
         repository.WriteFile("a.txt", "3").Git("commit", "-m", "three", "a.txt");
@@ -74,7 +74,7 @@ public class GraphTabBinderTests
 
         Assert.Equal(1, harness.Session.Source.LeadingRows);
         Assert.Equal(0, harness.Graph.SelectedItem);
-        Assert.True(harness.Host.Workspace.FindTab(harness.TabId)!.View.IsUncommittedRowSelected);
+        Assert.Equal(LeadingRowKind.Uncommitted, harness.Host.Workspace.FindTab(harness.TabId)!.View.SelectedLeadingRow);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class GraphTabBinderTests
         using var other = WordCommits(1);
         using var harness = await Harness.LoadAsync(repository);
         harness.Graph.SelectedItem = 0;
-        harness.Host.Dispatch(new TabCommand(harness.TabId, new SelectUncommittedRowCommand()));
+        harness.Host.Dispatch(new TabCommand(harness.TabId, new SelectLeadingRowCommand(LeadingRowKind.Uncommitted)));
         var location = await TestGit.Services.Discovery.DiscoverAsync(other.WorkingTreePath, CancellationToken.None);
         harness.Host.Dispatch(new OpenRepositoryCommand(location));
         await harness.Pump.RunUntilAsync(() => !harness.Effects.SessionOf(harness.Host.Workspace.ActiveTabId!.Value)!.IsLoading);
@@ -97,7 +97,7 @@ public class GraphTabBinderTests
         var view = harness.Host.Workspace.FindTab(harness.TabId)!.View;
         Assert.Equal(0, harness.Session.Source.LeadingRows);
         Assert.Equal(0, harness.Graph.SelectedItem);
-        Assert.False(view.IsUncommittedRowSelected);
+        Assert.Null(view.SelectedLeadingRow);
         Assert.Equal(harness.Session.Graph[0].Id, view.SelectedCommit);
     }
 

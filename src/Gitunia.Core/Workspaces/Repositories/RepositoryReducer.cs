@@ -14,9 +14,9 @@ public static class RepositoryReducer
     {
         SelectCommitCommand select => state with
         {
-            View = state.View with { SelectedCommit = select.Commit, IsUncommittedRowSelected = false },
+            View = state.View with { SelectedCommit = select.Commit, SelectedLeadingRow = null },
         },
-        SelectUncommittedRowCommand => state with { View = state.View with { IsUncommittedRowSelected = true } },
+        SelectLeadingRowCommand row => state with { View = state.View with { SelectedLeadingRow = row.Row } },
         ScrollToCommand scroll => state with { View = state.View with { ScrollOffset = Math.Max(0, scroll.Offset) } },
         SetFilterCommand filter => state with { View = state.View with { FilterText = filter.Text } },
         FocusPaneCommand focus => FocusPane(state, focus.Pane),

@@ -23,8 +23,8 @@ public enum InputHandler
     /// <summary>The blame view.</summary>
     Blame,
 
-    /// <summary>The <c>Uncommitted changes</c> row of the graph, before the actions menu of a commit row (#1557).</summary>
-    UncommittedRow,
+    /// <summary>A row of the graph above the commits, before the actions menu of a commit row (#1557).</summary>
+    LeadingRow,
 
     /// <summary>The help, the palette, the actions menu, the message history and the which-key popup.</summary>
     Overlays,

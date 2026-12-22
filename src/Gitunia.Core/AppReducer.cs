@@ -49,7 +49,7 @@ public static partial class AppReducer
     /// <summary>Applies a command and returns the new state and the effects to run.</summary>
     public static AppUpdate Reduce(AppState state, AppCommand command)
     {
-        var update = ReduceCommand(state, command);
+        var update = ConflictOfferWatch.Apply(command, ReduceCommand(state, command));
         var settled = DiffPaneReducer.Settle(CommitSettle.Settle(update.State));
 
         // Settling may move the focus too, so the range is checked last.
@@ -69,6 +69,7 @@ public static partial class AppReducer
         CommitDraftMoveRequested move => ReduceCommitDraftMove(state, move),
         CompareCommand compare => InTab(state, compare.TabId, compare, ReduceCompare),
         ConflictCommand conflict => ReduceConflict(state, conflict),
+        ConflictOfferCommand offer => InTab(state, offer.TabId, offer, ConflictOfferReducer.Reduce),
         CreationCommand creation => ReduceCreation(state, creation),
         DetailCommand detail => DetailReducer.Reduce(state, detail),
         DiffPaneCommand diffPane => DiffPaneReducer.Reduce(state, diffPane),

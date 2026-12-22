@@ -67,7 +67,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>gc` | Normal | `operation.continue` | Continue the merge, rebase, cherry-pick or revert in progress |
 | `<space>ga` | Normal | `operation.abort` | Abort the merge, rebase, cherry-pick or revert in progress (asks first) |
 | `<space>gs` | Normal | `operation.skip` | Skip the commit a rebase, cherry-pick or revert stopped on (asks first) |
-| `<space>gr` | Normal | `conflict.open` | Open the conflict editor (selected or first conflicted file) |
+| `<space>gr` | Normal | `conflict.open` | Resolve conflicts (selected or first conflicted file) |
 | `<space>em` | Normal | `tool.mergetool` | Resolve conflicts in the mergetool |
 | `Esc` | Normal, Visual, Insert, Command, Confirm | `cancel` | Cancel |
 | `Enter` | Insert | `input.accept` | Accept the input |
