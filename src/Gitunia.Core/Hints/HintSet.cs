@@ -49,7 +49,6 @@ public static partial class HintSet
         .. Pinned,
         new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
         WhichKeyMenu,
-        new("<space>s", "Changes view", [ActionIds.WorkingTreeToggle]),
     ];
 
     private static readonly ImmutableArray<KeyHint> GraphComparing =

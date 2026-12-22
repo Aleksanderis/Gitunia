@@ -144,9 +144,14 @@ public class HintSetTests
     }
 
     [Fact]
-    public void GivenTheGraph_WhenAskingForHints_ThenTheyShowHowToOpenTheWorkingTree()
+    public void GivenTheGraph_WhenBuildingTheStatusBarAt80Columns_ThenEveryHintFitsWithoutBeingCut()
     {
-        Assert.Contains(HintSet.For(PaneKind.Graph), hint => hint.Keys == "<space>s" && hint.Description == "Changes view");
+        var model = new ScreenModel("repo", null, 1, 1, "NORMAL", string.Empty, 1, 4, false, string.Empty, Hints: HintSet.For(PaneKind.Graph));
+
+        var text = string.Concat(ChromeBuilder.Status(model, 80, GraphGlyphSet.Unicode).Segments.Select(segment => segment.Text));
+
+        Assert.Contains("<space> menu", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("…", text, StringComparison.Ordinal);
     }
 
     [Theory]
