@@ -66,6 +66,8 @@ public sealed partial class MessageEditor
         copy.Visual = Visual;
         copy._stepKind = _stepKind;
         copy._stepEnd = _stepEnd;
+        copy._sessionStart = _sessionStart;
+        copy._sessionDepth = _sessionDepth;
         copy.Companion = Companion;
         copy.CursorRow = CursorRow;
         copy.CursorColumn = CursorColumn;

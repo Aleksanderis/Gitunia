@@ -81,6 +81,8 @@ public static class CommitReducer
             draft.Editor.MarkUndoPoint();
         }
 
+        draft.Editor.BeginSession();
+
         ImmutableArray<AppCommand> next = [];
         if (tab.View.FocusedPane != PaneKind.WorkingMessage)
         {
@@ -148,7 +150,7 @@ public static class CommitReducer
         }
 
         var draft = DraftOf(context);
-        draft.Editor.DropUndoPointIfUnchanged();
+        draft.Editor.EndSession();
         draft.Editor.ClearSelection();
 
         return new CommitUpdate(tab.Commit with { Draft = draft, IsInserting = false }, KeyMode.Normal, null, [], []);
@@ -414,7 +416,7 @@ public static class CommitReducer
 
         // Submitting with Ctrl-g ends Insert mode at once, not only when the result arrives: the draft stays as it is.
         var draft = DraftOf(context);
-        draft.Editor.DropUndoPointIfUnchanged();
+        draft.Editor.EndSession();
         draft.Editor.ClearSelection();
 
         return new CommitUpdate(tab.Commit with { Draft = draft, IsInserting = false }, KeyMode.Normal, null, [run], []);

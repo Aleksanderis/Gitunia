@@ -6,6 +6,8 @@ public sealed partial class MessageEditor
     private readonly List<RedoStep> _redo = [];
     private TextChangeKind _stepKind;
     private TextPosition _stepEnd;
+    private EditorSnapshot? _sessionStart;
+    private int _sessionDepth;
 
     /// <summary>Data of the host that undo and redo restore with the text; null for none.</summary>
     public IEditorCompanion? Companion { get; set; }
@@ -16,6 +18,38 @@ public sealed partial class MessageEditor
         _undo.Clear();
         _redo.Clear();
         _stepKind = TextChangeKind.None;
+        _sessionStart = null;
+    }
+
+    /// <summary>
+    /// Typing starts: what follows until <see cref="EndSession"/> is one change for Normal mode's undo, going back to the
+    /// latest undo point. The word steps stay while typing goes on. A second call keeps the first start.
+    /// </summary>
+    public void BeginSession()
+    {
+        if (_sessionStart is null && _undo.Count > 0)
+        {
+            _sessionStart = _undo[^1];
+            _sessionDepth = _undo.Count - 1;
+        }
+    }
+
+    /// <summary>Typing ended: the steps since <see cref="BeginSession"/> become one.</summary>
+    public void EndSession()
+    {
+        if (_sessionStart is { } start)
+        {
+            _sessionStart = null;
+            if (_undo.Count > _sessionDepth)
+            {
+                _undo.RemoveRange(_sessionDepth, _undo.Count - _sessionDepth);
+            }
+
+            _undo.Add(start);
+        }
+
+        _stepKind = TextChangeKind.None;
+        DropUndoPointIfUnchanged();
     }
 
     /// <summary>
@@ -52,7 +86,8 @@ public sealed partial class MessageEditor
         }
 
         _undo.Add(Capture());
-        if (_undo.Count > MaximumUndo)
+        // A session's start is found by its depth, so nothing is dropped from below it while the session runs.
+        if (_sessionStart is null && _undo.Count > MaximumUndo)
         {
             _undo.RemoveAt(0);
         }

@@ -57,7 +57,7 @@ public static class CommitSettle
         }
 
         var draft = current.Commit.Draft?.Clone();
-        draft?.Editor.DropUndoPointIfUnchanged();
+        draft?.Editor.EndSession();
         var left = current with { Commit = current.Commit with { Draft = draft, IsInserting = false } };
         var shell = state.Shell;
         if (!isInBox && shell.Mode == KeyMode.Insert)
