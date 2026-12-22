@@ -20,19 +20,20 @@ public sealed class ClipboardPaster(
 {
     public const string NothingToPasteMessage = "Nothing to paste: the clipboard is empty or cannot be read.";
 
-    /// <summary>Raised on the UI thread with the text to paste.</summary>
-    public event Action<string>? Read;
+    /// <summary>Raised on the UI thread with the text to paste and whether it goes before the cursor.</summary>
+    public event Action<string, bool>? Read;
 
     /// <summary>Starts a read.</summary>
-    public void Paste() => _ = PasteAsync();
+    /// <param name="before">Passed on with the text.</param>
+    public void Paste(bool before) => _ = PasteAsync(before);
 
-    private async Task PasteAsync()
+    private async Task PasteAsync(bool before)
     {
         var text = await clipboard.ReadAsync(CancellationToken.None).ConfigureAwait(false);
-        invoker.Post(() => Deliver(text));
+        invoker.Post(() => Deliver(text, before));
     }
 
-    private void Deliver(string? read)
+    private void Deliver(string? read, bool before)
     {
         var text = string.IsNullOrEmpty(read) ? copier.LastCopied : read;
         if (string.IsNullOrEmpty(text))
@@ -42,6 +43,6 @@ public sealed class ClipboardPaster(
             return;
         }
 
-        Read?.Invoke(text);
+        Read?.Invoke(text, before);
     }
 }

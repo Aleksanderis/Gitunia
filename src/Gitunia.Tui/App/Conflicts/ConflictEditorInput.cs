@@ -28,6 +28,7 @@ public sealed class ConflictEditorInput(Dispatcher host, GraphGlyphSet glyphs, C
 
     private bool _isDragging;
     private bool _isResultDragging;
+    private DragPointer? _resultPointer;
 
     private ConflictSession Session => host.State.Shell.Conflict;
 
@@ -199,6 +200,7 @@ public sealed class ConflictEditorInput(Dispatcher host, GraphGlyphSet glyphs, C
     {
         _isDragging = false;
         _isResultDragging = false;
+        _resultPointer = null;
         if (State is not { } state || isCovered)
         {
             return null;
@@ -243,11 +245,8 @@ public sealed class ConflictEditorInput(Dispatcher host, GraphGlyphSet glyphs, C
         var size = EditorArea();
         if (_isResultDragging)
         {
-            if (ConflictEditorFrameBuilder.TargetAt(state, frameLine, frameColumn, size.Width, size.Height, keys)
-                is { Kind: ConflictTargetKind.ResultLine } target)
-            {
-                Send(new TextDragged(target.Index, target.Column));
-            }
+            _resultPointer = new DragPointer(frameLine, frameColumn);
+            DragResult(state, frameLine, frameColumn);
 
             return;
         }
@@ -258,6 +257,44 @@ public sealed class ConflictEditorInput(Dispatcher host, GraphGlyphSet glyphs, C
                 is { } row)
         {
             host.Dispatch(new ConflictDragged(row, Viewports()));
+        }
+    }
+
+    /// <inheritdoc />
+    public bool ContinueDrag()
+    {
+        if (State is not { } state || _resultPointer is not { } pointer)
+        {
+            return false;
+        }
+
+        var size = EditorArea();
+        if (!ConflictEditorFrameBuilder.IsPastResult(state, pointer.Line, size.Width, size.Height, keys))
+        {
+            return false;
+        }
+
+        var row = state.Result.Editor.CursorRow;
+        var column = state.Result.Editor.CursorColumn;
+        DragResult(state, pointer.Line, pointer.Column);
+
+        return State?.Result.Editor is { } moved && (moved.CursorRow != row || moved.CursorColumn != column);
+    }
+
+    /// <inheritdoc />
+    public void EndDrag()
+    {
+        _isResultDragging = false;
+        _resultPointer = null;
+    }
+
+    private void DragResult(ConflictEditorState state, int frameLine, int frameColumn)
+    {
+        var size = EditorArea();
+        if (ConflictEditorFrameBuilder.ResultDragAt(state, frameLine, frameColumn, size.Width, size.Height, keys)
+            is { } target)
+        {
+            Send(new TextDragged(target.Index, target.Column));
         }
     }
 

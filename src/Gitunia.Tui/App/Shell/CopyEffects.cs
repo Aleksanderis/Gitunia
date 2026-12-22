@@ -20,7 +20,7 @@ public sealed class CopyEffects(
     ClipboardPaster paster) : ICopyEffects
 {
     /// <summary>Reads the clipboard; the text goes to the editor that has the keys.</summary>
-    public void ReadClipboard() => paster.Paste();
+    public void ReadClipboard(ReadClipboardEffect effect) => paster.Paste(effect.Before);
 
     /// <summary>Copies the text to the clipboard and reports the outcome.</summary>
     /// <param name="effect">The text.</param>

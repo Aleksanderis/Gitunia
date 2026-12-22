@@ -14,49 +14,6 @@ public class ConflictEditorClipboardTests
     private const string LongHunk = "top\n<<<<<<< HEAD\na\nb\nc\n=======\nx\ny\n>>>>>>> other\nend\n";
 
     [Fact]
-    public void GivenALineOfTheResult_WhenCopyingAndPuttingBelow_ThenTheLineIsDuplicatedAndUndoRemovesIt()
-    {
-        var state = State(Single).FocusPane(ConflictPane.Result).MoveToTop();
-
-        var copied = state.Yanked(state.YankLine()!);
-        var put = copied.Put(after: true);
-
-        Assert.Equal("top\ntop\n<<<<<<< HEAD\nA1\n=======\nB1\n>>>>>>> other\nend\n", put.ToText());
-        Assert.Equal(1, put.Result.Editor.CursorRow);
-        Assert.Equal(1, put.UnresolvedCount);
-        Assert.Equal(Single, put.Undo().ToText());
-    }
-
-    [Fact]
-    public void GivenADeletedLine_WhenPuttingAbove_ThenTheLineComesBackWhereTheCursorIs()
-    {
-        var state = State(Single).FocusPane(ConflictPane.Result).MoveToTop();
-
-        var deleted = state.ApplyResultCommand(ConflictResultCommand.DeleteLine);
-        var put = deleted.Put(after: false);
-
-        Assert.Equal(new ConflictYank("top", true), deleted.Yank);
-        Assert.Equal(Single, put.ToText());
-        Assert.Equal(0, put.Result.Editor.CursorRow);
-    }
-
-    [Fact]
-    public void GivenNothingCopiedYet_WhenPutting_ThenTheStateIsUnchanged()
-    {
-        var state = State(Single).FocusPane(ConflictPane.Result);
-
-        Assert.Same(state, state.Put(after: true));
-    }
-
-    [Fact]
-    public void GivenTheCursorInAVersionPane_WhenPutting_ThenTheStateIsUnchanged()
-    {
-        var state = State(Single).Yanked(new ConflictYank("x", true));
-
-        Assert.Same(state, state.Put(after: true));
-    }
-
-    [Fact]
     public void GivenAVisualSelectionInAVersionPane_WhenYankingRows_ThenTheLinesOfThatPaneAreCopied()
     {
         var state = State(LongHunk).ToggleVisual().MoveCursor(1);

@@ -104,6 +104,9 @@ public sealed class WorkingTreeChrome : IDisposable
     /// </summary>
     public event Action<MessagePointer>? MessageDragged;
 
+    /// <summary>Raised when the button is released after a drag over the message text.</summary>
+    public event Action? MessageDragReleased;
+
     /// <summary>Raised with the screen column and row of the pointer while the divider between the lists and the diff is dragged.</summary>
     public event Action<int, int>? ListsDragged;
 
@@ -177,6 +180,7 @@ public sealed class WorkingTreeChrome : IDisposable
         panes.WorkingMessage.ClickPositioned += OnMessageClicked;
         panes.WorkingMessage.ReportsPointerDrag = true;
         panes.WorkingMessage.PointerDragged += OnMessageDragged;
+        panes.WorkingMessage.DragReleased += () => MessageDragReleased?.Invoke();
     }
 
     // The title row of a file list is the top edge of its box, one row above the list; its buttons are the mouse
@@ -248,10 +252,8 @@ public sealed class WorkingTreeChrome : IDisposable
             return;
         }
 
-        // A pointer above or below the box reaches the first or last visible line, never past it.
-        var visibleRows = _parts.Geometry.WorkingRects().MessageEditor.Height;
-        var reached = Math.Clamp(row, 0, Math.Max(0, visibleRows - 1));
-        MessageDragged?.Invoke(PointerAt(column, reached, extends: false, startsDrag: false));
+        // A row above or below the box is passed on as it is: the editor scrolls there.
+        MessageDragged?.Invoke(PointerAt(column, row, extends: false, startsDrag: false));
     }
 
     private MessagePointer PointerAt(int column, int row, bool extends, bool startsDrag)

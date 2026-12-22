@@ -270,6 +270,8 @@ public static partial class HintSet
     [
         .. Pinned,
         new("i", "write", [ActionIds.WorkingTreeEditMessage]),
+        new("v", "select", [ActionIds.EditorSelect]),
+        new("yy", "copy line", [ActionIds.EditorCopyLine]),
         PaneMove,
         PaneJumps,
         new("<space>c", "commit", [ActionIds.WorkingTreeCommit]),
@@ -293,6 +295,7 @@ public static partial class HintSet
         new("y", "copy", [ActionIds.EditorCopy]),
         new("d", "cut", [ActionIds.EditorCut]),
         new("p", "paste over", [ActionIds.EditorPaste]),
+        new("v", "end selection", [ActionIds.EditorSelect]),
         new("Esc", HintVerb.Cancel, [ActionIds.Cancel]),
     ];
 
@@ -414,7 +417,9 @@ public static partial class HintSet
         new("n/N", "conflict", [ActionIds.ConflictEditorNext, ActionIds.ConflictEditorPrevious]),
         new("<space>u", "untake", [ActionIds.ConflictEditorUntake]),
         new("i", "type", [ActionIds.ConflictEditorEdit]),
-        new("yy/p", "copy/put line", [ActionIds.ConflictEditorYankLine, ActionIds.ConflictEditorPutAfter]),
+        new("v", "select", [ActionIds.EditorSelect]),
+        new("yy", "copy line", [ActionIds.ConflictEditorYankLine]),
+        new("p", "paste", [ActionIds.ConflictEditorPutAfter]),
         new("u", "undo", [ActionIds.ConflictEditorUndo]),
         new("Tab", "pane", [ActionIds.PaneNext]),
         new("Ctrl-s", HintVerb.Save, [ActionIds.ConflictEditorSave]),

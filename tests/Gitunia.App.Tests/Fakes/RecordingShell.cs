@@ -65,7 +65,7 @@ public sealed class RecordingShell : IShellEffects
     {
     }
 
-    public void ReadClipboard()
+    public void ReadClipboard(ReadClipboardEffect effect)
     {
     }
 

@@ -15,7 +15,8 @@ public sealed record TextCommandRun(TextCommand Command) : TextEditorEvent;
 
 /// <summary>Text from the clipboard or the terminal's own paste.</summary>
 /// <param name="Text">The text.</param>
-public sealed record TextPasted(string Text) : TextEditorEvent;
+/// <param name="Before">Outside typing: before the cursor instead of after it (<c>P</c>).</param>
+public sealed record TextPasted(string Text, bool Before = false) : TextEditorEvent;
 
 /// <summary>A click on the text.</summary>
 /// <param name="Row">Zero-based line.</param>

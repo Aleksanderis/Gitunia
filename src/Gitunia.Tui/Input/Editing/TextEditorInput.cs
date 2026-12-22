@@ -45,7 +45,8 @@ public sealed class TextEditorInput(Dispatcher host, KeyFocus focus, ITextEditor
 
     /// <summary>A paste that came back from the clipboard.</summary>
     /// <param name="text">The text.</param>
-    public void Paste(string text) => _ = TryPaste(text);
+    /// <param name="before">Before the cursor instead of after it.</param>
+    public void Paste(string text, bool before) => Focused?.Send(new TextPasted(text, before));
 
     /// <summary>Where the typing caret of the focused editor is, null for none.</summary>
     public CaretPlace? Caret() => Focused is { IsTyping: true } editor ? editor.Caret() : null;

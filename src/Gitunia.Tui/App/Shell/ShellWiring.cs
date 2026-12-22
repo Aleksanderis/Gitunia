@@ -71,6 +71,8 @@ public sealed class ShellWiring(ShellComposition shell)
         view.HintClicked += shell.Keys.GestureRouter.OnHintClicked;
         view.MessageClicked += shell.Panes.Commits.OnPointer;
         view.MessageDragged += shell.Panes.Commits.OnPointerDragged;
+        view.MessageDragged += _ => shell.Keys.DragScroll.Follow(shell.Panes.Commits);
+        view.MessageDragReleased += shell.Keys.DragScroll.Stop;
         view.EdgeDragged += shell.Screen.SizeDragger.OnEdgeDragged;
         view.OverlayLineClicked += shell.Keys.OverlayGestures.OnLineClicked;
         view.OverlayLineShiftClicked += shell.Keys.OverlayGestures.OnLineShiftClicked;
@@ -80,6 +82,8 @@ public sealed class ShellWiring(ShellComposition shell)
         view.OverlayDragStarted += shell.Keys.OverlayGestures.OnDragStarted;
         view.OverlayDragged += shell.Keys.OverlayGestures.OnDragged;
         view.OverlayDragReleased += shell.Keys.OverlayGestures.OnDragReleased;
+        view.OverlayDragged += (_, _) => shell.Keys.DragScroll.Follow(shell.Overlays.ConflictEditor);
+        view.OverlayDragReleased += shell.Keys.DragScroll.Stop;
         view.PickerRowClicked += shell.Screen.Picker.OnRowClicked;
         view.ChromeRefreshed += shell.Screen.PopupTracker.Sync;
     }

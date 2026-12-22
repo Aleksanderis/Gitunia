@@ -16,7 +16,7 @@ namespace Gitunia.Tui.App.Shell;
 /// terminal to an external tool and starting the application again afterwards. The rest of the program never touches the
 /// toolkit's application object, which is replaced after every hand-off.
 /// </summary>
-public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, ITerminalColorPort, IDisposable
+public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IUiDelay, ITerminalColorPort, IDisposable
 {
     // Terminal.Gui's default of 25 iterations per second gave ~34 ms key latency (docs/internal/history/decisions.md);
     // the active rate keeps keys fast and the idle rate saves CPU (#909). Terminal.Gui 2.6.0 no longer writes cursor

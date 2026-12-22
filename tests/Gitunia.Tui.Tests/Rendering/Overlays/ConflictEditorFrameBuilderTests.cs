@@ -232,7 +232,7 @@ public class ConflictEditorFrameBuilderTests
             .Where(line => line.Segments.Any(segment => segment.Selection == SegmentSelection.Range))
             .ToList();
         Assert.Equal(2, rows.Count);
-        Assert.Contains("VISUAL 2", frame.Lines[1].Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("VISUAL", frame.Lines[1].Text, StringComparison.Ordinal);
     }
 
     [Fact]

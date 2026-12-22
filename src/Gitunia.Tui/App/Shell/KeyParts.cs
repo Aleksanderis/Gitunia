@@ -62,6 +62,7 @@ public sealed class KeyParts
         _ = new CopyOnSelect(host, panes.Visual, overlays.Blame, foundation.Config);
         var ctrlC = new CtrlCHandler(host, panes.Visual, overlays.Blame, Quit);
         TextEditors = new TextEditorInput(host, overlays.KeyFocus, panes.Commits, overlays.ConflictEditor);
+        DragScroll = new TextDragScroll(foundation.Terminal);
         Input = new KeyInput(Keys, ctrlC, overlays.KeyFocus, overlays.Editors, TextEditors);
     }
 
@@ -94,6 +95,9 @@ public sealed class KeyParts
 
     /// <summary>The text editor that has the keys.</summary>
     public TextEditorInput TextEditors { get; }
+
+    /// <summary>Scrolls a text editor while a drag rests past its text.</summary>
+    public TextDragScroll DragScroll { get; }
 
     /// <summary>The key presses and pastes of the terminal.</summary>
     public KeyInput Input { get; }

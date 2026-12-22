@@ -12,6 +12,12 @@ public enum TextCommand
     /// <summary>Paste the clipboard (<c>Ctrl-v</c>, <c>p</c>).</summary>
     Paste,
 
+    /// <summary>Paste it before the cursor, whole lines above its line (<c>P</c>).</summary>
+    PasteBefore,
+
+    /// <summary>Copy the cursor's line (<c>yy</c>).</summary>
+    CopyLine,
+
     /// <summary>Undo a typing step.</summary>
     Undo,
 

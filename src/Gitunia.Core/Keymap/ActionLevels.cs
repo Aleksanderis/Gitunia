@@ -58,6 +58,7 @@ internal static class ActionLevels
             ["editor.select"] = CommandLevel.Everyday,
             ["editor.select-lines"] = CommandLevel.Everyday,
             ["editor.select-line"] = CommandLevel.Everyday,
+            ["editor.copy-line"] = CommandLevel.Everyday,
             ["conflict.open"] = CommandLevel.Everyday,
             ["detail.collapse"] = CommandLevel.Everyday,
             ["detail.copy-path"] = CommandLevel.Everyday,

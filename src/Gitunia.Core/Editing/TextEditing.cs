@@ -30,7 +30,7 @@ public static class TextEditing
         {
             TextKeyTyped typed => Key(editor, typed.Key.Normalize(), pageRows, first),
             TextCommandRun run => Run(editor, run.Command, isTyping, first),
-            TextPasted pasted => Paste(editor, pasted.Text, isTyping, first),
+            TextPasted pasted => Paste(editor, pasted, isTyping, first),
             TextClicked clicked => Click(editor, clicked, isTyping, first),
             TextDragged dragged => Drag(editor, dragged, isTyping, first),
             TextWordSelected word => Word(editor, word, isTyping, first),
@@ -117,6 +117,10 @@ public static class TextEditing
                 return Copy(editor, isCut: true, first);
             case TextCommand.Paste:
                 return Done(first, new ReadClipboardEffect());
+            case TextCommand.PasteBefore:
+                return Done(first, new ReadClipboardEffect(Before: true));
+            case TextCommand.CopyLine:
+                return CopyLine(editor, first);
             case TextCommand.Undo:
                 return editor.Undo() ? Done(0) : Done(first, Notice(EditorHostKeys.NothingToUndoNotice));
             case TextCommand.Redo:
@@ -183,9 +187,19 @@ public static class TextEditing
         return new TextEditResult([copy], first, text);
     }
 
-    // While typing the text goes in at the caret; in Normal mode it goes after the cursor, whole lines below its line.
-    private static TextEditResult Paste(MessageEditor editor, string text, bool isTyping, int first)
+    // Whole lines end with a line break, so a paste puts them as lines again.
+    private static TextEditResult CopyLine(MessageEditor editor, int first)
     {
+        var text = $"{editor.Lines[editor.CursorRow]}{LineBreak}";
+
+        return new TextEditResult([new CopyToClipboardEffect(text, "1 line")], first, text);
+    }
+
+    // While typing the text goes in at the caret; in Normal mode it goes after the cursor (or before it), whole lines
+    // below (or above) its line.
+    private static TextEditResult Paste(MessageEditor editor, TextPasted pasted, bool isTyping, int first)
+    {
+        var text = pasted.Text;
         if (text.Length == 0)
         {
             return Done(first);
@@ -197,6 +211,13 @@ public static class TextEditing
         {
             editor.Insert(normalized);
         }
+        else if (normalized.EndsWith(LineBreak, StringComparison.Ordinal) && pasted.Before)
+        {
+            var row = editor.CursorRow;
+            editor.MoveToLineStart();
+            editor.Insert(normalized);
+            editor.SetCursor(row, 0);
+        }
         else if (normalized.EndsWith(LineBreak, StringComparison.Ordinal))
         {
             var row = editor.CursorRow;
@@ -207,7 +228,11 @@ public static class TextEditing
         }
         else
         {
-            editor.MoveRightInLine();
+            if (!pasted.Before)
+            {
+                editor.MoveRightInLine();
+            }
+
             editor.Insert(normalized);
         }
 

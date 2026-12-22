@@ -16,7 +16,7 @@ namespace Gitunia.Core.Conflicts;
 /// <c>&lt;space&gt;gr</c> from any pane reads the file (an effect) and opens the full-screen editor on it; the moves,
 /// picks and edits of the open editor are <see cref="ConflictActions"/>. <c>Ctrl-s</c> saves the result to the working
 /// tree file, after a confirm when conflicts are unresolved (they keep their conflict markers), and marks the file
-/// resolved when none is left (no second confirm). <c>Ctrl-x</c> re-creates the conflict after a confirm. While the
+/// resolved when none is left (no second confirm). <c>&lt;space&gt;R</c> re-creates the conflict after a confirm. While the
 /// editor is open it consumes every action; a confirm opens on top of it.
 /// </summary>
 public static class ConflictReducer

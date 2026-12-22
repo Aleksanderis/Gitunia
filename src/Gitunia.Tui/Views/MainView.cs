@@ -150,6 +150,13 @@ public sealed class MainView : IDisposable
         remove => _working.MessageDragged -= value;
     }
 
+    /// <summary>Raised when the button is released after a drag over the message text.</summary>
+    public event Action? MessageDragReleased
+    {
+        add => _working.MessageDragReleased += value;
+        remove => _working.MessageDragReleased -= value;
+    }
+
     /// <summary>Raised with the action of a hint of the status bar that was clicked.</summary>
     public event Action<ActionId>? HintClicked;
 

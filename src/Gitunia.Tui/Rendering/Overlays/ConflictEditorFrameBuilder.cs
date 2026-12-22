@@ -82,6 +82,7 @@ public static partial class ConflictEditorFrameBuilder
     private static readonly HintChip[] EditingChips =
     [
         new("done", DefaultMouseMap.ConflictEditDoneButton),
+        new("save", DefaultMouseMap.ConflictSaveButton),
     ];
 
     /// <summary>
@@ -140,12 +141,23 @@ public static partial class ConflictEditorFrameBuilder
             return null;
         }
 
-        var chipRows = ChipRowsFor(kind, screenWidth, frameHeight, keys);
-        var available = frameHeight - ChromeRows - ChipBlock(chipRows);
+        // The footer takes the same rows in every state: a focus or mode change must not move a line under the pointer.
+        var block = Math.Max(
+            ChipRowsFor(ChipSetKind.Versions, screenWidth, frameHeight, keys).Count,
+            Math.Max(
+                ChipRowsFor(ChipSetKind.Result, screenWidth, frameHeight, keys).Count,
+                ChipRowsFor(ChipSetKind.Visual, screenWidth, frameHeight, keys).Count));
+        var available = frameHeight - ChromeRows - (block + 1);
         if (available < MinimumPaneRows * 2)
         {
-            chipRows = [];
+            block = 0;
             available = frameHeight - ChromeRows;
+        }
+
+        var chipRows = block == 0 ? [] : ChipRowsFor(kind, screenWidth, frameHeight, keys);
+        while (chipRows.Count < block)
+        {
+            chipRows.Add([]);
         }
 
         var versionRows = Math.Max(MinimumPaneRows, available * VersionShare / VersionShareOf);
@@ -240,22 +252,46 @@ public static partial class ConflictEditorFrameBuilder
         if (frameLine >= layout.ResultStartLine && frameLine < layout.ResultStartLine + layout.ResultRows)
         {
             var line = followed.ResultScroll + frameLine - layout.ResultStartLine;
-            var prefix = ConflictPaneRows.ResultPrefixWidth(state);
 
-            // The cursor's own line is scrolled sideways while it is drawn with the cursor (the active result pane).
-            var offset = 0;
-            if (followed.ActivePane == ConflictPane.Result && line == followed.Result.Editor.CursorRow)
-            {
-                offset = MessageEditorRenderer.ScrollOffset(
-                    followed.Result.Editor,
-                    OverlayBox.InnerWidth(layout.Width) - prefix);
-            }
-
-            return ConflictTarget.OfResultLine(line, Math.Max(0, inner - prefix) + offset);
+            return ConflictTarget.OfResultLine(line, ResultColumn(followed, layout, line, inner));
         }
 
         return null;
     }
+
+    /// <summary>
+    /// The result line and column under the pointer of a drag that began in the result; a pointer above or below the
+    /// shown lines gives the line just past them, so the selection scrolls there. Null when the screen shows no editor.
+    /// </summary>
+    public static ConflictTarget? ResultDragAt(
+        ConflictEditorState state,
+        int frameLine,
+        int frameColumn,
+        int screenWidth,
+        int frameHeight,
+        ChipKeys? keys = null)
+    {
+        if (LayoutFor(state, screenWidth, frameHeight, keys) is not { } layout)
+        {
+            return null;
+        }
+
+        var followed = state.Follow(layout.VersionRows, layout.ResultRows);
+        var row = Math.Clamp(frameLine - layout.ResultStartLine, -1, layout.ResultRows);
+        var line = Math.Clamp(followed.ResultScroll + row, 0, Math.Max(0, followed.ResultLineCount - 1));
+
+        return ConflictTarget.OfResultLine(line, ResultColumn(followed, layout, line, frameColumn - 1));
+    }
+
+    /// <summary>True for a frame line above or below the result's lines.</summary>
+    public static bool IsPastResult(
+        ConflictEditorState state,
+        int frameLine,
+        int screenWidth,
+        int frameHeight,
+        ChipKeys? keys = null) =>
+        LayoutFor(state, screenWidth, frameHeight, keys) is { } layout
+        && (frameLine < layout.ResultStartLine || frameLine >= layout.ResultStartLine + layout.ResultRows);
 
     /// <summary>
     /// The frame cell of the typing caret in the result; null when the screen shows no editor or the cursor's line is
@@ -311,6 +347,21 @@ public static partial class ConflictEditorFrameBuilder
             layout.VersionRows - 1);
 
         return Math.Clamp(followed.TopScroll + shown, 0, Math.Max(0, state.Alignment.RowCount - 1));
+    }
+
+    // The cursor's own line is scrolled sideways while it is drawn with the cursor (the active result pane).
+    private static int ResultColumn(ConflictEditorState followed, ConflictEditorLayout layout, int line, int inner)
+    {
+        var prefix = ConflictPaneRows.ResultPrefixWidth(followed);
+        var offset = 0;
+        if (followed.ActivePane == ConflictPane.Result && line == followed.Result.Editor.CursorRow)
+        {
+            offset = MessageEditorRenderer.ScrollOffset(
+                followed.Result.Editor,
+                OverlayBox.InnerWidth(layout.Width) - prefix);
+        }
+
+        return Math.Max(0, inner - prefix) + offset;
     }
 
     // The version pane under a column inside the borders; the dividers between the panes belong to none.

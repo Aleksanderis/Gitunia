@@ -45,66 +45,9 @@ public sealed partial record ConflictEditorState
     public ConflictYank? YankResultSelection() =>
         Result.Editor.HasSelection ? new ConflictYank(Result.Editor.SelectedText, false) : null;
 
-    /// <summary>Remembers copied text for <see cref="Put"/>; ends a Visual selection.</summary>
-    /// <param name="yank">The text.</param>
-    public ConflictEditorState Yanked(ConflictYank yank) => EndVisual() with { Yank = yank };
-
-    /// <summary>
-    /// <c>p</c> and <c>P</c> in the result's Normal mode: puts <see cref="Yank"/> back. Whole lines go below (or
-    /// above) the cursor's line with the cursor on the first of them; text goes after (or before) the cursor
-    /// character. One step of <see cref="Undo"/>; nothing changes without a yank.
-    /// </summary>
-    /// <param name="after">True for <c>p</c>, false for <c>P</c>.</param>
-    public ConflictEditorState Put(bool after)
-    {
-        if (IsEditing || IsVersionPane || Yank is not { } yank)
-        {
-            return this;
-        }
-
-        return Changed(
-            result =>
-            {
-                var editor = result.Editor;
-                var row = editor.CursorRow;
-                if (yank.IsLinewise)
-                {
-                    PutLines(editor, yank.Text, after);
-                }
-                else
-                {
-                    if (after)
-                    {
-                        editor.MoveRightInLine();
-                    }
-
-                    editor.Insert(yank.Text);
-                }
-
-                result.Reconcile(after && yank.IsLinewise ? row + 1 : row);
-            });
-    }
-
     /// <summary>The far end of a mouse selection in the result follows the pointer.</summary>
     /// <param name="line">The result line.</param>
     /// <param name="column">The display column in the line.</param>
     public ConflictEditorState ExtendResultSelection(int line, int column) =>
         ApplyText(new TextDragged(line, column)).Editor;
-
-    private static void PutLines(MessageEditor editor, string text, bool after)
-    {
-        var row = editor.CursorRow;
-        if (after)
-        {
-            editor.MoveToLineEnd();
-            editor.Insert($"\n{text}");
-            editor.SetCursor(row + 1, 0);
-        }
-        else
-        {
-            editor.MoveToLineStart();
-            editor.Insert($"{text}\n");
-            editor.SetCursor(row, 0);
-        }
-    }
 }

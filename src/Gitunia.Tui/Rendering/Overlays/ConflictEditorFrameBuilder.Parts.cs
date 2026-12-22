@@ -9,8 +9,6 @@ namespace Gitunia.Tui.Rendering.Overlays;
 // Chip rows and frame borders of the conflict editor.
 public static partial class ConflictEditorFrameBuilder
 {
-    private static int ChipBlock(List<List<HintChip>> chipRows) => chipRows.Count == 0 ? 0 : chipRows.Count + 1;
-
     private static List<List<HintChip>> ChipRowsFor(
         ChipSetKind kind,
         int screenWidth,
@@ -32,11 +30,7 @@ public static partial class ConflictEditorFrameBuilder
 
     private static HintChip[] ChipSetFor(ChipSetKind kind, ChipKeys? keys) => kind switch
     {
-        ChipSetKind.Editing => HintChipRows.WithKeys(
-            EditingChips,
-            keys,
-            DefaultKeymap.ConflictResultView,
-            KeyMode.Insert),
+        ChipSetKind.Editing => EditingChipsWithKeys(keys),
         ChipSetKind.Visual => HintChipRows.WithKeys(
             VisualChips,
             keys,
@@ -46,6 +40,16 @@ public static partial class ConflictEditorFrameBuilder
         _ => HintChipRows.WithKeys(ResultChips, keys, DefaultKeymap.ConflictResultView),
     };
 
+    // Typing ends with Esc (Ctrl-g does too, unadvertised), so the done chip shows the key of Cancel.
+    private static HintChip[] EditingChipsWithKeys(ChipKeys? keys)
+    {
+        var lookup = keys ?? ChipKeys.Default;
+        var chips = HintChipRows.WithKeys(EditingChips, keys, DefaultKeymap.ConflictResultView, KeyMode.Insert);
+        var cancel = lookup.ForAction(ActionIds.Cancel, DefaultKeymap.ConflictResultView, KeyMode.Insert);
+        chips[0] = chips[0] with { Keys = cancel ?? string.Empty };
+
+        return chips;
+    }
 
     private static string Vertical(GraphGlyphSet glyphs) =>
         glyphs.For(LineDirections.Up | LineDirections.Down).ToString();

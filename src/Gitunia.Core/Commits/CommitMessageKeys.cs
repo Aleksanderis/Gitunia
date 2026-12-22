@@ -1,3 +1,4 @@
+using Gitunia.Core.Clipboard;
 using Gitunia.Core.Editing;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
@@ -110,11 +111,13 @@ internal static class CommitMessageKeys
 
         if (action == ActionIds.WorkingTreeMessageDeleteLine)
         {
+            // As Visual d does, dd puts what it takes on the clipboard, so p brings it back.
+            var line = $"{editor.Lines[editor.CursorRow]}\n";
             editor.MarkUndoPoint();
             editor.DeleteLine();
             editor.DropUndoPointIfUnchanged();
 
-            return CommitReducer.Changed(context, draft);
+            return CommitReducer.Changed(context, draft, new CopyToClipboardEffect(line, "1 line"));
         }
 
         if (action == ActionIds.WorkingTreeMessageOpenLine)

@@ -18,6 +18,7 @@ public static class EditorActions
         [ActionIds.EditorSelect] = TextCommand.ToggleSelect,
         [ActionIds.EditorSelectLines] = TextCommand.ToggleSelectLines,
         [ActionIds.EditorSelectLine] = TextCommand.SelectLine,
+        [ActionIds.EditorCopyLine] = TextCommand.CopyLine,
         [ActionIds.WorkingTreeMessageSelectWord] = TextCommand.SelectWord,
     }.ToFrozenDictionary();
 

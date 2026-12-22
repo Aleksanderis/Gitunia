@@ -6,4 +6,5 @@ namespace Gitunia.Core.Clipboard;
 /// Read the system clipboard and paste it into the text editor that has the keys; the last copy made in Gitunia when
 /// the clipboard cannot be read.
 /// </summary>
-public sealed record ReadClipboardEffect : WorkspaceEffect;
+/// <param name="Before">Passed on to the paste: before the cursor instead of after it.</param>
+public sealed record ReadClipboardEffect(bool Before = false) : WorkspaceEffect;

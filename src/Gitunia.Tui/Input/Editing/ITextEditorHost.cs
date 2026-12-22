@@ -14,4 +14,13 @@ public interface ITextEditorHost
 
     /// <summary>Where the typing caret is, null when it is not shown.</summary>
     CaretPlace? Caret();
+
+    /// <summary>
+    /// Takes the selection of the current drag one line further when its pointer is past the text; false when it is not,
+    /// or the text ends there.
+    /// </summary>
+    bool ContinueDrag();
+
+    /// <summary>The drag ended.</summary>
+    void EndDrag();
 }

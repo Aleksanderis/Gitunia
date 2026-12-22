@@ -356,6 +356,8 @@ public static class ActionIds
 
     public static ActionId EditorSelectLine { get; } = new("editor.select-line");
 
+    public static ActionId EditorCopyLine { get; } = new("editor.copy-line");
+
     public static ActionId ConflictEditorScrollLeft { get; } = new("conflict-editor.scroll-left");
 
     public static ActionId ConflictEditorScrollRight { get; } = new("conflict-editor.scroll-right");

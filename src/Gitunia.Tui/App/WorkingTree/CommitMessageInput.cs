@@ -23,6 +23,8 @@ namespace Gitunia.Tui.App.WorkingTree;
 /// <param name="route">Runs an action as if its key had been pressed (for the Enter this class passes on).</param>
 public sealed class CommitMessageInput(Dispatcher host, IActionRoute route) : ITextKeyHandler, ITextEditorHost
 {
+    private MessagePointer? _drag;
+
     /// <inheritdoc />
     public bool IsTyping => IsEditing;
 
@@ -72,11 +74,40 @@ public sealed class CommitMessageInput(Dispatcher host, IActionRoute route) : IT
     /// <param name="at">Where the pointer is.</param>
     public void OnPointerDragged(MessagePointer at)
     {
-        if (PointerTarget(at.Column, at.Row, at.TextWidth) is { } target)
+        _drag = at;
+        if (host.Workspace.ActiveTab?.Commit.Draft is not { } draft)
+        {
+            return;
+        }
+
+        // One line past the box at most, so a step past an edge scrolls one line. A box not drawn yet has no edges.
+        var row = draft.Rows > 0 ? Math.Clamp(at.Row, -1, draft.Rows) : at.Row;
+        if (PointerTarget(at.Column, row, at.TextWidth) is { } target)
         {
             Send(new TextDragged(target.Line, target.Column));
         }
     }
+
+    /// <inheritdoc />
+    public bool ContinueDrag()
+    {
+        if (_drag is not { } at
+            || host.Workspace.ActiveTab?.Commit.Draft is not { } draft
+            || (at.Row >= 0 && at.Row < draft.Rows))
+        {
+            return false;
+        }
+
+        var row = draft.Editor.CursorRow;
+        var column = draft.Editor.CursorColumn;
+        OnPointerDragged(at);
+
+        return host.Workspace.ActiveTab?.Commit.Draft?.Editor is { } moved
+            && (moved.CursorRow != row || moved.CursorColumn != column);
+    }
+
+    /// <inheritdoc />
+    public void EndDrag() => _drag = null;
 
     /// <summary>True while the message box of the active tab takes typed keys.</summary>
     public bool IsEditing => CommitRules.IsEditing(host.State);

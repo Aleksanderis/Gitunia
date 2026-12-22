@@ -275,7 +275,10 @@ internal static class ConflictActions
         var lines = yank.Text.Split('\n').Length;
         var description = CountText.Plural(lines, "line");
 
-        return ConflictFlow.Show(session, editor.Yanked(yank), new CopyToClipboardEffect(yank.Text, description));
+        // Whole lines end with a line break, so p puts them as lines again.
+        var text = yank.IsLinewise ? $"{yank.Text}\n" : yank.Text;
+
+        return ConflictFlow.Show(session, editor.EndVisual(), new CopyToClipboardEffect(text, description));
     }
 
     private static ConflictUpdate Put(ConflictSession session, ConflictEditorState editor, bool after)
@@ -285,13 +288,9 @@ internal static class ConflictActions
             return ConflictFlow.Warn(session, ConflictNotices.PutInResult);
         }
 
-        // Nothing copied in this editor yet: p pastes the clipboard.
-        if (editor.Yank is null)
-        {
-            return ApplyText(session, editor, new TextCommandRun(TextCommand.Paste));
-        }
+        var command = after ? TextCommand.Paste : TextCommand.PasteBefore;
 
-        return ConflictFlow.Show(session, editor.Put(after));
+        return ApplyText(session, editor, new TextCommandRun(command));
     }
 
     private static ConflictUpdate ToggleVisual(ConflictSession session, ConflictEditorState editor)
@@ -424,13 +423,21 @@ internal static class ConflictActions
             return BeginEdit(session, editor);
         }
 
-        if (ResultCommands.TryGetValue(action, out var command))
+        if (!ResultCommands.TryGetValue(action, out var command))
         {
-            return ConflictFlow.Show(session, editor.ApplyResultCommand(command));
+            return null;
         }
 
-        return null;
+        // As Visual d does, dd puts what it takes on the clipboard, so p brings it back.
+        AppEffect[] effects = command == ConflictResultCommand.DeleteLine && !editor.IsVersionPane
+            ? [CopyOfLine(editor.Result.Editor)]
+            : [];
+
+        return ConflictFlow.Show(session, editor.ApplyResultCommand(command), effects);
     }
+
+    private static CopyToClipboardEffect CopyOfLine(MessageEditor editor) =>
+        new($"{editor.Lines[editor.CursorRow]}\n", "1 line");
 
     private static ConflictUpdate BeginEdit(ConflictSession session, ConflictEditorState editor)
     {
@@ -440,13 +447,7 @@ internal static class ConflictActions
             return ConflictFlow.Done(session);
         }
 
-        var text = ConflictNotices.TypingInResult;
-        if (edited.Hunks.Count > 0)
-        {
-            text = $"Typing in the result at conflict {edited.Index + 1}: Esc keeps the text, Ctrl-g is done";
-        }
-
-        return ConflictFlow.Show(session, edited, ConflictFlow.Post(text));
+        return ConflictFlow.Show(session, edited);
     }
 
     private static ConflictPick PickOf(ConflictPane pane) => pane switch
