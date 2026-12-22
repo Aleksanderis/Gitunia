@@ -199,10 +199,6 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 
 **UI:** Conflict editor keys beyond the #847 table (#840, owner): take-both is `m` (was `B`) and re-create is `Ctrl-x` (was `R`); `b` stays take-base. Why: the Shift-letter pairs were easy to hit by mistake and `R` is destructive. Existing `keys` entries are unaffected (they bind action ids).
 
-## 2026-10-31
-
-**Process:** Release tags only package (#899): the `v*` legs skip the build and test steps (the AOT publish still builds with warnings as errors), and the `release` job fails unless a successful `workflow_dispatch` run of `ci.yml` with both legs green exists for the tagged commit. Before tagging, run `gh workflow run ci.yml` and wait for green. Why: Native AOT cannot cross-compile, so the legs stay separate, but repeating the slow Windows suite on every tag buys nothing.
-
 ## 2026-11-01
 
 **Process:** The project keeps the name "Gitunia" (#896, owner). Why: the collision risk is small and a rename stays cheap before the first release. Re-check name availability and the package registries right before the repository goes public; `gitkeel` is the fallback.
@@ -215,8 +211,6 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 **UI:** The main loop runs 100 iterations per second while the user works and 50 after 2 s without input (#909). Why: Terminal.Gui wakes three threads per iteration even when idle (idle CPU ~2.4% at 100, ~1.5% at 50) and the first key after a pause costs about 9 ms more; the full rate stays for key latency. Numbers: `docs/performance.md`, "Idle CPU".
 
 **UI:** The idle main-loop rate is 5 iterations per second, down from 50 (#1209, owner: stopgap). Why: Terminal.Gui writes cursor home + hide every iteration (47/s at 50/s, 51 per 10 s at 5/s); the first key after 2 s idle costs about +70 ms median (+90 ms worst) and background results shown on an idle screen can wait up to ~200 ms. Supersedes the 50/s part of the #909 entry; the active rate stays 100/s. The real fix is upstream (#1218). Numbers: `docs/internal/performance.md`, "Idle output". Superseded (#1218): Linux and macOS idle at 25/s.
-
-**Process:** The release guard is replaced by a `check` job (#937, owner): on a `v*` tag it only looks for a green full run for the tagged commit. Green: the legs only package; not green or lookup error: the same tag run builds and tests first. It never starts or awaits a run. Supersedes the #921 entry. Why: `gh run watch` billed runner minutes while waiting.
 
 **Process:** Linux packages (#942): `.deb`, `.rpm` and the Arch `.pkg.tar.zst` (#966) are built by nfpm (`scripts/package-linux.sh`, `scripts/nfpm.yaml`) in the Linux leg on tags, nfpm installed with `go install` at a pinned version. nfpm 2.43 only expands `${BINARY}` in `contents.src` with `expand: true` (without it every format fails with "glob failed"). Why: one config for all formats, no distro tooling or container on the runner; building from source avoids trusting an unverified download.
 

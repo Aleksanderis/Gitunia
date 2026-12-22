@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Refs;
 
-[Trait("Os", "Independent")]
+[Trait("Os", "Platform")]
 public class RefParserTests
 {
     private const string HashOne = "1111111111111111111111111111111111111111";

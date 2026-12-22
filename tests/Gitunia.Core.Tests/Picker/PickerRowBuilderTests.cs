@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Picker;
 
-[Trait("Os", "Independent")]
+[Trait("Os", "Platform")]
 public class PickerRowBuilderTests
 {
     [Fact]

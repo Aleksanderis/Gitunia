@@ -17,6 +17,9 @@ public sealed partial class OsTraitGuardTests
     [GeneratedRegex(@"OperatingSystem\.|RuntimeInformation|FileSystemWatcher|new RepositoryWatcher\b|SymbolicLink|UnixFileMode")]
     private static partial Regex OsDependentApi();
 
+    [GeneratedRegex(@"\bpartial class (\w+)")]
+    private static partial Regex PartialClass();
+
     [Fact]
     public void GivenFilesMarkedOsIndependent_WhenScanningTheirSource_ThenNoneDependsOnTheSystem()
     {
@@ -47,11 +50,23 @@ public sealed partial class OsTraitGuardTests
         var separator = Path.DirectorySeparatorChar;
         var generated = new[] { $"{separator}obj{separator}", $"{separator}bin{separator}" };
 
-        var marked = Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)
+        var sources = Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)
             .Where(file => !generated.Any(file.Contains))
-            .Where(file => File.ReadAllText(file).Contains(Marker, StringComparison.Ordinal))
+            .Select(file => (file, text: File.ReadAllText(file)))
             .ToList();
+        var marked = sources.Where(source => source.text.Contains(Marker, StringComparison.Ordinal)).ToList();
         Assert.NotEmpty(marked);
-        return marked;
+
+        // The mark on one part of a partial class covers its other parts.
+        var parts = marked.SelectMany(source => PartialClasses(source.file, source.text)).ToHashSet();
+        return
+        [
+            .. sources
+                .Where(source => source.text.Contains(Marker, StringComparison.Ordinal) || PartialClasses(source.file, source.text).Any(parts.Contains))
+                .Select(source => source.file),
+        ];
     }
+
+    private static IEnumerable<(string? Folder, string Name)> PartialClasses(string file, string text) =>
+        PartialClass().Matches(text).Select(match => (Path.GetDirectoryName(file), match.Groups[1].Value));
 }
