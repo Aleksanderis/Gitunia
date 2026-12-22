@@ -72,7 +72,9 @@ public static class PromptCaret
     /// <param name="text">The field text.</param>
     /// <param name="caret">The caret column (<see cref="End"/> for after the last character).</param>
     /// <param name="columns">Columns the whole field, cursor cell included, may take.</param>
-    /// <param name="first">Where a cut text is shown from when the caret can stay in view so; null follows the caret.</param>
+    /// <param name="first">
+    /// Where a cut text is shown from when the caret can stay in view so; null follows the caret.
+    /// </param>
     public static CaretText Split(string text, int caret, int columns = int.MaxValue, int? first = null)
     {
         var at = Clamp(text, caret);

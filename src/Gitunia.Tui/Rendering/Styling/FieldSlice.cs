@@ -21,7 +21,9 @@ public sealed record FieldSlice(
     IdleField? Idle = null)
 {
     /// <summary>The index into the text under a column.</summary>
-    /// <param name="column">The column, counted from the first drawn character; outside it for a drag past the field.</param>
+    /// <param name="column">
+    /// The column, counted from the first drawn character; outside it for a drag past the field.
+    /// </param>
     /// <param name="isDrag">A drag past an end goes one character further, so a long text scrolls.</param>
     public int IndexAt(int column, bool isDrag)
     {
@@ -49,7 +51,9 @@ public sealed record FieldSlice(
 /// <summary>A field drawn in a line or a view.</summary>
 /// <param name="Column">Column of its first drawn character.</param>
 /// <param name="Slice">What is drawn.</param>
-/// <param name="Room">Columns from <paramref name="Column"/> that are the field's: up to whatever follows it on the row.</param>
+/// <param name="Room">
+/// Columns from <paramref name="Column"/> that are the field's: up to whatever follows it on the row.
+/// </param>
 public readonly record struct FieldPlace(int Column, FieldSlice Slice, int Room)
 {
     /// <summary>Whether a column of the view counts as a click on the field.</summary>

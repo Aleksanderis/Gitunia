@@ -332,6 +332,17 @@ public class GraphSearchReducerTests
     }
 
     [Fact]
+    public void GivenASelectionInTheTypedQuery_WhenDescribing_ThenTheLineCarriesItAndWhereItIsShownFrom()
+    {
+        var field = new TextField("fix", 3, Anchor: 1) { First = 1 };
+        var state = Apply(Editing("fix"), new EditSearchTextCommand(field));
+
+        var line = GraphSearchStatusText.Describe(state, -1, 0);
+
+        Assert.Equal((1, 1), (line.Anchor, line.First));
+    }
+
+    [Fact]
     public void GivenHundredThousandMatches_WhenSteppingForward_ThenTheNextOneIsFound()
     {
         var matches = Enumerable.Range(0, 100_000).Select(index => index * 2).ToImmutableArray();

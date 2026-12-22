@@ -21,6 +21,17 @@ public class DiffSearchTests
     }
 
     [Fact]
+    public void GivenASelectionInTheTypedQuery_WhenDescribing_ThenTheLineCarriesItAndWhereItIsShownFrom()
+    {
+        var document = Document("Alpha");
+        var field = new TextField("alp", 3, Anchor: 1) { First = 1 };
+
+        var line = DiffSearch.Edit(Typed(document, "alp"), field, document).State.Describe(0);
+
+        Assert.Equal((1, 1), (line.Anchor, line.First));
+    }
+
+    [Fact]
     public void GivenTypedText_WhenEditing_ThenMatchesIgnoreCaseAndStayHighlighted()
     {
         var document = Document("Alpha", "beta", "ALPHABET");

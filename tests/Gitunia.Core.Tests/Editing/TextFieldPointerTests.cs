@@ -56,7 +56,10 @@ public sealed class TextFieldPointerTests
     [Fact]
     public void GivenAHelpFilterNotBeingTyped_WhenItIsResumed_ThenItTakesTextWithWhatItHolds()
     {
-        var accepted = OverlayState.OpenHelp("Graph", KeyMode.Normal).OpenHelpFilter().EditHelpFilter(new KeyEvent("q")).AcceptHelpFilter();
+        var accepted = OverlayState.OpenHelp("Graph", KeyMode.Normal)
+            .OpenHelpFilter()
+            .EditHelpFilter(new KeyEvent("q"))
+            .AcceptHelpFilter();
 
         var resumed = accepted.ResumeHelpFilter();
 

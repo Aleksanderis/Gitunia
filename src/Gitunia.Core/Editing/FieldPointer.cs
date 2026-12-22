@@ -13,7 +13,10 @@ public enum FieldPointerKind
     Word,
 }
 
-/// <summary>A pointer action in a one-line field, sent to the field like a key (<see cref="Keymap.Models.KeyEvent.FieldPointer"/>).</summary>
+/// <summary>
+/// A pointer action in a one-line field, sent to the field like a key
+/// (<see cref="Keymap.Models.KeyEvent.FieldPointer"/>).
+/// </summary>
 /// <param name="Kind">What it does.</param>
 /// <param name="Index">The index into the field's text under the pointer.</param>
 /// <param name="First">The first index the field showed, so that it keeps showing the same part.</param>
