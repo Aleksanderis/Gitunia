@@ -72,7 +72,9 @@ public static class ChromeBuilder
             .Append(" ", SegmentRole.Status);
         if (model.PendingKeys.Length > 0)
         {
-            builder.Append($"{model.PendingKeys} ", SegmentRole.StatusMode);
+            // A chip like the mode's: a blank inside on each side, an unfilled one after it.
+            builder.Append($" {model.PendingKeys} ", SegmentRole.StatusMode)
+                .Append(" ", SegmentRole.Status);
         }
 
         if (model.SearchLine is { } search)

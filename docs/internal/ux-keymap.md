@@ -17,7 +17,7 @@ Key notes that the tables cannot carry:
 - `Ctrl-c` force-quits from any mode or modal (cancels running git work, leaves at once; a failed session save still warns once, like `q`); it is matched before the keymap, so it cannot be remapped away. Exception (#1188, #1189): while a Visual selection of a pane or of the blame view is active the first `Ctrl-c` copies it and keeps it (the reflex after selecting text), and only a second `Ctrl-c` within 2 s quits; with no selection it quits at once.
 - `L` / `H` (Shift-l / Shift-h) switch to the next / previous tab (#1505). `gt` / `gT` stay as aliases. A count before `L` or `gt` goes to that tab (`3L` = `3gt` = tab 3); a count before `H` / `gT` is ignored. `H` / `L` are bound in no other view. They are global in Normal mode like `gt`, so they also switch tabs behind a modal view. `Alt-h` / `Alt-l` were the first choice but clash with Herdr.
 - `Alt-1`..`Alt-9` jump to tab N; terminal multiplexers may take `Alt-N` for themselves, `3gt` (a count before `gt`) does the same and never conflicts.
-- `Ctrl-h` `Ctrl-j` `Ctrl-k` `Ctrl-l` and `Ctrl-Backspace` focus panes in Normal mode only. `Ctrl-j` arrives as `Ctrl+Enter`, distinct from `Enter`; `Ctrl-h` is `Backspace` (0x08) in many terminals, so `Ctrl-Backspace` (focus left) is bound too and plain `Backspace` stays unbound in Normal mode. Where a terminal or multiplexer swallows them, `Tab` and `Ctrl-w h/j/k/l` still work; remap in the config file.
+- `Ctrl-h` `Ctrl-j` `Ctrl-k` `Ctrl-l` and `Ctrl-Backspace` focus panes in Normal mode only, and so do `Ctrl` with the matching arrow (every `h j k l` binding has its arrow twin, #1587; `Ctrl-w` chords too). `Ctrl-j` arrives as `Ctrl+Enter`, distinct from `Enter`; `Ctrl-h` is `Backspace` (0x08) in many terminals, so `Ctrl-Backspace` (focus left) is bound too and plain `Backspace` stays unbound in Normal mode. Where a terminal or multiplexer swallows them, `Tab` and `Ctrl-w h/j/k/l` still work; remap in the config file.
 - `Ctrl-w >` `Ctrl-w <` move the divider beside the focused pane by 2 columns (a count multiplies; dragging a divider does the same); `Ctrl-w +` `Ctrl-w -` move the edge between the graph and the bottom panes by 1 row; `Ctrl-w =` resets the sizes. In the Changes view `Ctrl-w >` `Ctrl-w <` move the divider between the file lists and the diff (a list grows with `>`, the diff and the message box shrink the lists; the width is not saved with the session), the height keys leave it alone with the status line `This pane cannot be resized further`; the keys start the repeat mode like in the other views, and dragging that divider moves it the same way (#1239). The height keys and saving the width are tracked in #1237. The `ResizeRepeat` and `ContextRepeat` views are the short-lived repeat modes after such a step: any other key ends the mode.
 - `Ctrl-^` has a second binding, `<space><Tab>`, for terminals that drop it.
 - `Esc` ladder in Normal mode: cancels a pending chord, then clears the search highlight, leaves Insert, cancels running remote work in the graph, else dismisses the status message.
@@ -177,11 +177,11 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `conflict-editor.recreate` | Conflict editor: re-create the conflict of the file (asks first) | `R` | `Ctrl-x` | Advanced |  |
 | `conflict-editor.redo` | Conflict editor: redo the undone pick or edit | `Ctrl-r` | same | Advanced |  |
 | `conflict-editor.save` | Conflict editor: save the file and stage it when resolved | `Ctrl-s` | same | Everyday |  |
-| `conflict-editor.scroll-left` | Conflict editor: scroll the base, ours and theirs panes sideways to the left | `h` (version panes), `zh` | same | Advanced | not in the approved list (#862 came after it); `h` #1531 |
-| `conflict-editor.scroll-right` | Conflict editor: scroll the base, ours and theirs panes sideways to the right | `l` (version panes), `zl` | same | Advanced | `l` #1531 |
+| `conflict-editor.scroll-left` | Conflict editor: scroll the base, ours and theirs panes sideways to the left | `h` `Left` (version panes), `zh` `z<Left>` | same | Advanced | not in the approved list (#862 came after it); `h` #1531 |
+| `conflict-editor.scroll-right` | Conflict editor: scroll the base, ours and theirs panes sideways to the right | `l` `Right` (version panes), `zl` `z<Right>` | same | Advanced | `l` #1531 |
 | `conflict-editor.scroll-home` | Conflict editor: scroll the base, ours and theirs panes back to their first column | `0` (version panes), `z0` | same | Advanced | #1531 |
-| `blame.scroll-left` | Blame: scroll the code sideways to the left | `h` `zh` | same | Advanced | #1531 |
-| `blame.scroll-right` | Blame: scroll the code sideways to the right | `l` `zl` | same | Advanced | #1531 |
+| `blame.scroll-left` | Blame: scroll the code sideways to the left | `h` `Left` `zh` `z<Left>` | same | Advanced | #1531 |
+| `blame.scroll-right` | Blame: scroll the code sideways to the right | `l` `Right` `zl` `z<Right>` | same | Advanced | #1531 |
 | `blame.scroll-home` | Blame: scroll the code back to its first column | `0` | same | Advanced | #1531 |
 | `conflict-editor.take` | Conflict editor: take this pane's version for the conflict (a Visual selection: only its lines) | `<space>a` | same | Everyday | not in the approved list (#862 came after it) |
 | `conflict-editor.theirs` | Conflict editor: take their side for the hunk | `t` | same | Everyday |  |
@@ -200,8 +200,8 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `rebase-editor.fixup` | Rebase todo: meld the commit into the one above and keep that one's message | `f` | same | Advanced |  |
 | `rebase-editor.message-newline` | Rebase todo: new line in the message | `Enter` | same | Advanced |  |
 | `rebase-editor.message-save` | Rebase todo: keep the edited message | `Ctrl-g` | same | Advanced |  |
-| `rebase-editor.move-down` | Rebase todo: replay the commit later (move it down) | `J` `Alt-j` | same | Advanced |  |
-| `rebase-editor.move-up` | Rebase todo: replay the commit earlier (move it up) | `K` `Alt-k` | same | Advanced |  |
+| `rebase-editor.move-down` | Rebase todo: replay the commit later (move it down) | `J` `Alt-j` `Alt-Down` | same | Advanced |  |
+| `rebase-editor.move-up` | Rebase todo: replay the commit earlier (move it up) | `K` `Alt-k` `Alt-Up` | same | Advanced |  |
 | `rebase-editor.pick` | Rebase todo: keep the commit as it is | `p` | same | Advanced |  |
 | `rebase-editor.reword` | Rebase todo: keep the commit with a new message (opens the message editor) | `r` | same | Advanced |  |
 | `rebase-editor.squash` | Rebase todo: meld the commit into the one above and keep both messages | `s` | same | Advanced |  |
@@ -267,12 +267,12 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 
 | Action | What | Old | New | Level | Note |
 |---|---|---|---|---|---|
-| `working-tree.collapse` | Close the folder, else go to the parent folder | `h` | same | Everyday |  |
+| `working-tree.collapse` | Close the folder, else go to the parent folder | `h` `Left` | same | Everyday |  |
 | `working-tree.commit` | Commit the staged changes | `<space>c` `Ctrl-g` | same | Everyday |  |
 | `working-tree.discard` | Discard the changes of the file or folder, the hunk or the selected lines (asks first) | `<space>d` | same | Everyday |  |
 | `working-tree.ignore` | Add the untracked file or folder to .gitignore (pick the pattern) | `<space>i` | same | Everyday | #1510 |
 | `working-tree.edit-message` | Edit the commit message | `i` `Enter` | same | Everyday |  |
-| `working-tree.expand` | Open the folder under the cursor | `l` | same | Everyday |  |
+| `working-tree.expand` | Open the folder under the cursor | `l` `Right` | same | Everyday |  |
 | `working-tree.focus-diff` | Focus the diff | `<space>3` | same | Advanced |  |
 | `working-tree.focus-message` | Focus the commit message | `<space>4` | same | Advanced |  |
 | `working-tree.focus-staged` | Focus the Staged list | `<space>2` | same | Advanced |  |
@@ -281,20 +281,20 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `working-tree.message-append-at-end` | Message box: insert at the line end | `A` | same | Everyday |  |
 | `working-tree.message-delete-char` | Message box: delete the character under the cursor | `x` | same | Everyday |  |
 | `working-tree.message-delete-line` | Message box: delete the line | `dd` | same | Everyday |  |
-| `working-tree.message-down` | Message box: cursor down | `j` | same | Everyday |  |
+| `working-tree.message-down` | Message box: cursor down | `j` `Down` | same | Everyday |  |
 | `working-tree.message-insert-at-start` | Message box: insert at the line start | `I` | same | Everyday |  |
-| `working-tree.message-left` | Message box: cursor left | `h` | same | Everyday |  |
+| `working-tree.message-left` | Message box: cursor left | `h` `Left` | same | Everyday |  |
 | `working-tree.message-line-end` | Message box: line end | `$` | same | Everyday |  |
 | `working-tree.message-line-start` | Message box: line start | `0` | same | Everyday |  |
 | `working-tree.message-new-line` | Start a new line in the commit message | `Enter` | same | Everyday |  |
 | `working-tree.message-open-line` | Message box: open a line below and insert | `o` | same | Everyday |  |
 | `working-tree.message-redo` | Message box: redo | `Ctrl-r` | same | Everyday |  |
-| `working-tree.message-right` | Message box: cursor right | `l` | same | Everyday |  |
+| `working-tree.message-right` | Message box: cursor right | `l` `Right` | same | Everyday |  |
 | `working-tree.message-scroll-down` | Message box: scroll down (3 lines) | `Ctrl-d` | same | Everyday |  |
 | `working-tree.message-scroll-up` | Message box: scroll up (3 lines) | `Ctrl-u` | same | Everyday |  |
 | `working-tree.message-select-word` | Message box: select the word at the cursor | `viw` | same | Everyday |  |
 | `working-tree.message-undo` | Message box: undo | `u` | same | Everyday |  |
-| `working-tree.message-up` | Message box: cursor up | `k` | same | Everyday |  |
+| `working-tree.message-up` | Message box: cursor up | `k` `Up` | same | Everyday |  |
 | `working-tree.message-word-next` | Message box: next word | `w` | same | Everyday |  |
 | `working-tree.message-word-previous` | Message box: previous word | `b` | same | Everyday |  |
 | `working-tree.open` | Open the Changes view | none | same | Advanced |  |
@@ -348,8 +348,8 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `diff.toggle-whitespace` | Toggle whitespace marks in the diff | `<space>vc` | same | Everyday |  |
 | `diff.reset-view` | Reset the diff view to the defaults for this repository | `<space>vr` | same | Everyday |  |
 | `diff.scroll-home` | Scroll the diff text back to its first column (word wrap off) | `0` | same | Advanced |  |
-| `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) | `h` `zh` | same | Advanced | `h` #1531, also in File history |
-| `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) | `l` `zl` | same | Advanced | `l` #1531, also in File history |
+| `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) | `h` `Left` `zh` `z<Left>` | same | Advanced | `h` #1531, also in File history |
+| `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) | `l` `Right` `zl` `z<Right>` | same | Advanced | `l` #1531, also in File history |
 | `diff.toggle-whole-file` | Toggle showing whole files in the diff | `<space>vf` | same | Everyday |  |
 | `diff.toggle-wrap` | Toggle word wrap in the diff | `<space>vw` | same | Everyday |  |
 | `files.open-view-options` | Open the view options menu of the file list | `<space>vv` | same | Everyday |  |
@@ -362,8 +362,8 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 
 | Action | What | Old | New | Level | Note |
 |---|---|---|---|---|---|
-| `detail.collapse` | Close the directory or folder under the cursor, else go to its parent | `h` | same | Everyday |  |
-| `detail.expand` | Open the directory or folder under the cursor | `l` | same | Everyday |  |
+| `detail.collapse` | Close the directory or folder under the cursor, else go to its parent | `h` `Left` | same | Everyday |  |
+| `detail.expand` | Open the directory or folder under the cursor | `l` `Right` | same | Everyday |  |
 | `detail.filter` | Filter the file tree by path (Files tab) | `/` | same | Everyday |  |
 | `detail.next-tab` | Next bottom pane tab | `]` | same | Everyday |  |
 | `detail.open-diff` | Go to the file diff | `Enter` | same | Everyday |  |
@@ -398,7 +398,7 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `list.half-page-up` | Half page up | `Ctrl-u` `PageUp` | same | Everyday |  |
 | `list.top` | Go to the top | `gg` | same | Everyday |  |
 | `list.up` | Move up | `k` `Up` | same | Everyday |  |
-| `navigate.back` | Go back | `Esc` (`h` in the reflog, rebase todo and settings only) | same | Everyday |  |
+| `navigate.back` | Go back | `Esc` (`h` `Left` in the reflog, rebase todo and settings only) | same | Everyday |  |
 | `file-history.open` | Open the history of the selected file, renames followed | `<space>H` | same | Everyday |  |
 | `line-history.open` | Open the history of the selected diff lines (the Visual range, else the cursor line) | `<space>L` | same | Everyday |  |
 | `file-history.select-commit` | Select the file history commit in the graph | `Enter` | same | Advanced |  |
@@ -420,8 +420,8 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `sidebar.filter` | Filter the sidebar | `/` | same | Everyday |  |
 | `view.quick-jump-to-row` | Quick jump to a visible row | `<space>j` | same | Everyday |  |
 | `visual.toggle` | Start or end range selection | `v` | same | Everyday |  |
-| `visual.char-left` | Move the character selection one character left | none | `h` | Advanced | #1161; Visual mode only |
-| `visual.char-right` | Move the character selection one character right | none | `l` | Advanced | #1161; Visual mode only |
+| `visual.char-left` | Move the character selection one character left | none | `h` `Left` | Advanced | #1161; Visual mode only |
+| `visual.char-right` | Move the character selection one character right | none | `l` `Right` | Advanced | #1161; Visual mode only |
 | `visual.line-end` | Move the character selection to the end of the line | none | `$` | Advanced | #1161; Visual mode only |
 | `visual.line-start` | Move the character selection to the start of the line | none | `0` | Advanced | #1161; Visual mode only |
 | `visual.select-line` | Select the text of the line (or the line under the pointer) | none | `il` | Everyday | #1161; Visual mode only |
@@ -434,10 +434,10 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 
 | Action | What | Old | New | Level | Note |
 |---|---|---|---|---|---|
-| `pane.focus-down` | Focus the pane below | `Ctrl-w j` `Ctrl-j` | `Ctrl-j` also `Ctrl-w j` | Everyday |  |
-| `pane.focus-left` | Focus the pane to the left | `Ctrl-w h` `Ctrl-h` `Ctrl-Backspace` | `Ctrl-h` also `Ctrl-w h`, `Ctrl-Backspace` | Everyday |  |
-| `pane.focus-right` | Focus the pane to the right | `Ctrl-w l` `Ctrl-l` | `Ctrl-l` also `Ctrl-w l` | Everyday |  |
-| `pane.focus-up` | Focus the pane above | `Ctrl-w k` `Ctrl-k` | `Ctrl-k` also `Ctrl-w k` | Everyday |  |
+| `pane.focus-down` | Focus the pane below | `Ctrl-w j` `Ctrl-j` | `Ctrl-j` `Ctrl-Down` also `Ctrl-w j` `Ctrl-w Down` | Everyday |  |
+| `pane.focus-left` | Focus the pane to the left | `Ctrl-w h` `Ctrl-h` `Ctrl-Backspace` | `Ctrl-h` `Ctrl-Left` also `Ctrl-w h` `Ctrl-w Left`, `Ctrl-Backspace` | Everyday |  |
+| `pane.focus-right` | Focus the pane to the right | `Ctrl-w l` `Ctrl-l` | `Ctrl-l` `Ctrl-Right` also `Ctrl-w l` `Ctrl-w Right` | Everyday |  |
+| `pane.focus-up` | Focus the pane above | `Ctrl-w k` `Ctrl-k` | `Ctrl-k` `Ctrl-Up` also `Ctrl-w k` `Ctrl-w Up` | Everyday |  |
 | `pane.narrower` | Make the focused pane narrower | `Ctrl-w <` `<` | same | Everyday |  |
 | `pane.next` | Next pane | `Tab` `Ctrl-w w` | `Tab` also `Ctrl-w w` | Everyday |  |
 | `pane.previous` | Previous pane | `Shift-Tab` | same | Everyday |  |
@@ -463,7 +463,7 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 |---|---|---|---|---|---|
 | `app.quit` | Quit | `q` `Ctrl-c` | same | Everyday |  |
 | `cancel` | Cancel | `Esc` | same | Everyday |  |
-| `command.execute` | Run the command | `Ctrl-l` `Enter` | same | Everyday |  |
+| `command.execute` | Run the command | `Ctrl-l` `Ctrl-Right` `Enter` | same | Everyday |  |
 | `confirm.no` | Answer no | `n` | same | Everyday |  |
 | `confirm.yes` | Answer yes | `y` | same | Everyday |  |
 | `help.show` | Show the basic keys | `?` | same | Everyday |  |
@@ -478,9 +478,9 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `help.tab-select` | Show the clicked help section | none | same | Everyday |  |
 | `input.accept` | Accept the input | `Enter` | same | Everyday |  |
 | `menu.open-for-row` | Open the actions menu of the selected row | `<space>.` | same | Everyday |  |
-| `palette.next` | Next palette entry | `Down` `Ctrl-j` `j` | same | Everyday |  |
+| `palette.next` | Next palette entry | `Down` `Ctrl-j` `Ctrl-Down` `j` | same | Everyday |  |
 | `palette.open` | Open the command palette | `:` `Ctrl-p` | same | Everyday |  |
-| `palette.previous` | Previous palette entry | `Up` `Ctrl-k` `k` | same | Everyday |  |
+| `palette.previous` | Previous palette entry | `Up` `Ctrl-k` `Ctrl-Up` `k` | same | Everyday |  |
 | `picker.accept` | Open the repository | `Enter` `Ctrl-l` | same | Everyday |  |
 | `picker.clone` | Clone a repository into a new tab | `Alt-c` | same | Everyday |  |
 | `picker.complete-path` | Accept the suggestion / complete the path | `Tab` `Right` | same | Everyday |  |
@@ -493,7 +493,7 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `repeat.end` | Leave the repeat mode | `Esc` | same | Advanced |  |
 | `repo.pin` | Pin to the top of the picker (toggle) | `<space>p` | `<space>op` | Everyday |  |
 | `repo.refresh` | Refresh the repository | `<space>r` | `<space>or` | Everyday | the views refresh by themselves; consider Advanced |
-| `settings.activate` | Settings: enter the column, edit the setting or keep the option | `Enter` `l` | same | Everyday |  |
+| `settings.activate` | Settings: enter the column, edit the setting or keep the option | `Enter` `l` `Right` | same | Everyday |  |
 | `settings.add` | Settings: add a folder to the list under the cursor | `a` | same | Everyday |  |
 | `settings.decrease` | Settings: lower the number under the cursor | `-` | same | Everyday |  |
 | `settings.filter` | Settings: filter the settings by name and help text | `/` | same | Everyday |  |
