@@ -97,7 +97,7 @@ public sealed class FieldMouse(Func<int, FieldPlace?> fieldOn)
 
     private void Drag(int row, DragPhase phase, int column)
     {
-        if (fieldOn(row) is not { } dragged)
+        if (fieldOn(row) is not { } dragged || !Takes(dragged.Slice.Idle))
         {
             return;
         }

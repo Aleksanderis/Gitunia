@@ -91,7 +91,9 @@ public sealed class MainViewFixture : IDisposable
     private sealed class EmptyContent(OperationBanner? banner, PromptLine? search) : IScreenContent
     {
         private readonly ScreenModel _model =
-            new("repository", null, 1, 1, "Normal", string.Empty, 0, 0, false, string.Empty, Banner: banner, SearchLine: search);
+            new(
+            "repository", null, 1, 1, "Normal", string.Empty, 0, 0, false, string.Empty,
+            Banner: banner, SearchLine: search);
 
         public ScreenModel Model() => _model;
 

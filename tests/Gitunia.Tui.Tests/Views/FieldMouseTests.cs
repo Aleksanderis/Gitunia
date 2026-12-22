@@ -55,6 +55,23 @@ public sealed class FieldMouseTests
     }
 
     [Fact]
+    public void GivenADrag_WhenTheFieldStopsTakingThePointer_ThenNoMoreActionsReachIt()
+    {
+        using var field = new FieldUnderTest("alpha beta");
+        var takes = true;
+        field.Takes(_ => takes);
+        field.Send(MouseFlags.LeftButtonPressed, field.ColumnOf(0));
+        field.Send(MouseFlags.LeftButtonPressed | MouseFlags.PositionReport, field.ColumnOf(3));
+        var before = field.Pointed.Count;
+
+        takes = false;
+        field.Send(MouseFlags.LeftButtonPressed | MouseFlags.PositionReport, field.ColumnOf(8));
+
+        Assert.Equal(2, before);
+        Assert.Equal(before, field.Pointed.Count);
+    }
+
+    [Fact]
     public void GivenAPopupInput_WhenAWordIsDoubleClicked_ThenItIsSelected()
     {
         using var field = new FieldUnderTest("fix the graph");
@@ -97,7 +114,8 @@ public sealed class FieldMouseTests
     [Fact]
     public void GivenASidebarFilterNotBeingTyped_WhenItIsClicked_ThenThePointerSaysWhichFilterAndWhere()
     {
-        var view = new LineView(new FixedLine(SidebarRowRenderer.FilterLine("main", false, Width, GraphGlyphSet.Unicode)))
+        var line = SidebarRowRenderer.FilterLine("main", false, Width, GraphGlyphSet.Unicode);
+        var view = new LineView(new FixedLine(line))
         {
             Width = Width,
             Height = 1,
@@ -186,8 +204,8 @@ public sealed class FieldMouseTests
         fixture.Panes.Overlay.Layout();
         fixture.Gate.Set(true);
         status.NewMouseEvent(onField);
-        fixture.Panes.Overlay.NewMouseEvent(
-            new Mouse { Flags = MouseFlags.LeftButtonClicked, Position = new Point(frame.Lines[0].Field!.Value.Column, 0) });
+        var onPopup = new Point(frame.Lines[0].Field!.Value.Column, 0);
+        fixture.Panes.Overlay.NewMouseEvent(new Mouse { Flags = MouseFlags.LeftButtonClicked, Position = onPopup });
 
         Assert.Equal(1, alone);
         Assert.Equal(1, backdrops);
@@ -230,6 +248,8 @@ public sealed class FieldMouseTests
         }
 
         public void Dispose() => _view.Dispose();
+
+        public void Takes(Func<IdleField?, bool> takes) => _view.FieldMouse.Takes = takes;
 
         public TextField Value { get; private set; }
 

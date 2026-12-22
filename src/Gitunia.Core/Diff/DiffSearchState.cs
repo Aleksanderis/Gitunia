@@ -32,7 +32,9 @@ public sealed record DiffSearchState(DiffSearchPhase Phase, TextField Field, IRe
 
         var position = Matches.Count == 0 ? "0" : PositionOf(row);
         var suffix = $"  {position}/{Matches.Count}";
-        var field = new PromptLine("/", Text, Phase == DiffSearchPhase.Editing ? Field.Caret : null, suffix);
+        var field = Phase == DiffSearchPhase.Editing
+            ? PromptLine.Editing("/", Field, suffix)
+            : new PromptLine("/", Text, Suffix: suffix);
 
         return Notice.Length > 0 ? field.WithSuffix($"  {Notice}") : field;
     }

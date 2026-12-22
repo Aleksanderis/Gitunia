@@ -48,7 +48,13 @@ public sealed record CaretField(
             $"{split.Before}{cell}{split.After}",
             TextWidth.Of(split.Before),
             TextWidth.Of(Prefix));
-        builder.Append(new StyledSegment(cell, roles.TypedText, Selection: MarkOf(selection, at), IsBarCaret: true, FieldSelection: field.SelectedText, Field: slice));
+        builder.Append(new StyledSegment(
+                    cell,
+                    roles.TypedText,
+                    Selection: MarkOf(selection, at),
+                    IsBarCaret: true,
+                    FieldSelection: field.SelectedText,
+                    Field: slice));
         var next = PromptCaret.Next(Text, at);
         AppendText(builder, split.After, next, selection, roles);
         if (Text.Length == 0 && Placeholder.Length > 0)

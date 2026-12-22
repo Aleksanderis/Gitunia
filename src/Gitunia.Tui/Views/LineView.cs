@@ -20,7 +20,8 @@ public sealed class LineView(ILineSource source) : View, IFieldCaretView
     private FieldMouse? _fieldMouse;
 
     /// <inheritdoc />
-    public FieldMouse FieldMouse => _fieldMouse ??= new FieldMouse(row => row == 0 ? source.Line(Viewport.Width).Field : null);
+    public FieldMouse FieldMouse =>
+        _fieldMouse ??= new FieldMouse(row => row == 0 ? source.Line(Viewport.Width).Field : null);
 
     /// <summary>Raised with the view-relative column of a click.</summary>
     public event Action<int>? Clicked

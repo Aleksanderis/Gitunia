@@ -50,7 +50,9 @@ public static class OverlayBox
             .AppendIdle(filter, SegmentRole.OverlayTitle, idle, prefixWidth: 2)
             .Build(SegmentRole.OverlayTitle);
 
-    /// <summary>A body row of a filter that is not being typed, between fixed words; a click on it starts typing.</summary>
+    /// <summary>
+    /// A body row of a filter that is not being typed, between fixed words; a click on it starts typing.
+    /// </summary>
     public static StyledLine Idle(
         string prefix,
         string filter,
