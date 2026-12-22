@@ -1,3 +1,5 @@
+using Gitunia.Core.Editing;
+
 namespace Gitunia.Tui.Rendering.Styling;
 
 /// <summary>Builds one line of an exact width: appended text is cut at the right edge and the rest is padded with spaces.</summary>
@@ -26,6 +28,26 @@ public sealed class LineBuilder(int width, string ellipsis)
             _segments.Add(new StyledSegment(fitted, role, colorIndex));
             _used += TextWidth.Of(fitted);
         }
+
+        return this;
+    }
+
+    /// <summary>Adds the text of a filter that is not being typed; a click on it starts typing.</summary>
+    /// <param name="text">The filter text.</param>
+    /// <param name="role">What it is drawn as.</param>
+    /// <param name="idle">Which filter.</param>
+    /// <param name="prefixWidth">Columns just before that belong to it for a click.</param>
+    public LineBuilder AppendIdle(string text, SegmentRole role, IdleField idle, int prefixWidth = 0)
+    {
+        var fitted = TextWidth.Fit(text, Remaining, ellipsis);
+        if (fitted.Length == 0)
+        {
+            return this;
+        }
+
+        var slice = new FieldSlice(text, 0, fitted, 0, prefixWidth, true, idle);
+        _segments.Add(new StyledSegment(fitted, role, Field: slice));
+        _used += TextWidth.Of(fitted);
 
         return this;
     }

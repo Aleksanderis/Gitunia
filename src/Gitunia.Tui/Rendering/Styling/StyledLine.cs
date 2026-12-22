@@ -8,6 +8,26 @@ public sealed record StyledLine(IReadOnlyList<StyledSegment> Segments, bool IsSe
     /// <summary>The line as plain text (what a snapshot test compares).</summary>
     public string Text => string.Concat(Segments.Select(segment => segment.Text));
 
+    /// <summary>The one-line field the line draws, its column in the line; null without one.</summary>
+    public FieldPlace? Field
+    {
+        get
+        {
+            var column = 0;
+            foreach (var segment in Segments)
+            {
+                if (segment.Field is { } slice)
+                {
+                    return new FieldPlace(column - slice.Lead, slice);
+                }
+
+                column += TextWidth.Of(segment.Text);
+            }
+
+            return null;
+        }
+    }
+
     /// <summary>The line's text caret, where the terminal cursor goes; null without one.</summary>
     public LineCaret? BarCaret
     {

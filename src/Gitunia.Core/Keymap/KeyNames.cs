@@ -5,6 +5,7 @@ namespace Gitunia.Core.Keymap;
 /// <summary>Canonical names of the non-printable keys a <see cref="KeyEvent"/> can carry.</summary>
 public static class KeyNames
 {
+    public const string FieldPointer = "FieldPointer";
     public const string Enter = "Enter";
     public const string Escape = "Esc";
     public const string Tab = "Tab";
@@ -32,7 +33,7 @@ public static class KeyNames
 
     private static Dictionary<string, string> BuildNames()
     {
-        var names = new List<string> { Enter, Escape, Tab, Backspace, Delete, Up, Down, Left, Right, Home, End, PageUp, PageDown };
+        var names = new List<string> { FieldPointer, Enter, Escape, Tab, Backspace, Delete, Up, Down, Left, Right, Home, End, PageUp, PageDown };
         for (var number = 1; number <= 12; number++)
         {
             names.Add($"F{number}");

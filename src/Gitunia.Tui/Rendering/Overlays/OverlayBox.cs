@@ -1,3 +1,4 @@
+using Gitunia.Core.Editing;
 using Gitunia.Core.Hints;
 using Gitunia.Core.Overlays;
 using Gitunia.Tui.Rendering.Graph;
@@ -40,6 +41,29 @@ public static class OverlayBox
         field.AppendTo(builder, FieldRoles.Title);
 
         return builder.Build(SegmentRole.OverlayTitle);
+    }
+
+    /// <summary>A title that ends in a filter that is not being typed; a click on it starts typing.</summary>
+    public static StyledLine Title(string title, string filter, IdleField idle, int width, GraphGlyphSet glyphs) =>
+        new LineBuilder(width, glyphs.Ellipsis)
+            .Append($" {title}", SegmentRole.OverlayTitle)
+            .AppendIdle(filter, SegmentRole.OverlayTitle, idle, prefixWidth: 2)
+            .Build(SegmentRole.OverlayTitle);
+
+    /// <summary>A body row of a filter that is not being typed, between fixed words; a click on it starts typing.</summary>
+    public static StyledLine Idle(
+        string prefix,
+        string filter,
+        string suffix,
+        IdleField idle,
+        int width,
+        GraphGlyphSet glyphs,
+        SegmentRole role = SegmentRole.Plain)
+    {
+        var builder = new LineBuilder(InnerWidth(width), glyphs.Ellipsis).Append($" {prefix}", role);
+        builder.AppendIdle(filter, role, idle, TextWidth.Of(prefix)).Append(suffix, role);
+
+        return Wrap(builder.Build(), glyphs);
     }
 
     /// <summary>A body row of plain text; a selected row is drawn as the selection bar across the box.</summary>

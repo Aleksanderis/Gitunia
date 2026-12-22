@@ -88,6 +88,9 @@ public sealed record OverlayState(
     public OverlayState OpenHelpFilter() =>
         this with { HelpFilterField = new TextField(), IsEditingHelpFilter = true, HelpScroll = 0 };
 
+    /// <summary>Takes typing up again in the help filter as it stands.</summary>
+    public OverlayState ResumeHelpFilter() => this with { IsEditingHelpFilter = true };
+
     /// <summary>Applies a key to the help filter (text at the caret, caret moves, deletions); the first line shows again when the text changes. Unchanged when the key does nothing.</summary>
     public OverlayState EditHelpFilter(KeyEvent key)
     {

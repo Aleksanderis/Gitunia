@@ -81,7 +81,7 @@ public static class SidebarRowRenderer
             }
             else
             {
-                builder.Append(filter.Text, SegmentRole.Plain);
+                builder.AppendIdle(filter.Text, SegmentRole.Plain, IdleField.Sidebar, prefixWidth: 1);
             }
         }
 

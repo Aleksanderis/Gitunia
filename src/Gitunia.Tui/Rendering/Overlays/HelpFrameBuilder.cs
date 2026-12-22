@@ -204,7 +204,7 @@ public static class HelpFrameBuilder
 
         if (!isEditing)
         {
-            return OverlayBox.Title($"{heading}  / {filter.Text}", width, glyphs);
+            return OverlayBox.Title($"{heading}  / ", filter.Text, IdleField.Help, width, glyphs);
         }
 
         return OverlayBox.Title(heading, CaretField.Of("  / ", filter), width, glyphs);

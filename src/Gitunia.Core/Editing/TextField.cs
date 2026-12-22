@@ -45,6 +45,11 @@ public sealed record TextField(string Text = "", int Caret = PromptCaret.End, in
     /// <param name="rawKey">The key.</param>
     public TextField? Apply(KeyEvent rawKey)
     {
+        if (rawKey.FieldPointer is { } pointer)
+        {
+            return Point(pointer);
+        }
+
         var key = rawKey.Normalize();
         if (key.Name is KeyNames.Enter or KeyNames.Tab or KeyNames.Up or KeyNames.Down or KeyNames.PageUp
             or KeyNames.PageDown)
@@ -78,6 +83,29 @@ public sealed record TextField(string Text = "", int Caret = PromptCaret.End, in
 
         var editor = Editor();
         editor.Insert(line);
+
+        return Changed(editor);
+    }
+
+    // The mouse: place the caret, extend the selection to the pointer, or select the word there.
+    private TextField? Point(FieldPointer pointer)
+    {
+        var at = PromptCaret.Clamp(Text, pointer.Index);
+        var editor = Editor();
+        if (pointer.Kind == FieldPointerKind.Extend)
+        {
+            var anchor = Selection is null ? CaretColumn : PromptCaret.Clamp(Text, Anchor!.Value);
+            editor.SetCursor(0, at);
+            editor.SelectFrom(anchor);
+        }
+        else
+        {
+            editor.SetCursor(0, at);
+            if (pointer.Kind == FieldPointerKind.Word)
+            {
+                editor.SelectWordAtCursor();
+            }
+        }
 
         return Changed(editor);
     }

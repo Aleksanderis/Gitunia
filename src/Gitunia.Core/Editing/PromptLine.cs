@@ -11,6 +11,9 @@ namespace Gitunia.Core.Editing;
 /// <param name="Suffix">Fixed text after the typed text, such as the match count.</param>
 public sealed record PromptLine(string Prefix, string Text, int? Caret = null, string Suffix = "", int? Anchor = null)
 {
+    /// <summary>Set when the text is a filter that is shown but not being typed.</summary>
+    public IdleField? Idle { get; init; }
+
     /// <summary>No line.</summary>
     public static PromptLine Empty { get; } = new(string.Empty, string.Empty);
 

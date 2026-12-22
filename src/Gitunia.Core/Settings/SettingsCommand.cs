@@ -66,3 +66,6 @@ public sealed record SettingsOperationFailed(string Text) : SettingsCommand;
 
 /// <summary>Reading or writing the file was cancelled (the app is closing).</summary>
 public sealed record SettingsOperationCancelled : SettingsCommand;
+
+/// <summary>A click on the settings filter: it takes text again, with what it holds.</summary>
+public sealed record SettingsFilterResumed : SettingsCommand;

@@ -14,6 +14,10 @@ namespace Gitunia.Tui.Views;
 public sealed class PickerView(IScreenContent content, GraphGlyphSet glyphs) : View, IFieldCaretView
 {
     private FieldOnScreen? _drawnField;
+    private FieldMouse? _fieldMouse;
+
+    /// <inheritdoc />
+    public FieldMouse FieldMouse => _fieldMouse ??= new FieldMouse(FieldOn);
 
     /// <summary>True while something modal owns the screen: mouse input is swallowed.</summary>
     public IMouseGate Gate { get; init; } = new MouseGate();
@@ -43,6 +47,23 @@ public sealed class PickerView(IScreenContent content, GraphGlyphSet glyphs) : V
 
     /// <inheritdoc />
     public FieldOnScreen? DrawnField() => _drawnField;
+
+    private FieldPlace? FieldOn(int row)
+    {
+        var model = content.Model();
+        if (model.Picker is not { } picker)
+        {
+            return null;
+        }
+
+        var layout = PickerLayout.Compute(picker, Viewport.Width, Viewport.Height);
+        var lines = Lines(model, picker);
+        var line = row - layout.BoxY;
+
+        return line >= 0 && line < lines.Count && lines[line].Field is { } place
+            ? place with { Column = layout.BoxX + place.Column }
+            : null;
+    }
 
     private static FieldOnScreen? FieldOf(IReadOnlyList<StyledLine> lines, PickerLayout layout)
     {
@@ -82,6 +103,11 @@ public sealed class PickerView(IScreenContent content, GraphGlyphSet glyphs) : V
 
     protected override bool OnMouseEvent(Mouse mouse)
     {
+        if (!Gate.IsSuppressed && _fieldMouse?.Handle(this, mouse) == true)
+        {
+            return true;
+        }
+
         if (!MouseFlagTranslator.TryTranslate(mouse.Flags, out var gesture))
         {
             return base.OnMouseEvent(mouse);

@@ -2,6 +2,7 @@ using Gitunia.Core.Mouse;
 using Gitunia.Tui.Input;
 using Gitunia.Tui.Input.Drag;
 using Gitunia.Tui.Rendering.Overlays;
+using Gitunia.Tui.Rendering.Styling;
 using Gitunia.Tui.Views.Theme;
 using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
@@ -13,6 +14,8 @@ public sealed class OverlayView : View, IFieldCaretView
 {
     private readonly DragTracker _drag = new();
     private OverlayFrame? _frame;
+
+    private FieldMouse? _fieldMouse;
 
     public OverlayView()
     {
@@ -68,8 +71,16 @@ public sealed class OverlayView : View, IFieldCaretView
         SetNeedsDraw();
     }
 
+    /// <inheritdoc />
+    public FieldMouse FieldMouse => _fieldMouse ??= new FieldMouse(FieldOn);
+
     protected override bool OnMouseEvent(Mouse mouse)
     {
+        if (_fieldMouse?.Handle(this, mouse) == true)
+        {
+            return true;
+        }
+
         // A drag never also counts as a click: the click the toolkit reports at its end is swallowed.
         var phase = mouse.Position is { } at ? _drag.Feed(mouse.Flags, at.X, at.Y) : DragPhase.None;
         DragGrab.Update(this, mouse.Flags, phase);
@@ -136,6 +147,9 @@ public sealed class OverlayView : View, IFieldCaretView
 
         return true;
     }
+
+    private FieldPlace? FieldOn(int row) =>
+        _frame is { } frame && row >= 0 && row < frame.Lines.Count ? frame.Lines[row].Field : null;
 
     /// <inheritdoc />
     public FieldOnScreen? Field()

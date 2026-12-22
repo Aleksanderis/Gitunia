@@ -129,7 +129,16 @@ public static class ChromeBuilder
     {
         if (search.Caret is not { } caret)
         {
-            builder.Append($"{search.Plain} ", SegmentRole.Status);
+            if (search.Idle is { } idle)
+            {
+                builder.Append(search.Prefix, SegmentRole.Status)
+                    .AppendIdle(search.Text, SegmentRole.Status, idle, TextWidth.Of(search.Prefix))
+                    .Append(" ", SegmentRole.Status);
+            }
+            else
+            {
+                builder.Append($"{search.Plain} ", SegmentRole.Status);
+            }
 
             return;
         }

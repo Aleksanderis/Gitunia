@@ -485,6 +485,19 @@ public sealed class OverlayController : IActionHandler
         return ActionCatalog.PaletteOnly.Contains(new ActionId(identifier)) ? new ActionId(identifier) : null;
     }
 
+    /// <summary>Takes typing up again in the help filter (a click on it).</summary>
+    public void ResumeHelpFilter()
+    {
+        if (State is not { Kind: OverlayKind.Help, IsHelpFiltered: true })
+        {
+            return;
+        }
+
+        State = State.ResumeHelpFilter();
+        _host.SetKeyMode(KeyMode.Insert);
+        _store.RaiseChanged();
+    }
+
     private void OnTextKey(KeyEvent key)
     {
         if (State is { Kind: OverlayKind.Help, IsEditingHelpFilter: true })

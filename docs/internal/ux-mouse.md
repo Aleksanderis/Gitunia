@@ -161,6 +161,8 @@ Views inherit like in the keymap: `Lists` covers Graph, Detail, Sidebar, Diff, t
 
 Not in the table (the editor handles it itself, not through the mouse map): a click in the result or the reword box starts typing or places the cursor, a drag selects (Visual mode from Normal), a double-click selects a word, a triple-click a line and `Shift`-click extends (#1285, #1593). The commit box does the same.
 
+Also not in the table: every one-line field (prompts, the palette, the pickers and the picker query, the help, settings, sidebar and file filters, the searches and the jumps) takes a click for the caret, a drag or `Shift`-click to select and a double-click to select a word; a text wider than its row scrolls as a drag goes past an end. A click on a filter that is shown but not being typed (sidebar, file, help, settings) starts typing there with the caret at the click; a sidebar or file filter does so only from Normal mode. A selection made with the mouse is not copied by itself (no `copyOnSelect`). The field gets the pointer the way it gets typed keys (`KeyEvent.FieldPointer`, applied by `TextField`); the view hit-tests what it drew (`FieldSlice`, `FieldMouse`), and only the field on top takes it (#1594).
+
 Pointer-position behaviour that has no action of its own: a click on a pane focuses it, a click on a list row selects it (graph, detail, sidebar, diff; the details pane follows the graph selection as with keys), a click on a picker row highlights it (also on a `▸ N more` or `▴ less` line, which is a row kind of its own with no repository behind it).
 A click on empty space does nothing.
 The wheel moves the selection, not just the view (the keyboard has no pure scroll either), so the details pane follows it as it does for `j`/`k`.
