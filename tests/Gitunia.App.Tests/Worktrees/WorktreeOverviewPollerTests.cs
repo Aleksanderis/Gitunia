@@ -11,6 +11,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Worktrees;
 
+[Trait("Os", "Platform")]
 public sealed class WorktreeOverviewPollerTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

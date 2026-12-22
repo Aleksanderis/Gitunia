@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Worktrees;
 
+[Trait("Os", "Platform")]
 public class WorktreeParserTests
 {
     private const string Hash = "1111111111111111111111111111111111111111";

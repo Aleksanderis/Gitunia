@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests;
 
+[Trait("Os", "Platform")]
 public class SessionPersistenceTests
 {
     private static RepositoryLocation Location(string root) =>

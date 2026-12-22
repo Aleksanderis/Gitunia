@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Config;
 
+[Trait("Os", "Platform")]
 public sealed class ConfigStartupTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"gitunia-tests-{Guid.NewGuid():N}");

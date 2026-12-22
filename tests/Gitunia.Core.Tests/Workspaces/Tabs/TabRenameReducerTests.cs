@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Workspaces.Tabs;
 
+[Trait("Os", "Independent")]
 public class TabRenameReducerTests
 {
     [Fact]

@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Diff;
 
+[Trait("Os", "Independent")]
 public class DiffParserLimitTests
 {
     [Fact]

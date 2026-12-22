@@ -2,6 +2,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Fixtures;
 
+[Trait("Os", "Platform")]
 public class TestRepositoryTests
 {
     [Fact]

@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Status;
 
+[Trait("Os", "Platform")]
 public class StatusReaderTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

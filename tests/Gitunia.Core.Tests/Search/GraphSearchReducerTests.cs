@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Search;
 
+[Trait("Os", "Independent")]
 public class GraphSearchReducerTests
 {
     private static GraphSearchState Apply(GraphSearchState state, params GraphSearchCommand[] commands) =>

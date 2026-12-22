@@ -38,6 +38,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Details;
 
 /// <summary>Enter on a file of the Files tab through the real path: key handler, diff pane, stores, git.</summary>
+[Trait("Os", "Independent")]
 public class FileContentViewTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

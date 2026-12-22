@@ -21,6 +21,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Sync;
 
 // Fetch, pull and push end to end: command -> reducer -> effect -> runner -> handler -> real git -> result command.
+[Trait("Os", "Independent")]
 public class SyncPipelineTests
 {
     [Fact]

@@ -7,9 +7,14 @@ description: Write, run and debug Gitunia tests, and create throwaway Git repos 
 
 This skill is the procedure. Strategy, layers and the measurement harness are in `docs/testing.md`; open it only for the section you need (for example the harness contract when running `scripts/measure.sh`), not up front.
 
-## Mark OS-independent tests (#637)
+## Mark every test class: logic or platform (#637, #1607)
 
-The Windows CI leg runs `--filter "Os!=Independent"`; Linux runs everything. Put `[Trait("Os", "Independent")]` on a test class in `Gitunia.Core.Tests`, `Gitunia.App.Tests` or `Gitunia.Tui.Tests` only when it is pure: in-memory data, fakes, no real `git` (`TestRepository`, `IsolatedGit`, `TestGit`, `GitRunner`), no file system, temp dirs, paths, symlinks, environment, process, terminal or ANSI capability, line endings or encodings. Unmarked is the default and means "runs on Windows", so when unsure leave it unmarked. `Gitunia.Git.Tests` and `Gitunia.Platform.Tests` are never marked. `OsTraitGuardTests` fails when a marked file uses one of those APIs.
+Linux runs every test; the macOS, Windows x64 and Windows ARM legs (CI and release) run `--filter "Os!=Independent"`. Every class with tests carries exactly one mark, on the class (nested classes and new ones too); `OsTraitMarkTests` fails the project otherwise.
+
+- `[Trait("Os", "Independent")]`, logic, Linux only: what our code decides. Real `git`, temp repos and files are fine when they only feed that logic (a reducer, a loader, an effect handler, a rebase flow, a parser).
+- `[Trait("Os", "Platform")]`, every system: the behaviour under test differs by system. Paths, file system and watchers, processes (hooks, editors, cancel, fake git scripts), environment, encoding and line endings, clipboard, terminal, git behaviour that differs by OS. `Gitunia.Platform.Tests` is all platform.
+
+A logic file may not use `OperatingSystem`, `RuntimeInformation`, watchers, symlinks or file modes (`OsTraitGuardTests`): a test that needs one, or skips on a system, goes into a platform class. When most of a slow class is logic, split the platform tests into their own class instead of marking the whole class platform: macOS pays 0.1-0.3 s per git process. When unsure, mark it platform.
 
 ## Pick the layer
 

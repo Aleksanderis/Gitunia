@@ -12,6 +12,7 @@ namespace Gitunia.Core.Tests.Lists;
 /// covered. The Terminal.Gui <c>ListView</c> surfaces (graph, diff, sidebar, detail) use the framework's viewport and are
 /// not part of this contract.
 /// </summary>
+[Trait("Os", "Independent")]
 public sealed partial class ListViewportCallerRegistryTests
 {
     private const string CoreContract = "tests/Gitunia.Core.Tests/Lists/ListViewportContractTests.cs";

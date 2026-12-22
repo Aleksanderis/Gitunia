@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Config;
 
+[Trait("Os", "Platform")]
 public class GitConfigReaderTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

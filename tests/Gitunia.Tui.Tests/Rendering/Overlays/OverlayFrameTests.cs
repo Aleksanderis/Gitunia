@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Overlays;
 
+[Trait("Os", "Independent")]
 public class OverlayFrameTests
 {
     private static readonly KeyBindingTable Table = DefaultKeymap.Create();

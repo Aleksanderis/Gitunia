@@ -15,6 +15,7 @@ namespace Gitunia.Core.Tests.Sync;
 
 // The sync reducer inside the root reducer: running marks, the tab's progress line, dropped late commands and the
 // open force push dialog.
+[Trait("Os", "Independent")]
 public class SyncAppReducerTests
 {
     private static readonly ConfirmPrompt ForcePrompt =

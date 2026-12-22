@@ -2,5 +2,7 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
   <ItemGroup>
     <Content Include="$(MSBuildThisFileDirectory)xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Every test project checks that its classes carry an Os mark (#1607). -->
+    <Compile Include="$(MSBuildThisFileDirectory)Common\OsTraitMarkTests.cs" Link="Common\OsTraitMarkTests.cs" />
   </ItemGroup>
 </Project>

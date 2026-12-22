@@ -19,6 +19,7 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 namespace Gitunia.Tui.Tests.App.WorkingTree;
 
 // The keys and clicks of the message box become commands; what they do is tested in the Core reducer tests.
+[Trait("Os", "Independent")]
 public sealed class CommitMessageInputTests : IDisposable
 {
     [Fact]

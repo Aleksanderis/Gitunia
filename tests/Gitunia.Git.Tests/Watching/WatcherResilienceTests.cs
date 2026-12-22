@@ -12,6 +12,7 @@ namespace Gitunia.Git.Tests.Watching;
 
 /// <summary>Watching that survives a buffer overflow, drops ignored directories and starts without touching the disk (#1317).</summary>
 [Collection(RealFileWatchersGroup.Name)]
+[Trait("Os", "Platform")]
 public class WatcherResilienceTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

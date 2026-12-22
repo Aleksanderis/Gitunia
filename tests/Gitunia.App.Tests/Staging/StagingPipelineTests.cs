@@ -12,6 +12,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Staging;
 
 // Staging end to end: command -> reducer -> effect -> runner -> handler -> real git -> status read -> result command.
+[Trait("Os", "Independent")]
 public class StagingPipelineTests
 {
     [Fact]

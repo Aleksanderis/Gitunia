@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Discard;
 
+[Trait("Os", "Platform")]
 public class WorkingTreeDiscarderTests
 {
     private static readonly WorkingTreeDiscarder Discarder = new(DiscardSupport.SharedRunner, new LinuxByteExactFileSystem());

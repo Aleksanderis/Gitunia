@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Sidebar;
 
+[Trait("Os", "Independent")]
 public class SidebarPresenterTests
 {
     private static async Task<(SidebarHarness Harness, ListView List, TestRepository Repository)> StartAsync()

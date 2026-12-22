@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Visual;
 
+[Trait("Os", "Independent")]
 public class VisualReducerTests
 {
     [Fact]

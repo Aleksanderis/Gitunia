@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Reflog;
 
+[Trait("Os", "Independent")]
 public class ReflogReaderTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

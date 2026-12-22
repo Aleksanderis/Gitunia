@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Graph;
 
+[Trait("Os", "Independent")]
 public class GraphDiagonalsTests
 {
     private const int LaneColumns = 3;

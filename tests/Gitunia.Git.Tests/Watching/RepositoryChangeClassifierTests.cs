@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Watching;
 
+[Trait("Os", "Platform")]
 public class RepositoryChangeClassifierTests
 {
     private static readonly string Root = Path.Combine(Path.GetTempPath(), "classifier-root");

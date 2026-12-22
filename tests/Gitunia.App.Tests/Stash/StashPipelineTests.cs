@@ -18,6 +18,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Stash;
 
 // Stash actions end to end: command -> reducer -> effect -> runner -> handler -> real git -> result command.
+[Trait("Os", "Independent")]
 public class StashPipelineTests
 {
     [Fact]

@@ -1,4 +1,3 @@
-using System.Runtime.Versioning;
 using Gitunia.Git.Execution.Exceptions;
 using Gitunia.Git.Operations;
 using Gitunia.Git.Operations.Models;
@@ -9,28 +8,13 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Operations;
 
+[Trait("Os", "Independent")]
 public class OperationWriterTests
 {
     private const string ConflictFile = "conflict.txt";
     private const string Resolved = "resolved\n";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
-
-    [Fact]
-    public async Task GivenResolvedMerge_WhenContinuing_ThenMergeCommitIsMadeWithItsPreparedMessage()
-    {
-        using var repository = TestRepositories.Conflicted();
-        var (writer, location) = await CreateAsync(repository);
-        Resolve(repository);
-
-        var result = await writer.ContinueAsync(location, RepositoryOperation.Merge, Token);
-
-        Assert.Equal(OperationOutcome.Completed, result.Outcome);
-        Assert.Equal(repository.Head, result.Head);
-        Assert.Equal(2, repository.Git("rev-list", "--parents", "-n", "1", "HEAD").Trim().Split(' ').Length - 1);
-        Assert.Equal("Merge other", repository.Git("log", "-1", "--format=%s").Trim());
-        Assert.Equal(RepositoryOperation.None, new RepositoryOperationDetector().Detect(location));
-    }
 
     [Fact]
     public async Task GivenUnresolvedMerge_WhenContinuing_ThenGitRefusesAndTheMergeStays()
@@ -223,36 +207,6 @@ public class OperationWriterTests
         Assert.Equal(RepositoryOperation.None, new RepositoryOperationDetector().Detect(abortLocation));
     }
 
-    [Theory]
-    [InlineData(RepositoryOperation.Merge)]
-    [InlineData(RepositoryOperation.Rebase)]
-    [InlineData(RepositoryOperation.CherryPick)]
-    [InlineData(RepositoryOperation.Revert)]
-    [UnsupportedOSPlatform("windows")]
-    public async Task GivenAnEditorInTheEnvironment_WhenContinuing_ThenItIsNeverStarted(RepositoryOperation operation)
-    {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The recording editor is a shell script");
-        using var repository = operation switch
-        {
-            RepositoryOperation.Merge => TestRepositories.Conflicted(),
-            RepositoryOperation.Rebase => TestRepositories.RebaseConflicted(),
-            RepositoryOperation.CherryPick => TestRepositories.CherryPickConflicted(),
-            _ => TestRepositories.RevertConflicted(),
-        };
-        var marker = Path.Combine(repository.WorkingTreePath, "..", $"editor-ran-{Guid.NewGuid():N}");
-        var script = Path.Combine(repository.WorkingTreePath, "..", $"editor-{Guid.NewGuid():N}.sh");
-        await File.WriteAllTextAsync(script, $"#!/bin/sh\ntouch \"{marker}\"\n", Token);
-        File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        var configured = new Dictionary<string, string?> { ["VISUAL"] = script, ["EDITOR"] = script };
-        var (writer, location) = await CreateAsync(repository, configured);
-        Resolve(repository);
-
-        var result = await writer.ContinueAsync(location, operation, Token);
-
-        Assert.Equal(OperationOutcome.Completed, result.Outcome);
-        Assert.False(File.Exists(marker));
-    }
-
     private static TestRepository TwoStepRebase()
     {
         var repository = TestRepository.Create()
@@ -266,13 +220,13 @@ public class OperationWriterTests
         return repository.RebaseExpectingConflict("main");
     }
 
-    private static void Resolve(TestRepository repository)
+    internal static void Resolve(TestRepository repository)
     {
         repository.WriteFile(ConflictFile, Resolved);
         repository.Git("add", ConflictFile);
     }
 
-    private static async Task<Harness> CreateAsync(
+    internal static async Task<Harness> CreateAsync(
         TestRepository repository,
         IReadOnlyDictionary<string, string?>? extraEnvironment = null)
     {
@@ -282,5 +236,5 @@ public class OperationWriterTests
         return new Harness(new OperationWriter(new OperationRunner(runner, detector)), location);
     }
 
-    private sealed record Harness(OperationWriter Writer, RepositoryLocation Location);
+    internal sealed record Harness(OperationWriter Writer, RepositoryLocation Location);
 }

@@ -13,6 +13,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Pick;
 
 // Real git on temporary repositories: the handler is the only place that runs the pick commands.
+[Trait("Os", "Independent")]
 public class PickEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

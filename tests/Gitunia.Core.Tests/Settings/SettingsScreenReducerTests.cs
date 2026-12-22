@@ -12,6 +12,7 @@ using Xunit;
 namespace Gitunia.Core.Tests.Settings;
 
 // The settings overlay around its edits: file work as effects, never two at once, the key mode and the theme on screen.
+[Trait("Os", "Independent")]
 public class SettingsScreenReducerTests
 {
     private static readonly SettingsEnvironment Environment = new(Path.Combine(Path.GetPathRoot(Path.GetTempPath())!, "home", "user"), static _ => true);

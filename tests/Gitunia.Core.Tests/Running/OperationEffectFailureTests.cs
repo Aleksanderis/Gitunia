@@ -5,6 +5,7 @@ using Xunit;
 namespace Gitunia.Core.Tests.Running;
 
 // The runner ends the running mark of an effect that failed inside with the effect's own failure command.
+[Trait("Os", "Independent")]
 public class OperationEffectFailureTests
 {
     [Fact]

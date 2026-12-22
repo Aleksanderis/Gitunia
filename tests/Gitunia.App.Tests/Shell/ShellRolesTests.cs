@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Shell;
 
+[Trait("Os", "Independent")]
 public sealed class ShellRolesTests
 {
     [Fact]

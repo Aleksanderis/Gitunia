@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.FileTree;
 
+[Trait("Os", "Independent")]
 public class FileTreeModelTests
 {
     private static readonly IReadOnlySet<string> NothingOpen = new HashSet<string>();

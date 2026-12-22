@@ -16,6 +16,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Remotes;
 
 // Remote management end to end: command -> reducer -> effect -> runner -> handler -> real git -> result command.
+[Trait("Os", "Independent")]
 public class RemotePipelineTests
 {
     [Fact]

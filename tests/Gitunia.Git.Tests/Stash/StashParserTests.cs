@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Stash;
 
+[Trait("Os", "Independent")]
 public class StashParserTests
 {
     private const string Hash = "1111111111111111111111111111111111111111";

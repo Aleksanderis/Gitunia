@@ -20,6 +20,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.FileHistory;
 
+[Trait("Os", "Independent")]
 public sealed class FileHistoryInputTests : IDisposable
 {
     private ListView? _list;

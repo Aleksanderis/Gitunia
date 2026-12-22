@@ -17,6 +17,7 @@ using static Gitunia.Core.Tests.Worktrees.WorktreeTestData;
 namespace Gitunia.Core.Tests.Worktrees;
 
 // The worktree commands through the root reducer: the running mark, the tab that goes away, the workspace commands.
+[Trait("Os", "Platform")]
 public class WorktreeAppReducerTests
 {
     private static readonly DateTimeOffset Start = new(2026, 10, 18, 12, 0, 0, TimeSpan.Zero);

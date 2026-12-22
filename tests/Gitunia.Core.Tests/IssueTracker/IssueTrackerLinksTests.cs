@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.IssueTracker;
 
+[Trait("Os", "Independent")]
 public class IssueTrackerLinksTests
 {
     private static readonly IssueTrackerRule GitHub = new("gh", "#(\\d+)", "https://example.org/issues/$1");

@@ -2,6 +2,7 @@ using Xunit;
 
 namespace Gitunia.Platform.Tests;
 
+[Trait("Os", "Platform")]
 public class PlatformTests
 {
     [Fact]
@@ -14,6 +15,7 @@ public class PlatformTests
     }
 }
 
+[Trait("Os", "Platform")]
 public class DetectionTests
 {
     [Fact]

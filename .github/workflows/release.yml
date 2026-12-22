@@ -6,11 +6,13 @@ name: release
 #   Re-run of a real release by hand (the tag must exist; dispatch on the tag):
 #     gh workflow run release.yml --ref v0.8 -f tag=v0.8 -f dry_run=false
 # The `check` job validates the tag and makes sure a green full CI run exists for the tagged commit: it reuses one (a
-# successful `workflow_dispatch` run of ci.yml whose `linux-x64` and `windows-x64` jobs both succeeded, #899, #937) or
-# else dispatches ci.yml on the tag and waits for it (#1295; supersedes the never-wait rule of #937). Because that run
+# successful `push` run of ci.yml on main, or a `workflow_dispatch` one, whose `linux-x64` and `windows-x64` jobs both
+# succeeded and both ran their AOT publish, #899, #937, #1607) or else dispatches ci.yml on the tag and waits for it
+# (#1295; supersedes the never-wait rule of #937). Because that run
 # built and tested linux-x64 and windows-x64, their legs here only publish, smoke run and package. The AOT publish
 # still builds with warnings as errors and stamps `-p:Version` (the tag without the v). The macOS (#455) and arm64
-# (#1247) legs are not covered by that run: they always build and test, on native runners (AOT cannot cross-compile),
+# (#1247) legs are not covered by that run: they always build and test (win-arm64 and osx-arm64 only the tests marked
+# Os=Platform, #1607; linux-arm64 all), on native runners (AOT cannot cross-compile),
 # and a red one does not block the x64 assets, so the draft release is made without it. macos-15 is pinned because it
 # is Apple silicon (macos-14 was retired, #1273). A dry run skips the CI guard.
 # Every leg unpacks its own archive and runs `--version` (scripts/smoke-archive.sh); the Linux legs also install the
@@ -83,23 +85,26 @@ jobs:
       - name: Ensure a green full CI run for the tagged commit
         if: ${{ env.DRY_RUN != 'true' }}
         run: |
-          # Green means a successful `workflow_dispatch` run of ci.yml on this commit whose jobs `linux-x64` and
-          # `windows-x64` both succeeded, not skipped (renaming a leg makes this look for a new run). A lookup error
+          # Green means a successful `push` (main) or `workflow_dispatch` run of ci.yml on this commit whose jobs
+          # `linux-x64` and `windows-x64` both succeeded, not skipped, and both ran the AOT publish step, which only a
+          # pull request run may skip (renaming a leg or that step makes this look for a new run). A lookup error
           # counts as no green run, so CI is dispatched instead of an unverified run being trusted (fail closed).
           api="repos/$GITHUB_REPOSITORY/actions"
-          # Both x64 legs of one run succeeded. Reads the run's jobs directly, which is current as soon as the run ends.
+          # Both x64 legs of one run succeeded, AOT publish included. Reads the run's jobs directly, which is current as soon as the run ends.
           legs_green() {
             local ok
-            ok="$(gh api "$api/runs/$1/jobs?per_page=100" --jq '[.jobs[] | select((.name == "linux-x64" or .name == "windows-x64") and .conclusion == "success")] | length')" && [ "$ok" = "2" ]
+            ok="$(gh api "$api/runs/$1/jobs?per_page=100" --jq '[.jobs[] | select((.name == "linux-x64" or .name == "windows-x64") and .conclusion == "success" and any(.steps[]; .name == "AOT publish (any IL* warning fails)" and .conclusion == "success"))] | length')" && [ "$ok" = "2" ]
           }
           green_run() {
-            local ids id
-            ids="$(gh api "$api/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=workflow_dispatch&status=success&per_page=100" --jq '.workflow_runs[].id')" || return 1
-            for id in $ids; do
-              if legs_green "$id"; then
-                echo "Full CI run $id is green for $GITHUB_SHA"
-                return 0
-              fi
+            local query ids id
+            for query in "event=push&branch=main" "event=workflow_dispatch"; do
+              ids="$(gh api "$api/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&$query&status=success&per_page=100" --jq '.workflow_runs[].id')" || return 1
+              for id in $ids; do
+                if legs_green "$id"; then
+                  echo "Full CI run $id is green for $GITHUB_SHA"
+                  return 0
+                fi
+              done
             done
             return 1
           }
@@ -237,7 +242,7 @@ jobs:
         if: matrix.rid == 'linux-arm64'
         timeout-minutes: 12
         run: dotnet test -c Release --no-build --blame-hang-timeout 3m --blame-hang-dump-type none --results-directory TestResults --logger trx
-      - name: Test (win-arm64, one project at a time, OS-sensitive tests only)
+      - name: Test (win-arm64, one project at a time, platform tests only)
         if: matrix.rid == 'win-arm64'
         timeout-minutes: 20
         run: |
@@ -245,7 +250,7 @@ jobs:
             dotnet test "tests/Gitunia.$project.Tests" -c Release --no-build --filter "Os!=Independent" \
               --blame-hang-timeout 4m --blame-hang-dump-type none --results-directory TestResults --logger trx || exit 1
           done
-      - name: Test (osx-arm64, one project at a time, OS-sensitive tests only)
+      - name: Test (osx-arm64, one project at a time, platform tests only)
         if: matrix.rid == 'osx-arm64'
         # Unlike Windows it runs every project even after a failure, and scripts/ci-hang-watch.sh prints the process
         # tree and stack samples when no test finishes for 45 s (#959, #960; same step as in ci.yml).

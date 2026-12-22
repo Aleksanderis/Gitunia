@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Tags;
 
+[Trait("Os", "Independent")]
 public class TagWriterTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

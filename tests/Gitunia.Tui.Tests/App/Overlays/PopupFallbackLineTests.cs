@@ -21,6 +21,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Overlays;
 
+[Trait("Os", "Independent")]
 public sealed class PopupFallbackLineTests : IDisposable, IPromptDisplay
 {
     private readonly TestShell _shell = new();

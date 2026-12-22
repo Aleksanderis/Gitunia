@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Config;
 
+[Trait("Os", "Platform")]
 public sealed class ConfigLoaderTests : IDisposable
 {
     private readonly TemporaryDirectory _directory = new();

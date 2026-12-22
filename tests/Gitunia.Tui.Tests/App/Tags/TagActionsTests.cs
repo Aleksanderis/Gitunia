@@ -17,6 +17,7 @@ namespace Gitunia.Tui.Tests.App.Tags;
 
 // The handlers only translate keys into commands and draw the popup from state; the decisions are in TagReducerTests
 // and PromptReducerTests.
+[Trait("Os", "Independent")]
 public class TagActionsTests
 {
     private const string Commit = "1111111111111111111111111111111111111111";

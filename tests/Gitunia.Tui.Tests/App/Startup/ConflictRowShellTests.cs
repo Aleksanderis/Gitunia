@@ -29,6 +29,7 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 namespace Gitunia.Tui.Tests.App.Startup;
 
 /// <summary>The conflicts row in a composed and wired shell: the rows, their actions and the resolve hint (#1592).</summary>
+[Trait("Os", "Platform")]
 public sealed class ConflictRowShellTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("gitunia-conflict-row-").FullName;

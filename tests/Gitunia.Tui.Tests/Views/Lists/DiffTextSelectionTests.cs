@@ -17,6 +17,7 @@ using Attribute = Terminal.Gui.Drawing.Attribute;
 namespace Gitunia.Tui.Tests.Views.Lists;
 
 /// <summary>A character-wise selection in the diff list: where the pointer lands and which cells are tinted (#1161).</summary>
+[Trait("Os", "Independent")]
 public class DiffTextSelectionTests
 {
     private const int Columns = 40;

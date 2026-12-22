@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Commits;
 
+[Trait("Os", "Independent")]
 public class FileChangeLettersTests
 {
     [Theory]

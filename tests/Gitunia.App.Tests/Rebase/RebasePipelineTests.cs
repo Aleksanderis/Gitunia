@@ -12,6 +12,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Rebase;
 
 // The rebase actions end to end: command -> reducer -> effect -> runner -> handler -> real git -> dialog -> result.
+[Trait("Os", "Independent")]
 public class RebasePipelineTests
 {
     [Fact]

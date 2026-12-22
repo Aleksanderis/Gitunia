@@ -6,6 +6,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Shell;
 
 // The quit guard through the real runner: the terminal layer only saves the session and stops the loop.
+[Trait("Os", "Independent")]
 public class QuitEffectTests
 {
     [Fact]

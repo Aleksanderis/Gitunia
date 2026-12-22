@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Sidebar;
 
+[Trait("Os", "Independent")]
 public class SidebarInputTests
 {
     // Built with git once per process and copied (TestRepository.FromTemplate, #1409).

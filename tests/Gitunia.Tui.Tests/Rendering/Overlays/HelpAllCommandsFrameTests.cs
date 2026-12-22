@@ -12,6 +12,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.Rendering.Overlays;
 
 /// <summary>Snapshots of the all-commands help tabs and the which-key popup at 80 columns (#838).</summary>
+[Trait("Os", "Independent")]
 public class HelpAllCommandsFrameTests
 {
     private const int ScreenHeight = 24;

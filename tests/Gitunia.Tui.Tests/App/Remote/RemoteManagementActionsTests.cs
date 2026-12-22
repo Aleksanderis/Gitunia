@@ -14,6 +14,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Remote;
 
 // The handler only turns keys into commands; the decisions are in RemoteReducerTests and the shared prompt tests.
+[Trait("Os", "Independent")]
 public class RemoteManagementActionsTests
 {
     private readonly Dispatcher _host;

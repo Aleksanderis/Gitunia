@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Screen;
 
+[Trait("Os", "Independent")]
 public class ScreenComposerTests
 {
     private static ScreenModel Model(int position, int loaded, bool isLoading = false, string pending = "", string message = "") =>

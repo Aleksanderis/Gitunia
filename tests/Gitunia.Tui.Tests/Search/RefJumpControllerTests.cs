@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Search;
 
+[Trait("Os", "Independent")]
 public class RefJumpControllerTests
 {
     private static GitRef Ref(string name, RefKind kind, int commit)

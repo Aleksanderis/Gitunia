@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Editing;
 
+[Trait("Os", "Independent")]
 public class MessageEditorTests
 {
     private const string Emoji = "\U0001F600";

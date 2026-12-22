@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Persistence;
 
+[Trait("Os", "Platform")]
 public class AtomicFileWriterTests
 {
     [Fact]

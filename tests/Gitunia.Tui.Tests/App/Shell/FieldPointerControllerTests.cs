@@ -15,6 +15,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Shell;
 
 // ux-mouse.md: a click on a filter that is shown but not being typed starts typing there, at the click.
+[Trait("Os", "Independent")]
 public sealed class FieldPointerControllerTests
 {
     private static readonly FieldPointer Click = new(FieldPointerKind.Place, 2);

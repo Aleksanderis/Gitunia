@@ -34,6 +34,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Blame;
 
 // The blame view through the real path: the input class, the reducer, the effect handler and real git.
+[Trait("Os", "Independent")]
 public sealed class BlameInputTests
 {
     private const int Width = 100;

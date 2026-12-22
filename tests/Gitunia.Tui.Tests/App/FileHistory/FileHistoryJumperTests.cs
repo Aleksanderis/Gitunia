@@ -11,6 +11,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.FileHistory;
 
+[Trait("Os", "Independent")]
 public class FileHistoryJumperTests
 {
     private readonly Dispatcher _host = new(AppState.Empty);

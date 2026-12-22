@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Sidebar;
 
+[Trait("Os", "Independent")]
 public sealed class SidebarEffectHandlerTests : IDisposable, ITabSessions
 {
     private static readonly TabId Tab = new(1);

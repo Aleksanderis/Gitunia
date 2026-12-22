@@ -10,6 +10,7 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 
 namespace Gitunia.Tui.Tests.Views.Lists;
 
+[Trait("Os", "Independent")]
 public class ListSourceJumpTests
 {
     [Fact]

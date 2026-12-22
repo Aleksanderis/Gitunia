@@ -7,6 +7,7 @@ using static Gitunia.Core.Tests.Worktrees.WorktreeTestData;
 namespace Gitunia.Core.Tests.Worktrees;
 
 // The removal of a worktree: refusals, the first confirm, the second one for uncommitted changes.
+[Trait("Os", "Independent")]
 public class WorktreeRemoveReducerTests
 {
     private static readonly string Linked = Sibling("wt");

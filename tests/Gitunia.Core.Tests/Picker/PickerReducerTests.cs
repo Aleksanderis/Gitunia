@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Picker;
 
+[Trait("Os", "Platform")]
 public class PickerReducerTests
 {
     private static PickerContext Context() => PickerFixtures.Context(

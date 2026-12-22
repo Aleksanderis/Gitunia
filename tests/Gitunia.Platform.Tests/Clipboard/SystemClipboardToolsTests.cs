@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Platform.Tests.Clipboard;
 
+[Trait("Os", "Platform")]
 public class SystemClipboardToolsTests
 {
     [Fact]

@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Tabs;
 
+[Trait("Os", "Platform")]
 public sealed class TabExistenceCheckerTests : IDisposable
 {
     private static readonly TimeSpan ShortTimeout = TimeSpan.FromMilliseconds(100);

@@ -199,10 +199,6 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 
 **UI:** Conflict editor keys beyond the #847 table (#840, owner): take-both is `m` (was `B`) and re-create is `Ctrl-x` (was `R`); `b` stays take-base. Why: the Shift-letter pairs were easy to hit by mistake and `R` is destructive. Existing `keys` entries are unaffected (they bind action ids).
 
-## 2026-10-31
-
-**Process:** Release tags only package (#899): the `v*` legs skip the build and test steps (the AOT publish still builds with warnings as errors), and the `release` job fails unless a successful `workflow_dispatch` run of `ci.yml` with both legs green exists for the tagged commit. Before tagging, run `gh workflow run ci.yml` and wait for green. Why: Native AOT cannot cross-compile, so the legs stay separate, but repeating the slow Windows suite on every tag buys nothing.
-
 ## 2026-11-01
 
 **Process:** The project keeps the name "Gitunia" (#896, owner). Why: the collision risk is small and a rename stays cheap before the first release. Re-check name availability and the package registries right before the repository goes public; `gitkeel` is the fallback.
@@ -210,13 +206,9 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 **UI:** Fetch, pull and push sit on `<space>f`, `<space>p`, `<space>P` (#918, owner); `<space>rf/rl/rp` stay as aliases and jump-to-ref moves to `<space>J`. Why: the most common remote actions deserve two strokes; no bare keys, no new picker key (`Ctrl-t` is named in the `<space>o` entry, hints and empty screen instead). Supersedes the `<space>f` jump and the "`<space>P` is push no more" notes of #840.
 **Process:** Supersedes the reasoning of the 2026-11-01 name entry (#919, owner): the third-party description is no longer relied on; the decision stands, the name "Gitunia" is kept and `gitkeel` stays the fallback. Check the package registries right before the repository goes public.
 
-**Process:** The release guard (#921, owner) starts the full CI run itself: it reuses a green `workflow_dispatch` run for the tagged commit, else awaits an active one or starts `ci.yml` (platform all) on the tag and watches it; only a red run fails the release. Supersedes the "run `gh workflow run ci.yml` before tagging" step of the #899 entry. Why: the first tag failed at the guard; tests still run once per release.
-
 **UI:** The main loop runs 100 iterations per second while the user works and 50 after 2 s without input (#909). Why: Terminal.Gui wakes three threads per iteration even when idle (idle CPU ~2.4% at 100, ~1.5% at 50) and the first key after a pause costs about 9 ms more; the full rate stays for key latency. Numbers: `docs/performance.md`, "Idle CPU".
 
 **UI:** The idle main-loop rate is 5 iterations per second, down from 50 (#1209, owner: stopgap). Why: Terminal.Gui writes cursor home + hide every iteration (47/s at 50/s, 51 per 10 s at 5/s); the first key after 2 s idle costs about +70 ms median (+90 ms worst) and background results shown on an idle screen can wait up to ~200 ms. Supersedes the 50/s part of the #909 entry; the active rate stays 100/s. The real fix is upstream (#1218). Numbers: `docs/internal/performance.md`, "Idle output". Superseded (#1218): Linux and macOS idle at 25/s.
-
-**Process:** The release guard is replaced by a `check` job (#937, owner): on a `v*` tag it only looks for a green full run for the tagged commit. Green: the legs only package; not green or lookup error: the same tag run builds and tests first. It never starts or awaits a run. Supersedes the #921 entry. Why: `gh run watch` billed runner minutes while waiting.
 
 **Process:** Linux packages (#942): `.deb`, `.rpm` and the Arch `.pkg.tar.zst` (#966) are built by nfpm (`scripts/package-linux.sh`, `scripts/nfpm.yaml`) in the Linux leg on tags, nfpm installed with `go install` at a pinned version. nfpm 2.43 only expands `${BINARY}` in `contents.src` with `expand: true` (without it every format fails with "glob failed"). Why: one config for all formats, no distro tooling or container on the runner; building from source avoids trusting an unverified download.
 
@@ -382,3 +374,7 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 **UI:** Discarding a conflicted file is one dialog with `Enter resolve`, `d discard my changes`, `Esc cancel` (#1592, owner). It deviates from "destructive actions go through Confirm mode (`y`/`n`)" and from #1480's "no restore note": the same key press asks to resolve or discard, so `Enter` must stay the safe choice, and the dialog says whether a stash still holds the changes because that decides whether anything is lost. No second Confirm. With an operation in progress discard is not offered; abort is the way out.
 
 **UI:** While a dialog is open the status bar shows the Confirm badge and no key hints (#1592, owner: keys only in the dialog).
+
+**Testing:** Every test class is marked logic (`Os=Independent`, Linux only) or platform (`Os=Platform`, every system), and an unmarked class fails its project (#1607, owner). Real git that only feeds our logic is logic. Supersedes the "unmarked means it runs on Windows" default of #637.
+
+**Process:** `release.yml` also reuses a green `push` run of `ci.yml` on `main` (#1607, owner): such a run does everything an `all` dispatch does, and the `check` job requires the AOT publish step of both x64 legs to have run. Supersedes the dispatch-only part of the #1295 entry.

@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Picker;
 
+[Trait("Os", "Independent")]
 public class PickerListPlanTests
 {
     private const int TallBudget = PickerListPlan.MaximumListRows;

@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Rebase;
 
+[Trait("Os", "Platform")]
 public class RebaseTodoTests
 {
     private static readonly RebaseTodoCommit[] Range =

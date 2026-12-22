@@ -29,6 +29,7 @@ namespace Gitunia.Tui.Tests.Rendering.Overlays;
 // top, one down, in the middle, one before the end and at the end, at several window sizes, and the row the frame
 // highlights must be the selected one. Empty lists show no highlighted row (editors and the conflict editor keep their
 // cursor on a line that is not an item).
+[Trait("Os", "Independent")]
 public partial class ListWindowContractTests
 {
     private const string Prefix = "item";

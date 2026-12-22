@@ -14,6 +14,7 @@ namespace Gitunia.Tui.Tests.Views;
 
 // ux-mouse.md: a click outside an open overlay closes it, like Esc, wherever it lands (a pane, a title row, the banner,
 // the status bar), and a click on a hint of the frame runs the action of its key.
+[Trait("Os", "Independent")]
 public sealed class OverlayClickOutsideTests
 {
     private const int StatusWidth = 80;

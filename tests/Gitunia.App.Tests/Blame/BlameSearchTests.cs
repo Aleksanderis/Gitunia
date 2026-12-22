@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Blame;
 
+[Trait("Os", "Independent")]
 public class BlameSearchTests
 {
     private static readonly DateTimeOffset Time = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);

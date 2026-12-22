@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Merge;
 
+[Trait("Os", "Independent")]
 public class MergeWriterTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

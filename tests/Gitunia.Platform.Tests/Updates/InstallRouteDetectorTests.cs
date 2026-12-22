@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Platform.Tests.Updates;
 
+[Trait("Os", "Platform")]
 public class InstallRouteDetectorTests
 {
     private const string ArchRelease = "NAME=\"Arch Linux\"\nID=arch\n";

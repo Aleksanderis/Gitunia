@@ -18,6 +18,7 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 namespace Gitunia.App.Tests.Discard;
 
 // The handler is the only place that throws changes away. A fake discarder shows what git is asked; real git shows it works.
+[Trait("Os", "Independent")]
 public class DiscardEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

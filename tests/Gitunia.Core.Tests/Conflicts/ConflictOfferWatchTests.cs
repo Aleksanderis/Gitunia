@@ -13,6 +13,7 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 namespace Gitunia.Core.Tests.Conflicts;
 
 // Which results ask for a look at the working tree, so the dialog is only raised for conflicts an action brought.
+[Trait("Os", "Independent")]
 public class ConflictOfferWatchTests
 {
     [Fact]

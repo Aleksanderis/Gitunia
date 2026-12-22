@@ -12,6 +12,7 @@ using static Gitunia.Core.Tests.Worktrees.WorktreeTestData;
 namespace Gitunia.Core.Tests.Worktrees;
 
 // Switching to a worktree and opening one as a tab, and the overview that the poller reads.
+[Trait("Os", "Independent")]
 public class WorktreeSwitchReducerTests
 {
     private static readonly string Linked = Sibling("wt");

@@ -24,6 +24,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Startup;
 
 /// <summary>The <c>Uncommitted changes</c> row in a composed and wired shell: key, mouse and commit actions (#1557).</summary>
+[Trait("Os", "Platform")]
 public sealed class UncommittedRowShellTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("gitunia-uncommitted-").FullName;

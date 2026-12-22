@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Blobs;
 
+[Trait("Os", "Independent")]
 public class BlobReaderTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

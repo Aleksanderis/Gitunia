@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Graph;
 
+[Trait("Os", "Independent")]
 public class GraphLayoutGitTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Pick;
 
+[Trait("Os", "Independent")]
 public class PickCommitReaderTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

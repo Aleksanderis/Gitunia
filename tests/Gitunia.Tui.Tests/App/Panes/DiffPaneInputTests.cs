@@ -32,6 +32,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Panes;
 
+[Trait("Os", "Independent")]
 public class DiffPaneInputTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

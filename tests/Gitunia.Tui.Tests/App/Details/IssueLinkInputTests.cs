@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Details;
 
+[Trait("Os", "Independent")]
 public class IssueLinkInputTests
 {
     private readonly Dispatcher _host = new(AppState.Empty);

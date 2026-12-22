@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Diff;
 
+[Trait("Os", "Platform")]
 public class DiffPatchWriterTests
 {
     private const string Header = "diff --git a/src/app.txt b/src/app.txt\nindex 1111111..2222222 100644\n--- a/src/app.txt\n+++ b/src/app.txt\n";

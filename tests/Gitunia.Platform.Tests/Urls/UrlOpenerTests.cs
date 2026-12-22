@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Platform.Tests.Urls;
 
+[Trait("Os", "Platform")]
 public class UrlOpenerTests
 {
     [Theory]

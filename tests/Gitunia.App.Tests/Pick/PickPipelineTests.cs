@@ -13,6 +13,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Pick;
 
 // Cherry-pick and revert end to end: command -> reducer -> effect -> runner -> handler -> real git -> result.
+[Trait("Os", "Independent")]
 public class PickPipelineTests
 {
     [Fact]

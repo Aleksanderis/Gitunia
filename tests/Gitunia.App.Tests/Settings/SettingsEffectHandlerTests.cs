@@ -11,6 +11,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Settings;
 
 // Real files in a temporary folder: the handler is the only place that reads and writes config.json for the screen.
+[Trait("Os", "Platform")]
 public sealed class SettingsEffectHandlerTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("gitunia-settings-handler-").FullName;

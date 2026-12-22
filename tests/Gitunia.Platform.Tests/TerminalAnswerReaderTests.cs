@@ -2,6 +2,7 @@ using Xunit;
 
 namespace Gitunia.Platform.Tests;
 
+[Trait("Os", "Platform")]
 public class TerminalAnswerReaderTests
 {
     private static readonly TimeSpan Generous = TimeSpan.FromSeconds(5);

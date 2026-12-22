@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Worktrees;
 
+[Trait("Os", "Platform")]
 public class WorktreeWriterTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

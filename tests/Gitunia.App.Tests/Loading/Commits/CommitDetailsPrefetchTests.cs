@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Loading.Commits;
 
+[Trait("Os", "Independent")]
 public class CommitDetailsPrefetchTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

@@ -22,6 +22,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Clipboard;
 
 /// <summary>A selection the pointer finished is copied when the setting is on, and only then.</summary>
+[Trait("Os", "Platform")]
 public sealed class CopyOnSelectTests : IDisposable
 {
     private readonly Dispatcher _host = new(AppState.Empty);

@@ -14,6 +14,7 @@ using Xunit;
 namespace Gitunia.Core.Tests.Creation;
 
 // Clone and init from the picker through the root reducer: the questions are shell prompts, the work is effects.
+[Trait("Os", "Platform")]
 public class CreationReducerTests
 {
     private static readonly DateTimeOffset Start = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);

@@ -11,6 +11,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Search;
 
+[Trait("Os", "Independent")]
 public class SearchControllerTests
 {
     private const int NeedleInterval = 4000;

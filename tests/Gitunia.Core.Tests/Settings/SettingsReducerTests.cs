@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Settings;
 
+[Trait("Os", "Platform")]
 public class SettingsReducerTests
 {
     private static readonly string Root = Path.GetPathRoot(Path.GetTempPath())!;

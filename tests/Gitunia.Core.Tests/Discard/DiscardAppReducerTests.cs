@@ -20,6 +20,7 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 namespace Gitunia.Core.Tests.Discard;
 
 // The discard reducer inside the root reducer: running marks, exclusion, the range, and a dialog that outlives its tab.
+[Trait("Os", "Independent")]
 public class DiscardAppReducerTests
 {
     [Fact]

@@ -19,6 +19,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Clipboard;
 
+[Trait("Os", "Independent")]
 public class DetailPathCopierTests : IDisposable
 {
     private readonly StringWriter _terminal = new();

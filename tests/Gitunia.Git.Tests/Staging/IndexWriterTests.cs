@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Staging;
 
+[Trait("Os", "Platform")]
 public class IndexWriterTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

@@ -34,6 +34,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Conflicts;
 
 // Real git on temp repositories through the input, the reducers and the effect handler, the real reader and writer.
+[Trait("Os", "Independent")]
 public class ConflictEditorInputTests
 {
     private const string ConflictPath = "conflict.txt";

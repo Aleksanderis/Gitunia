@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Views;
 
+[Trait("Os", "Independent")]
 public class PaneGeometryBannerTests
 {
     [Theory]

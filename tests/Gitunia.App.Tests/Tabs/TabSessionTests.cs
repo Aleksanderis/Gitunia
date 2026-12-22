@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Tabs;
 
+[Trait("Os", "Platform")]
 public class TabSessionTests
 {
     [Fact]

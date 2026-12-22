@@ -14,6 +14,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Hints;
 
+[Trait("Os", "Independent")]
 public class HintSetTests
 {
     public static TheoryData<PaneKind> Panes() => [.. Enum.GetValues<PaneKind>()];

@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Keymap;
 
+[Trait("Os", "Independent")]
 public class KeymapDocumentationTests
 {
     private static readonly HashSet<string> UnboundActions = [.. ActionCatalog.NoDefaultKey.Select(action => action.Value)];

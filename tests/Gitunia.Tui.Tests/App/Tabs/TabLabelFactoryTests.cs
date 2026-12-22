@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Tabs;
 
+[Trait("Os", "Platform")]
 public class TabLabelFactoryTests
 {
     private static string Root(params string[] segments) => Path.Combine([Path.GetTempPath(), "label-tests", .. segments]);

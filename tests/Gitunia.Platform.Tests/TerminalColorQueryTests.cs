@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Platform.Tests;
 
+[Trait("Os", "Platform")]
 public class TerminalColorQueryTests
 {
     [Theory]

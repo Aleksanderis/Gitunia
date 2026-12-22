@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App;
 
+[Trait("Os", "Independent")]
 public class UpstreamGoneFrameTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

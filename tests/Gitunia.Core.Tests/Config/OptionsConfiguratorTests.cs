@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Config;
 
+[Trait("Os", "Platform")]
 public sealed class OptionsConfiguratorTests
 {
     private static readonly string Home = Path.Combine(Path.GetTempPath(), "gitunia-home");

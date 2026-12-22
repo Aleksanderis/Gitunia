@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.ExternalTools;
 
+[Trait("Os", "Platform")]
 public class ExternalToolCommandsTests
 {
     [Fact]

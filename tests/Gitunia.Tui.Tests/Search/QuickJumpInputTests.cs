@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Search;
 
+[Trait("Os", "Independent")]
 public class QuickJumpInputTests
 {
     private static CommitGraph Graph() => CommitFactory.Graph(

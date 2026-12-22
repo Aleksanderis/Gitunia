@@ -11,6 +11,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Clipboard;
 
+[Trait("Os", "Independent")]
 public class RangeTextBuilderTests
 {
     [Fact]

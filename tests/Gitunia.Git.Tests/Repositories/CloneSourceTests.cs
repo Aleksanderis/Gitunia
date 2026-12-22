@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Repositories;
 
+[Trait("Os", "Platform")]
 public class CloneSourceTests
 {
     private static readonly string Base = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "base"));

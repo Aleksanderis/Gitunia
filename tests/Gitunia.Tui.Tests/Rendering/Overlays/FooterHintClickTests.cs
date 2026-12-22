@@ -22,6 +22,7 @@ namespace Gitunia.Tui.Tests.Rendering.Overlays;
 
 // The contract of HintSet on every surface that draws it in a footer: the footer shows the declared hints, and every
 // hint with an action is a click target of the frame that runs the same action as its key.
+[Trait("Os", "Independent")]
 public class FooterHintClickTests
 {
     private const int FooterFromEnd = 2;

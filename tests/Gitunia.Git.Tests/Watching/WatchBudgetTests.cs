@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Watching;
 
+[Trait("Os", "Platform")]
 public class WatchBudgetTests
 {
     [Fact]

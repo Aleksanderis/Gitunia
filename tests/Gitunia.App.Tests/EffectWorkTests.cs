@@ -2,6 +2,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests;
 
+[Trait("Os", "Independent")]
 public class EffectWorkTests
 {
     private const string Succeeded = "succeeded";

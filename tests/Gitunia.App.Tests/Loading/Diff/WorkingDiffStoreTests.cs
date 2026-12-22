@@ -10,6 +10,7 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 
 namespace Gitunia.App.Tests.Loading.Diff;
 
+[Trait("Os", "Independent")]
 public class WorkingDiffStoreTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

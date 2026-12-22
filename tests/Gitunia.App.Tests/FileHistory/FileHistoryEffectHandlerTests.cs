@@ -18,6 +18,7 @@ using Xunit;
 namespace Gitunia.App.Tests.FileHistory;
 
 // Real git on temporary repositories: the handler is the only place that reads file histories.
+[Trait("Os", "Independent")]
 public class FileHistoryEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

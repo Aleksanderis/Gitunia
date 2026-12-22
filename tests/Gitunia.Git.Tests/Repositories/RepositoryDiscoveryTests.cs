@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Repositories;
 
+[Trait("Os", "Platform")]
 public class RepositoryDiscoveryTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

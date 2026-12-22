@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Updates;
 
+[Trait("Os", "Platform")]
 public sealed class ReleaseClientTests : IDisposable
 {
     private readonly FakeReleaseServer _server = new();

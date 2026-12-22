@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Overlays;
 
+[Trait("Os", "Independent")]
 public class PickerInputTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);

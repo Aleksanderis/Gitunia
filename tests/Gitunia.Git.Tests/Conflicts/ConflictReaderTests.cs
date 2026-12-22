@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Conflicts;
 
+[Trait("Os", "Independent")]
 public class ConflictReaderTests
 {
     private const string ConflictPath = "conflict.txt";

@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Compare;
 
+[Trait("Os", "Independent")]
 public sealed class CompareEffectHandlerTests : IDisposable, ITabSessions
 {
     private static readonly TabId Tab = new(1);

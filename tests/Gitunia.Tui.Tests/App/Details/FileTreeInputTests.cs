@@ -26,6 +26,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Details;
 
+[Trait("Os", "Independent")]
 public class FileTreeInputTests : IDisposable
 {
     private static readonly string[] Paths =

@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Trees;
 
+[Trait("Os", "Platform")]
 public class CommitTreeReaderTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

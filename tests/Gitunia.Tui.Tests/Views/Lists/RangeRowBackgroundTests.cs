@@ -13,6 +13,7 @@ using Attribute = Terminal.Gui.Drawing.Attribute;
 namespace Gitunia.Tui.Tests.Views.Lists;
 
 /// <summary>Draws a diff list with a Visual range and reads the cells back (#814).</summary>
+[Trait("Os", "Independent")]
 public class RangeRowBackgroundTests
 {
     private const int Columns = 30;

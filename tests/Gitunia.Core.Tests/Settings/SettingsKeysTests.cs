@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Settings;
 
+[Trait("Os", "Independent")]
 public class SettingsKeysTests
 {
     [Theory]

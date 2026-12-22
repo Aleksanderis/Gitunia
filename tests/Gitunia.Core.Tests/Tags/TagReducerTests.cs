@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Tags;
 
+[Trait("Os", "Independent")]
 public class TagReducerTests
 {
     private const string Commit = "1111111111111111111111111111111111111111";

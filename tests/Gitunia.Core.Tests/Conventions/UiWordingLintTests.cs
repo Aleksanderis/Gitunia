@@ -9,6 +9,7 @@ namespace Gitunia.Core.Tests.Conventions;
 /// the no-match, nothing, unchanged and loading texts live in <c>UiTexts</c>, the hash length in <c>ShortHash</c>, and
 /// counts go through <c>CountText.Plural</c>.
 /// </summary>
+[Trait("Os", "Independent")]
 public sealed partial class UiWordingLintTests
 {
     private static readonly string[] SourceProjects = ["Gitunia.Core", "Gitunia.App", "Gitunia.Tui"];

@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.IssueLinks;
 
+[Trait("Os", "Independent")]
 public class IssueLinkEffectHandlerTests
 {
     private const string Url = "https://example.org/1";

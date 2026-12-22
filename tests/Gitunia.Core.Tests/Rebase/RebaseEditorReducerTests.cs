@@ -19,6 +19,7 @@ using static Gitunia.Core.Tests.Rebase.RebaseTestData;
 namespace Gitunia.Core.Tests.Rebase;
 
 // The pure transitions of the interactive rebase editor: state + command -> state + effects, no git, no terminal.
+[Trait("Os", "Independent")]
 public class RebaseEditorReducerTests
 {
     private const string First = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

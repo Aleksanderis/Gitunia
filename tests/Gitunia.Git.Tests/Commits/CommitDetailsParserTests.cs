@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Commits;
 
+[Trait("Os", "Independent")]
 public class CommitDetailsParserTests
 {
     private static readonly string Hash = new('a', 40);

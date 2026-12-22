@@ -13,6 +13,7 @@ namespace Gitunia.App.Tests.Ignore;
 
 // The handler is the only place that writes .gitignore: a fake writer shows what it is asked, the order shows when the
 // tab is freed.
+[Trait("Os", "Independent")]
 public class IgnoreEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

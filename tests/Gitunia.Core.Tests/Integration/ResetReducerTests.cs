@@ -12,6 +12,7 @@ using static Gitunia.Core.Tests.Integration.IntegrationFixtures;
 
 namespace Gitunia.Core.Tests.Integration;
 
+[Trait("Os", "Independent")]
 public class ResetReducerTests
 {
     private const string Target = "2222222222222222222222222222222222222222";

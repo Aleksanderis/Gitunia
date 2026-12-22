@@ -11,6 +11,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Diff;
 
+[Trait("Os", "Platform")]
 public class WorkingDiffReaderTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

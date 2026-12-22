@@ -4,6 +4,7 @@ using Gitunia.Tui.Views.Theme;
 
 namespace Gitunia.Tui.Tests.Views;
 
+[Trait("Os", "Independent")]
 public class MainViewTests
 {
     [Fact]

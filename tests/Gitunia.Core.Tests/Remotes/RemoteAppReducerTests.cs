@@ -14,6 +14,7 @@ using Xunit;
 namespace Gitunia.Core.Tests.Remotes;
 
 // The remote reducer inside the root reducer: running marks, dropped late commands and the open dialog.
+[Trait("Os", "Independent")]
 public class RemoteAppReducerTests
 {
     private static readonly ConfirmPrompt RemovePrompt =

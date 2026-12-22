@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Execution;
 
+[Trait("Os", "Platform")]
 public sealed class GitExecutableLocatorTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"gitunia-locator-{Guid.NewGuid():N}");

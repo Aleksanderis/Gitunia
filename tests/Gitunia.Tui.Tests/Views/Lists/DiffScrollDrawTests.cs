@@ -14,6 +14,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.Views.Lists;
 
 /// <summary>What the pane draws when the text of a diff is scrolled sideways (#1528).</summary>
+[Trait("Os", "Independent")]
 public class DiffScrollDrawTests
 {
     private const int Columns = 60;

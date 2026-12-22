@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Persistence;
 
+[Trait("Os", "Platform")]
 public class SessionDocumentMapperTests
 {
     private const string CommitHex = "0123456789abcdef0123456789abcdef01234567";

@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Blame;
 
+[Trait("Os", "Platform")]
 public class BlameReaderTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

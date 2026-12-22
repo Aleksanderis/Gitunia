@@ -16,6 +16,7 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 namespace Gitunia.Tui.Tests.App.WorkingTree;
 
 // The view class only turns keys and requests into commands; what they do is the Core reducer's tests.
+[Trait("Os", "Independent")]
 public class StagingActionsTests
 {
     [Fact]

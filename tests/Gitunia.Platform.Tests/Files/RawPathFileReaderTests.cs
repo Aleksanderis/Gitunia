@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Platform.Tests.Files;
 
+[Trait("Os", "Platform")]
 public class RawPathFileReaderTests
 {
     [Fact]

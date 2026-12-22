@@ -14,6 +14,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Conflicts;
 
 // Real git on temporary repositories: the handler is the only place that reads, writes or re-creates the file.
+[Trait("Os", "Independent")]
 public class ConflictEffectHandlerTests
 {
     private const string ConflictPath = "conflict.txt";

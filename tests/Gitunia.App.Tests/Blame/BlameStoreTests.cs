@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Blame;
 
+[Trait("Os", "Independent")]
 public class BlameStoreTests
 {
     [Fact]

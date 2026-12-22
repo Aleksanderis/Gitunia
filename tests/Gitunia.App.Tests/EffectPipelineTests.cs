@@ -46,6 +46,7 @@ using Xunit;
 namespace Gitunia.App.Tests;
 
 // The pilot feature (tags) end to end: command -> reducer -> effect -> runner -> handler -> real git -> result command.
+[Trait("Os", "Independent")]
 public class EffectPipelineTests
 {
     [Fact]

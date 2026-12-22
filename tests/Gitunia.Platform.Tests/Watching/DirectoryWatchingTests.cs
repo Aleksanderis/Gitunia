@@ -9,6 +9,7 @@ namespace Gitunia.Platform.Tests.Watching;
 /// One class, so its tests run one after another: they count the inotify instances of the test process, and no other
 /// test here creates any.
 /// </summary>
+[Trait("Os", "Platform")]
 public sealed class DirectoryWatchingTests : IDisposable
 {
     private const string InotifyLink = "anon_inode:inotify";

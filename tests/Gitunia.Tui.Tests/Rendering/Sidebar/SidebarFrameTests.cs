@@ -11,6 +11,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Sidebar;
 
+[Trait("Os", "Independent")]
 public class SidebarFrameTests
 {
     private static readonly ScreenModel Model = new("repo", "main", 1, 1, "NORMAL", string.Empty, 1, 2, false, string.Empty);

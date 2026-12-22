@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Loading.Graph;
 
+[Trait("Os", "Platform")]
 public sealed class GraphPrefetchTests : IDisposable
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);

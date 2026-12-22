@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Reset;
 
+[Trait("Os", "Independent")]
 public class ResetWriterTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

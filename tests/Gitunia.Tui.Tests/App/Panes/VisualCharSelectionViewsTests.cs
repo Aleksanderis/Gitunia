@@ -25,6 +25,7 @@ namespace Gitunia.Tui.Tests.App.Panes;
 /// Character-wise selection in wrapped and side-by-side diffs and in the Details tab: keys, the pointer and what is
 /// copied (#1167).
 /// </summary>
+[Trait("Os", "Independent")]
 public sealed class VisualCharSelectionViewsTests : IDisposable
 {
     private const int PaneWidth = 40;

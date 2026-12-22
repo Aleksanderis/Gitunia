@@ -23,6 +23,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Compare;
 
+[Trait("Os", "Independent")]
 public sealed class CompareInputTests : IDisposable, ICompareSource, ITabSessions
 {
     private readonly FakeCommitDetailsReader _reader = FakeCommitDetailsReader.Chain(3);

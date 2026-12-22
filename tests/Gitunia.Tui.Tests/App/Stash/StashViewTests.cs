@@ -28,6 +28,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Stash;
 
+[Trait("Os", "Independent")]
 public class StashViewTests
 {
     [Fact]

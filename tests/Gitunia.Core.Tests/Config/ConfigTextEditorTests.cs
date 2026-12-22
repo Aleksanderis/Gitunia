@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Config;
 
+[Trait("Os", "Platform")]
 public class ConfigTextEditorTests
 {
     private const string Quoted = "\"square\"";

@@ -12,6 +12,7 @@ using Xunit;
 namespace Gitunia.Core.Tests.Workspaces;
 
 // The tab, pin and picker actions through the root reducer, as the terminal layer sends them.
+[Trait("Os", "Platform")]
 public class WorkspaceActionReducerTests
 {
     private static readonly DateTimeOffset Start = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);

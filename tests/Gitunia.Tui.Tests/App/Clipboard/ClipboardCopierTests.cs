@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Clipboard;
 
+[Trait("Os", "Platform")]
 public class ClipboardCopierTests
 {
     [Fact]

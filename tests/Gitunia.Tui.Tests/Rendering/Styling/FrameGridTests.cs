@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Styling;
 
+[Trait("Os", "Independent")]
 public class FrameGridTests
 {
     private const int Width = 100;

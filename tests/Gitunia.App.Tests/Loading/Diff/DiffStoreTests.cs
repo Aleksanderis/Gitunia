@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Loading.Diff;
 
+[Trait("Os", "Independent")]
 public class DiffStoreTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

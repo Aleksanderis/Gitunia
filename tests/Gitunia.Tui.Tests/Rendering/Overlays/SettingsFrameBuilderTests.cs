@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Overlays;
 
+[Trait("Os", "Independent")]
 public class SettingsFrameBuilderTests
 {
     private const string Home = "/home/user";

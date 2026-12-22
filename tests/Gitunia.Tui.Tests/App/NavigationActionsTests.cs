@@ -25,6 +25,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App;
 
+[Trait("Os", "Independent")]
 public class NavigationActionsTests
 {
     private const int CommitCount = 5;

@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Shell;
 
+[Trait("Os", "Independent")]
 public sealed class ApplicationDisposerTests
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);

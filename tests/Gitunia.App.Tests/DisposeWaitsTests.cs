@@ -59,6 +59,7 @@ using Xunit;
 namespace Gitunia.App.Tests;
 
 // Background work that is not a refresh (#1260): the shutdown must wait for each kind until its process is gone.
+[Trait("Os", "Platform")]
 public class DisposeWaitsTests
 {
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(10);

@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Updates;
 
+[Trait("Os", "Platform")]
 public class ReleaseTargetTests
 {
     [Theory]

@@ -18,6 +18,7 @@ namespace Gitunia.Tui.Tests.App.Branches;
 
 // The handlers only turn keys into commands and draw the popup from state; the decisions are in the Core
 // BranchReducer tests and PromptReducerTests, the git work in the App BranchEffectHandler tests.
+[Trait("Os", "Independent")]
 public class BranchActionsTests
 {
     private const string SelectNotice = "Select a local branch (sidebar) or a commit with one branch on it";

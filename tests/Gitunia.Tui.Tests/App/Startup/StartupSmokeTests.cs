@@ -18,6 +18,7 @@ namespace Gitunia.Tui.Tests.App.Startup;
 /// <see cref="TuiApplication.Run"/>) on a headless driver and draws its first frame once. Constructor-order crashes
 /// (a null field used by a callback, a key controller used before it exists) throw here instead of on the first start.
 /// </summary>
+[Trait("Os", "Platform")]
 public class StartupSmokeTests
 {
     [Fact]

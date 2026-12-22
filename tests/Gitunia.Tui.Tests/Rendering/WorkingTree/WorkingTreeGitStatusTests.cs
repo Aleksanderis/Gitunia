@@ -8,6 +8,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.Rendering.WorkingTree;
 
 /// <summary>The acceptance of #29: the two lists show what <c>git status</c> reports, on repositories with renames and conflicts.</summary>
+[Trait("Os", "Independent")]
 public class WorkingTreeGitStatusTests
 {
     private const int ListWidth = 80;

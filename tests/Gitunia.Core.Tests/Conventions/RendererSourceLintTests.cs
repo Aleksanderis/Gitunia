@@ -8,6 +8,7 @@ namespace Gitunia.Core.Tests.Conventions;
 /// Source-level guards of the colour roles (#1449). Heuristics, not proofs: a key label line must sit in a file that draws keys and near
 /// a "key" name; the glyph lint polices the box, arrow, check, cross and bullet characters listed in its pattern.
 /// </summary>
+[Trait("Os", "Independent")]
 public partial class RendererSourceLintTests
 {
     private const int KeyContextLines = 6;

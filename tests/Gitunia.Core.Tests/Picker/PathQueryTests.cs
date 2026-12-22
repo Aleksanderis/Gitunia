@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Picker;
 
+[Trait("Os", "Platform")]
 public class PathQueryTests
 {
     [Theory]

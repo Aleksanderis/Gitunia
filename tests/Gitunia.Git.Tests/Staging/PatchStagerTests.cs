@@ -13,6 +13,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Staging;
 
+[Trait("Os", "Platform")]
 public class PatchStagerTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

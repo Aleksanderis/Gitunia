@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Updates;
 
+[Trait("Os", "Platform")]
 public sealed class UpdateCheckEffectHandlerTests : IDisposable
 {
     private readonly string _stateDirectory = Path.Combine(Path.GetTempPath(), $"gitunia-update-handler-{Guid.NewGuid():N}");

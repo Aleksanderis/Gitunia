@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Branches;
 
+[Trait("Os", "Independent")]
 public class BranchWriterTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

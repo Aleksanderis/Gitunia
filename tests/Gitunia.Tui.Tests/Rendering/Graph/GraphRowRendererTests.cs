@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Graph;
 
+[Trait("Os", "Independent")]
 public class GraphRowRendererTests
 {
     // The short hash of commit number n is n in seven hex digits (CommitFactory.Id).

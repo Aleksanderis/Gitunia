@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.ExternalTools;
 
+[Trait("Os", "Independent")]
 public class ExternalToolReducerTests
 {
     private const string Commit = "1111111111111111111111111111111111111111";

@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Files;
 
+[Trait("Os", "Independent")]
 public class PathRowLayoutTests
 {
     private const string Ellipsis = "…";

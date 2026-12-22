@@ -9,6 +9,7 @@ using static Gitunia.Git.Tests.Discard.DiscardSupport;
 
 namespace Gitunia.Git.Tests.Discard;
 
+[Trait("Os", "Platform")]
 public class PatchDiscarderTests
 {
     private static readonly PatchDiscarder Discarder =

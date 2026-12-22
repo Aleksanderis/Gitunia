@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Loading.Commits;
 
+[Trait("Os", "Independent")]
 public class CommitDetailsStoreTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

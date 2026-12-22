@@ -15,6 +15,7 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 namespace Gitunia.Core.Tests.Ignore;
 
 // The ignore reducer inside the root reducer: the prompt, the running mark and a result for a closed tab.
+[Trait("Os", "Independent")]
 public class IgnoreAppReducerTests
 {
     [Fact]

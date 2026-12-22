@@ -12,6 +12,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Picker;
 
 // Real git and real directories for the discovery and the scan; a scripted file system for the slow listings.
+[Trait("Os", "Platform")]
 public class PickerEffectHandlerTests
 {
     [Fact]

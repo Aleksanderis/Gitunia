@@ -19,6 +19,7 @@ namespace Gitunia.Tui.Tests.App.Rebase;
 
 // The handler only translates keys into commands; the decisions are in RebaseReducerTests and
 // QuickRebaseReducerTests.
+[Trait("Os", "Independent")]
 public class RebaseActionsTests
 {
     private const string Commit = "1111111111111111111111111111111111111111";

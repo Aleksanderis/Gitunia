@@ -18,6 +18,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Worktrees;
 
 // The worktree feature end to end: command -> reducer -> effect -> runner -> handler -> real git -> result -> refresh.
+[Trait("Os", "Platform")]
 public class WorktreePipelineTests
 {
     private static readonly WorktreeTarget Nothing = new(null, null, null, null, null);

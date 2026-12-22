@@ -9,6 +9,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Shell;
 
 // A key through the real dispatcher and runner: the terminal layer only gets the handlers in order.
+[Trait("Os", "Independent")]
 public class RouteActionEffectTests
 {
     private static readonly InputFocus GraphFocus = new(OverlayKind.None, true);

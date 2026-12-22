@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.IssueTracker;
 
+[Trait("Os", "Platform")]
 public class IssueTrackerReaderTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

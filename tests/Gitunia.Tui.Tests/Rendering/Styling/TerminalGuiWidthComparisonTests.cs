@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Styling;
 
+[Trait("Os", "Platform")]
 public class TerminalGuiWidthComparisonTests(ITestOutputHelper output)
 {
     private const int LastCodePoint = 0x10FFFF;

@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Overlays;
 
+[Trait("Os", "Independent")]
 public class ContextMenuFrameBuilderTests
 {
     private const int GraphMenuGroups = 5;

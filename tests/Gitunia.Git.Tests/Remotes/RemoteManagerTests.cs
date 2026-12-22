@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Remotes;
 
+[Trait("Os", "Independent")]
 public class RemoteManagerTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

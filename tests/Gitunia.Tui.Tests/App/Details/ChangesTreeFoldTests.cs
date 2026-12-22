@@ -22,6 +22,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Details;
 
+[Trait("Os", "Independent")]
 public class ChangesTreeFoldTests : IDisposable
 {
     // Rows: 0 heading, 1 src/, 2 deep/, 3 x.cs, 4 a.cs, 5 b.cs, 6 top.txt.

@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.ExternalTools;
 
+[Trait("Os", "Platform")]
 public class ExternalToolRunnerTests
 {
     private static readonly RepositoryLocation Location = new("/r", "/r/.git", "/r/.git", false, false);

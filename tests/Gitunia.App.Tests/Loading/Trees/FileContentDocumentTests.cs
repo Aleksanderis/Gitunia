@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Loading.Trees;
 
+[Trait("Os", "Independent")]
 public class FileContentDocumentTests
 {
     private static DiffDocument Text(string text) =>

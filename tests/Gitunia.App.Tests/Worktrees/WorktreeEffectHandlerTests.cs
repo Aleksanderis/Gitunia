@@ -11,6 +11,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Worktrees;
 
 // Real git on temporary repositories: the handler is the only place that runs the worktree commands.
+[Trait("Os", "Platform")]
 public class WorktreeEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

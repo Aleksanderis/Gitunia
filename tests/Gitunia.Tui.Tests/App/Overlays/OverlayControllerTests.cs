@@ -15,6 +15,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Overlays;
 
+[Trait("Os", "Independent")]
 public sealed class OverlayControllerTests : IDisposable, IActionRoute
 {
     private readonly List<ActionId> _routed = [];

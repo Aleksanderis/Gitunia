@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Keymap;
 
+[Trait("Os", "Independent")]
 public class KeymapEngineTests
 {
     private static readonly string[] TypedKeys = ["j", "g", "<space>", "q", "5", "?", "G"];

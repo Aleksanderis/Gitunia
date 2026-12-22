@@ -14,6 +14,7 @@ using Xunit;
 namespace Gitunia.Core.Tests.Blame;
 
 // Visual ranges in the blame view: whole lines and characters of the code column, through the root reducer.
+[Trait("Os", "Independent")]
 public class BlameSelectionTests
 {
     private const int Page = 10;

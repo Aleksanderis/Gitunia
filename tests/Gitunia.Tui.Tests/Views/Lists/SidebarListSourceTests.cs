@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Views.Lists;
 
+[Trait("Os", "Independent")]
 public class SidebarListSourceTests
 {
     [Fact]
