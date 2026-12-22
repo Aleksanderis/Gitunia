@@ -3,7 +3,7 @@
 ## Reporting issues
 
 - Use the GitHub issue templates (bug report, feature request).
-- Check the [user guide](docs/user-guide.md) and the Features and "Not included" lists in the [README](README.md) first.
+- Check the [user guide](docs/user-guide.md) and the Features list in the [README](README.md) first.
 - One problem per issue. For a bug, include `gitunia --version`, your OS and terminal, and the steps to reproduce.
 - Report security problems privately: see [SECURITY.md](SECURITY.md).
 

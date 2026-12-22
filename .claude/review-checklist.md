@@ -2,7 +2,7 @@
 
 Read by the `reviewer` agent and by the implementer's self-review (via `.claude/workflow.md`, "Review checklist"). Gitunia-specific checks on top of the generic ones. Read only the rules files that match the diff.
 
-1. **Scope.** Nothing beyond the Features and "Not included" lists in `README.md`.
+1. **Scope.** Nothing beyond the Features list in `README.md`.
 2. **Git safety.** Destructive commands confirmed and undoable (reflog hint) where git allows; argument lists only, no shell string interpolation; no writes while only reading; `index.lock` contention handled; user config, hooks and credentials respected; no `GIT_*` env beyond `docs/git-layer.md`. Parsing edge cases: NUL separators, unicode, spaces, renames, detached/unborn HEAD, in-progress operations.
 3. **Layering.** Git -> Core -> App -> Tui. Core is pure (no console or process), App has no Terminal.Gui reference, only Tui touches the console, Tui has no git logic. No blocking calls on the UI thread; every git call is async, cancellable, has a timeout and takes an explicit repo/worktree path (no static or global "current repo").
 4. **Cross-platform.** No Linux-only APIs, paths or shell assumptions outside the platform abstraction; every platform branch covers all supported OSes or fails clearly; `Path` APIs, no hardcoded separators, `/dev/null` or `/tmp`.

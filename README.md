@@ -38,8 +38,6 @@ Terminal Git tools are great for quick staging and commits but awkward for many 
 - Follows your terminal's colour theme, or pick Catppuccin, Tokyo Night, Gruvbox and more, light and dark, in the settings screen
 - Select and copy exactly the text you want from a diff, by character or by line, with keys or the mouse (copies through the terminal clipboard, also over ssh)
 
-Not included: submodules, LFS UI, hosting-provider integration, plugins.
-
 ## Install
 
 Needs Git 2.43 or newer on your `PATH`. Linux x64 binaries run on any 64-bit x86 CPU (releases up to v0.22.0 may need AVX2, [#1559](https://github.com/Aleksanderis/Gitunia/issues/1559)).
