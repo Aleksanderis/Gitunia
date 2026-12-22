@@ -2,6 +2,7 @@
 Output demo.gif
 Output demo.webm
 Set Shell "bash"
+Set FontFamily "JetBrains Mono, JetBrainsMono Nerd Font Mono"
 Set FontSize 16
 Set Width 1800
 Set Height 1000
@@ -32,7 +33,8 @@ Type "G"
 Sleep 1200ms
 Type "gg"
 Sleep 800ms
-Type "jjjjkk"
+# Rest on a commit without a branch label: on a labelled one the switch key switches at once instead of opening the picker.
+Type "jjjjjkk"
 Sleep 700ms
 
 # Branch switch: the checkout picker.
