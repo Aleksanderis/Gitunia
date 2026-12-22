@@ -75,6 +75,19 @@ public class ClipboardPasterTests
     }
 
     [Fact]
+    public void GivenACopyNotYetLookedAt_WhenPastingAtOnce_ThenTheCopyIsPastedBeforeTheCallReturns()
+    {
+        _system.Text = "old";
+        _system.Held = new TaskCompletionSource<string?>();
+        _copier.Copy("mine", "4 characters");
+
+        _paster.Paste(before: false);
+
+        Assert.Equal([("mine", false)], _pasted);
+        Assert.Empty(_posted);
+    }
+
+    [Fact]
     public void GivenNothingCopiedAndAnEmptyClipboard_WhenPasting_ThenAWarningIsAllThatHappens()
     {
         Paste(before: false);
@@ -109,7 +122,10 @@ public class ClipboardPasterTests
         // Answers given once, before Text.
         public Queue<string> Reads { get; } = new();
 
+        // While set, reads do not finish until it does.
+        public TaskCompletionSource<string?>? Held { get; set; }
+
         public Task<string?> ReadAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(Reads.TryDequeue(out var read) ? read : Text);
+            Held?.Task ?? Task.FromResult(Reads.TryDequeue(out var read) ? read : Text);
     }
 }

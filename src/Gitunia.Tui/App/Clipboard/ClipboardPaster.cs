@@ -9,8 +9,8 @@ namespace Gitunia.Tui.App.Clipboard;
 /// Reads the clipboard off the UI thread and raises <see cref="Read"/> on it with the text. It gives the last copy made
 /// in Gitunia instead when the system clipboard cannot be read (over ssh, or without a clipboard tool), and when that
 /// copy never reached it (a terminal that ignores OSC 52): a read shortly after the copy does not return the copied text,
-/// and the clipboard has not changed since. A read that
-/// comes back after the focus moved is dropped.
+/// and the clipboard has not changed since. A paste made before that second look is the copy itself, given at once: the
+/// terminal may not have written it yet. A read that comes back after the focus moved is dropped.
 /// </summary>
 public sealed class ClipboardPaster
 {
@@ -61,7 +61,18 @@ public sealed class ClipboardPaster
 
     /// <summary>Starts a read.</summary>
     /// <param name="before">Passed on with the text.</param>
-    public void Paste(bool before) => _ = PasteAsync(before, Target());
+    public void Paste(bool before)
+    {
+        // Not waited for: keys typed during the wait would land before the pasted text.
+        if (_beforeCopy is { IsCompleted: false })
+        {
+            Deliver(_copier.LastCopied, isUnchanged: false, before, Target());
+
+            return;
+        }
+
+        _ = PasteAsync(before, Target());
+    }
 
     private async Task<string?> BeforeUnlandedCopyAsync(Task<string?> before, string copied)
     {
