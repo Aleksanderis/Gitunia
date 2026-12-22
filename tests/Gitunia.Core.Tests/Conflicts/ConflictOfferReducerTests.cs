@@ -2,9 +2,11 @@ using Gitunia.Core.Conflicts;
 using Gitunia.Core.Discard;
 using Gitunia.Core.Effects;
 using Gitunia.Core.Keymap;
+using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Operations;
 using Gitunia.Core.Prompts;
 using Gitunia.Core.Running;
+using Gitunia.Core.Shell;
 using Gitunia.Core.Status;
 using Gitunia.Core.Workspaces;
 using Gitunia.Core.Workspaces.Panes;
@@ -153,6 +155,22 @@ public class ConflictOfferReducerTests
         var post = Assert.IsType<PostStatusEffect>(Assert.Single(update.Effects));
         Assert.Equal(StatusSeverity.Warning, post.Severity);
         Assert.Contains("nothing was discarded", post.Text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void GivenAScreenTooSmallToReadTheDialog_WhenDIsPressed_ThenNothingIsDiscarded()
+    {
+        var (state, tab) = Opened(Conflict("c.txt"));
+        var tiny = new ScreenResizedCommand(new ScreenExtent(20, 5), DateTimeOffset.UnixEpoch);
+        state = AppReducer.Reduce(state, tiny).State;
+        var request = Ask(state, tab, Conflict("c.txt"), null).Request;
+        state = AppReducer.Reduce(state, new PromptRequestedCommand(request)).State;
+
+        var update = AppReducer.Reduce(state, new PromptKeyPressedCommand(new KeyEvent("d")));
+
+        var post = Assert.IsType<PostStatusEffect>(Assert.Single(update.Effects));
+        Assert.StartsWith("The screen is too small to ask", post.Text, StringComparison.Ordinal);
+        Assert.Null(update.State.Shell.Prompt);
     }
 
     [Fact]
