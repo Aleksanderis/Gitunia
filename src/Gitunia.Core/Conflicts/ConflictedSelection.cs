@@ -1,4 +1,3 @@
-using Gitunia.Core.Graph;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Workspaces.Panes;
@@ -41,18 +40,12 @@ public static class ConflictedSelection
     public static StatusEntry? ToOpen(RepositoryState tab) => UnderCursor(tab) ?? FindFirst(tab.WorkingTree);
 
     /// <summary>
-    /// The action <c>Enter</c> runs where the cursor is when it leads to resolving: the graph's conflicts row or a
-    /// conflicted file of the Unstaged list the editor takes. Null anywhere else.
+    /// The action <c>Enter</c> runs on a conflicted file of the Unstaged list the editor takes: it resolves, so its key
+    /// is the shortest way there. Null anywhere else.
     /// </summary>
     /// <param name="tab">The tab.</param>
-    /// <param name="graphRow">The row above the commits under the graph cursor, null on a commit.</param>
-    public static ActionId? EnterAction(RepositoryState tab, LeadingRowKind? graphRow)
+    public static ActionId? EnterAction(RepositoryState tab)
     {
-        if (tab.View is { Mode: TabViewMode.History, FocusedPane: PaneKind.Graph })
-        {
-            return graphRow == LeadingRowKind.Conflicts ? ActionIds.GraphOpenDetails : null;
-        }
-
         var isListed = tab.View is { Mode: TabViewMode.WorkingTree, FocusedPane: PaneKind.WorkingUnstaged };
         if (isListed && Find(tab.WorkingTree) is { } entry && ConflictEditorSupport.CanOpen(entry.Conflict))
         {

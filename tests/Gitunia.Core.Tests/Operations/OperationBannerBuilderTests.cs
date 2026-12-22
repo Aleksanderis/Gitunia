@@ -28,6 +28,26 @@ public class OperationBannerBuilderTests
     }
 
     [Fact]
+    public void GivenConflictsWithoutAnOperation_WhenBuilding_ThenTheRowSaysSoAndNamesResolve()
+    {
+        var banner = OperationBannerBuilder.Build(null, 2)!;
+
+        Assert.StartsWith("CONFLICTS", banner.PlainText, StringComparison.Ordinal);
+        Assert.Contains("2 ", banner.PlainText, StringComparison.Ordinal);
+        Assert.Equal("<space>gr resolve", banner.Hint!.Text);
+        Assert.Empty(banner.Chips);
+    }
+
+    [Fact]
+    public void GivenTheCursorWhereEnterResolves_WhenBuilding_ThenTheHintNamesEnter()
+    {
+        var banner = OperationBannerBuilder.Build(null, 1, enterAction: ActionIds.WorkingTreeOpenDiff)!;
+
+        Assert.Equal("Enter resolve", banner.Hint!.Text);
+        Assert.Equal(ActionIds.ConflictOpen, banner.Hint.Action);
+    }
+
+    [Fact]
     public void GivenConflictsTheEditorDoesNotTake_WhenBuilding_ThenTheHintNamesTheMergetoolNotTheEditor()
     {
         var banner = OperationBannerBuilder.Build(Info(RepositoryOperation.Rebase, target: "x"), 1, editorOpens: false)!;

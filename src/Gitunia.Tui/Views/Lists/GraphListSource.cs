@@ -217,11 +217,13 @@ public sealed class GraphListSource(CommitGraph graph, GraphGlyphSet initialGlyp
         var columns = ScreenPadding.Columns(listView);
         var options = OptionsFor(PanePadding.GraphTextWidth(width, columns));
         var commitIndex = CommitIndexOf(item);
+        // Enter acts on the row only while the cursor is on it and the list has the keys.
+        var takesEnter = selected && listView.HasFocus;
         var isRange = Range?.Contains(item) == true;
         var isRangeCursor = isRange && selected;
         selected |= isRange;
         var line = LeadingRowAt(item) is { } leadingRow
-            ? LeadingLine(leadingRow, options, selected)
+            ? LeadingLine(leadingRow, options, selected, takesEnter)
             : LineAt(listView, commitIndex, options, selected);
         LinePainter.Paint(
             listView,
@@ -238,16 +240,16 @@ public sealed class GraphListSource(CommitGraph graph, GraphGlyphSet initialGlyp
     {
     }
 
-    private StyledLine LeadingLine(LeadingRowKind kind, GraphRowOptions options, bool selected)
+    private StyledLine LeadingLine(LeadingRowKind kind, GraphRowOptions options, bool selected, bool takesEnter)
     {
         if (kind == LeadingRowKind.Uncommitted)
         {
             return GraphRowRenderer.RenderUncommitted(Leading.Uncommitted!, options, selected);
         }
 
-        var key = Keys.ForAction(ActionIds.GraphOpenDetails, DefaultKeymap.GraphView) ?? string.Empty;
+        var key = takesEnter ? Keys.ForAction(ActionIds.GraphOpenDetails, DefaultKeymap.GraphView) : null;
 
-        return GraphRowRenderer.RenderConflicts(Leading, key, options, selected);
+        return GraphRowRenderer.RenderConflicts(Leading, key ?? string.Empty, options, selected);
     }
 
     private StyledLine LineAt(ListView listView, int commitIndex, GraphRowOptions options, bool selected)

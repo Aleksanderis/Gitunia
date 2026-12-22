@@ -285,7 +285,8 @@ public static class ScreenComposer
                 var isSelected = item == selectedItem;
                 var graphRow = rows.KindAt(item) switch
                 {
-                    LeadingRowKind.Conflicts => GraphRowRenderer.RenderConflicts(rows, "Enter", options, isSelected),
+                    LeadingRowKind.Conflicts =>
+                        GraphRowRenderer.RenderConflicts(rows, isSelected ? "Enter" : string.Empty, options, isSelected),
                     LeadingRowKind.Uncommitted =>
                         GraphRowRenderer.RenderUncommitted(rows.Uncommitted!, options, isSelected),
                     _ => GraphRowAt(graph, commitIndex, options, isSelected, showsCutMarker),

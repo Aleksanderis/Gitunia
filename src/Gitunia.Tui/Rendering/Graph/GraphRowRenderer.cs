@@ -131,10 +131,11 @@ public static class GraphRowRenderer
 
     /// <summary>
     /// The row at the top of the graph while files are conflicted (#1592): a mark, how many files, and at the right
-    /// what <c>Enter</c> does on it. It holds no commit.
+    /// <c>resolve</c>, with the key while <c>Enter</c> acts on the row. It holds no commit.
     /// </summary>
     /// <param name="rows">The rows above the commits; its count of conflicted files is shown.</param>
-    /// <param name="enterKey">The key that opens the row, empty when unbound.</param>
+    /// <param name="enterKey">The key that opens the row, empty while it does not act there (the cursor is
+    /// elsewhere) or when unbound.</param>
     /// <param name="options">The layout of the graph rows.</param>
     /// <param name="isSelected">The cursor is on the row.</param>
     public static StyledLine RenderConflicts(
@@ -149,11 +150,19 @@ public static class GraphRowRenderer
         builder.Append(LeadingRow.ConflictsTitle(rows.Conflicted), SegmentRole.Warning);
 
         var label = rows.EditorOpens ? HintVerb.Resolve : "mergetool";
-        var room = builder.Remaining - TextWidth.Of($"{enterKey} {label}") - 1;
-        if (enterKey.Length > 0 && room >= MinimumLaneGap)
+        var hint = enterKey.Length > 0 ? $"{enterKey} {label}" : label;
+        var room = builder.Remaining - TextWidth.Of(hint) - 1;
+        if (room >= MinimumLaneGap)
         {
             builder.Append(new string(' ', room), SegmentRole.Plain);
-            HintBar.AppendInRow(builder, enterKey, label);
+            if (enterKey.Length > 0)
+            {
+                HintBar.AppendInRow(builder, enterKey, label);
+            }
+            else
+            {
+                builder.Append(label, SegmentRole.Plain);
+            }
         }
 
         return builder.Build(SegmentRole.Plain, isSelected);

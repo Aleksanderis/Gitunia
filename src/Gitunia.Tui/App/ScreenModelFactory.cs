@@ -1,9 +1,11 @@
 using Gitunia.Core.Conflicts;
+using Gitunia.Core.Graph;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Operations;
 using Gitunia.Core.Picker;
 using Gitunia.Core.Workspaces;
+using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Tui.App.Tabs;
 using Gitunia.Tui.Rendering.Screen;
@@ -55,10 +57,6 @@ public static class ScreenModelFactory
         var missingNotice = picker is null ? MissingNotice(tab) : string.Empty;
         var notice = session?.LoadError is { Length: > 0 } loadError ? loadError : missingNotice;
 
-        // Where Enter resolves, the yellow row names it: it is the shortest key there (#1592).
-        var graphRow = selectedItem is { } cursor ? session?.Source.LeadingRowAt(cursor) : null;
-        var enterAction = tab is null ? null : ConflictedSelection.EnterAction(tab, graphRow);
-
         var screenModel = new ScreenModel(
             tab?.DisplayName ?? string.Empty,
             tab?.Head?.BranchName,
@@ -73,15 +71,31 @@ public static class ScreenModelFactory
             Tabs: tabs,
             Picker: picker,
             HomeDirectory: homeDirectory,
-            Banner: OperationBannerBuilder.Build(
-                tab?.Operation,
-                OperationBannerBuilder.ConflictCount(tab?.WorkingTree),
-                ConflictEditorSupport.AnyCanOpen(tab?.WorkingTree),
-                keymap,
-                enterAction),
+            Banner: Banner(tab, session, selectedItem, keymap),
             TruncatedTotal: session?.TruncatedTotal);
 
         return screenModel;
+    }
+
+    // The resolve key shows once (#1592): on the graph's conflicts row that row names it, elsewhere the yellow row
+    // does, with the shortest key there.
+    private static OperationBanner? Banner(
+        RepositoryState? tab,
+        TerminalTabSession? session,
+        int? selectedItem,
+        KeyBindingTable? keymap)
+    {
+        var banner = OperationBannerBuilder.Build(
+            tab?.Operation,
+            OperationBannerBuilder.ConflictCount(tab?.WorkingTree),
+            ConflictEditorSupport.AnyCanOpen(tab?.WorkingTree),
+            keymap,
+            tab is null ? null : ConflictedSelection.EnterAction(tab));
+        var isOnRow = tab?.View is { Mode: TabViewMode.History, FocusedPane: PaneKind.Graph }
+            && selectedItem is { } item
+            && session?.Source.LeadingRowAt(item) == LeadingRowKind.Conflicts;
+
+        return isOnRow && banner is not null ? banner with { Hint = null } : banner;
     }
 
     private static string MissingNotice(RepositoryState? tab) =>

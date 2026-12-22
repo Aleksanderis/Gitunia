@@ -106,8 +106,10 @@ public sealed class StatusHints(
             return hints;
         }
 
-        // The yellow row names the way to resolve; the bar says it only where that row does not fit.
-        if (host.State.Shell.Screen is not { Height: < ScreenLayout.MinimumHeightWithBanner })
+        // The yellow row or the conflicts row under the cursor names the way to resolve; the bar says it only where
+        // neither shows.
+        var hasBanner = host.State.Shell.Screen is not { Height: < ScreenLayout.MinimumHeightWithBanner };
+        if (hasBanner || IsOnConflictsRow())
         {
             return [.. hints.Where(hint => !IsInBanner(hint))];
         }

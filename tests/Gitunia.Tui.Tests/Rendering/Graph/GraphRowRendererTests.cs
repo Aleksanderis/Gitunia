@@ -51,6 +51,22 @@ public class GraphRowRendererTests
         Assert.EndsWith("Enter resolve", row.Text.TrimEnd(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true, "resolve")]
+    [InlineData(false, "mergetool")]
+    public void GivenTheCursorElsewhere_WhenRenderingTheConflictsRow_ThenOnlyTheWordIsAtTheRightWithoutAKey(
+        bool editorOpens,
+        string label)
+    {
+        var options = new GraphRowOptions(50, 1, GraphGlyphSet.Unicode);
+        var rows = new GraphLeadingRows(2, editorOpens, null);
+
+        var row = GraphRowRenderer.RenderConflicts(rows, string.Empty, options, false);
+
+        Assert.DoesNotContain("Enter", row.Text, StringComparison.Ordinal);
+        Assert.EndsWith($" {label}", row.Text.TrimEnd(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void GivenConflictedFilesAndANarrowPane_WhenRenderingTheirRow_ThenTheHintIsLeftOut()
     {
