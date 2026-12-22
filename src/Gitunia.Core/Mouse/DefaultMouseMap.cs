@@ -26,6 +26,9 @@ public static class DefaultMouseMap
 
     public const string BannerSkipButton = "BannerButton.Skip";
 
+    /// <summary>The resolve hint of the conflict banner.</summary>
+    public const string BannerResolveButton = "BannerButton.Resolve";
+
     /// <summary>
     /// The <c>...</c> marker at the right edge of the selected graph or sidebar row;
     /// a click opens the row's actions menu (#479).
@@ -405,6 +408,7 @@ public static class DefaultMouseMap
         new(BannerContinueButton, MouseGesture.Click, ActionIds.OperationContinue),
         new(BannerAbortButton, MouseGesture.Click, ActionIds.OperationAbort),
         new(BannerSkipButton, MouseGesture.Click, ActionIds.OperationSkip),
+        new(BannerResolveButton, MouseGesture.Click, ActionIds.ConflictOpen),
         new(DefaultKeymap.HelpView, MouseGesture.WheelUp, ActionIds.ListUp, WheelLines),
         new(DefaultKeymap.HelpView, MouseGesture.WheelDown, ActionIds.ListDown, WheelLines),
         new(DefaultKeymap.MessagesView, MouseGesture.WheelUp, ActionIds.ListUp, WheelLines),

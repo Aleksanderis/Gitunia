@@ -62,10 +62,16 @@ public static class HintVerb
     /// <summary>The hint of a choice that a click outside also cancels.</summary>
     public const string CancelOrClickOutside = "or a click outside cancels";
 
+    /// <summary>Enter or the resolve key opens the conflict editor.</summary>
+    public const string Resolve = "resolve";
+
+    /// <summary>Esc puts a question off.</summary>
+    public const string Later = "later";
+
     /// <summary>Every word, for the contract test.</summary>
     public static readonly IReadOnlyList<string> All =
     [
         Close, Back, Cancel, Clear, Keep, Done, Open, Select, Run, Save, Edit, Start, Commit, NewLine, Move, Scroll,
-        TypeToFilter, CancelOrClickOutside,
+        TypeToFilter, CancelOrClickOutside, Resolve, Later,
     ];
 }

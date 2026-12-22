@@ -25,3 +25,7 @@ public sealed record DiscardFiles(IReadOnlyList<StatusEntry> Files, int Skipped)
 /// <param name="Selection">The file and the changed lines taken from what was on screen.</param>
 /// <param name="Move">Where the diff cursor goes once the diff is read again.</param>
 public sealed record DiscardLines(StagingSelection Selection, DiffCursorMove Move) : DiscardTarget;
+
+/// <summary>The local changes of a conflicted file: it goes back to the committed version.</summary>
+/// <param name="File">The file.</param>
+public sealed record DiscardConflictFile(StatusEntry File) : DiscardTarget;

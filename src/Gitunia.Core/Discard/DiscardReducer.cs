@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using Gitunia.Core.Conflicts;
+using Gitunia.Core.Keymap;
 using Gitunia.Core.Effects;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Lists;
@@ -74,6 +76,11 @@ public static class DiscardReducer
     {
         var isRange = requested.Range is not null;
         var focus = context.FocusedPane;
+        if (focus == PaneKind.WorkingUnstagedDiff && context.Tree?.SelectedEntry is { Kind: StatusEntryKind.Unmerged })
+        {
+            focus = PaneKind.WorkingUnstaged;
+        }
+
         if (focus == PaneKind.WorkingStaged)
         {
             return Refuse(isRange
@@ -115,6 +122,11 @@ public static class DiscardReducer
         if (entry is null)
         {
             return Refuse(SelectNotice);
+        }
+
+        if (entry.Kind == StatusEntryKind.Unmerged)
+        {
+            return [new CheckConflictDiscardEffect(context.TabId, context.Location, entry)];
         }
 
         var refusal = Refusal(entry, context);
@@ -159,6 +171,11 @@ public static class DiscardReducer
         bool endsRange,
         DiscardContext context)
     {
+        if (picked is [{ Kind: StatusEntryKind.Unmerged } conflicted] && folderName is null)
+        {
+            return [new CheckConflictDiscardEffect(context.TabId, context.Location, conflicted)];
+        }
+
         var usable = picked.Where(entry => Refusal(entry, context).Length == 0).ToList();
         var skipped = picked.Count - usable.Count;
         if (usable.Count == 0)
@@ -218,7 +235,7 @@ public static class DiscardReducer
         var name = PrintableText.Of(entry.Path);
         if (entry.Kind == StatusEntryKind.Unmerged)
         {
-            return $"{name} is conflicted: resolve it first (a conflict is not discarded from here)";
+            return $"{name} is conflicted: resolve it first ({KeyTokens.Of(ActionIds.ConflictOpen, "resolve")})";
         }
 
         if (entry.Submodule is not null)
@@ -249,6 +266,7 @@ public static class DiscardReducer
 
         return confirmed.Target switch
         {
+            DiscardConflictFile conflict => [new DiscardConflictEffect(tabId, location, conflict.File)],
             DiscardFile file => [FileEffect(tabId, location, file.Entry)],
             DiscardFiles files => [new DiscardFilesEffect(tabId, location, files.Files, files.Skipped)],
             DiscardLines lines => [LinesEffect(tabId, location, lines)],

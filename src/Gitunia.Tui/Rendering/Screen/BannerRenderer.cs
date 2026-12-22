@@ -60,7 +60,7 @@ public static class BannerRenderer
 
         foreach (var label in (string[])[hint.Label, hint.ShortLabel])
         {
-            var candidate = new KeyHint(hint.Keys, label, []);
+            var candidate = new KeyHint(hint.Keys, label, [ActionIds.ConflictOpen]);
             if (BarRow.Reserved([.. hints, candidate], glyphs) <= free)
             {
                 hints.Add(candidate);
@@ -106,6 +106,11 @@ public static class BannerRenderer
         if (action == ActionIds.OperationAbort)
         {
             return DefaultMouseMap.BannerAbortButton;
+        }
+
+        if (action == ActionIds.ConflictOpen)
+        {
+            return DefaultMouseMap.BannerResolveButton;
         }
 
         return DefaultMouseMap.BannerSkipButton;

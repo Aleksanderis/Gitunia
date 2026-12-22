@@ -17,8 +17,7 @@ public static class OperationBannerBuilder
     private const string Gap = "  ";
 
     // The keys the banner names when no keymap is given (tests, tools); the running app passes its table (#1198).
-    private const string EditorLabel = "open conflict editor";
-    private const string ShortEditorLabel = "conflict editor";
+    private const string ConflictsTitle = "CONFLICTS";
 
     // No conflicted file is one the editor takes (delete/modify and the like): the mergetool is the way (#742).
     private const string MergetoolLabel = "open mergetool";
@@ -26,7 +25,9 @@ public static class OperationBannerBuilder
 
     /// <summary>Whether <see cref="Build"/> gives a banner for <paramref name="info"/>, so the layout reserves its row.</summary>
     /// <param name="info">The operation, null when none.</param>
-    public static bool IsShown(OperationInfo? info) => info is not null && Verb(info.Kind) is not null;
+    /// <param name="tree">The working tree: conflicts without an operation have a banner too.</param>
+    public static bool IsShown(OperationInfo? info, WorkingTreeState? tree = null) =>
+        info is null ? HasConflicts(tree) : Verb(info.Kind) is not null;
 
     /// <summary>The banner for <paramref name="info"/>, null when no operation the banner handles is in
     /// progress.</summary>
@@ -42,6 +43,13 @@ public static class OperationBannerBuilder
         bool editorOpens = true,
         KeyBindingTable? keymap = null)
     {
+        if (info is null && conflictCount > 0)
+        {
+            var files = CountText.Plural(conflictCount, "file");
+
+            return new OperationBanner(ConflictsTitle, files, [], HintOf(editorOpens, keymap));
+        }
+
         if (info is null || Verb(info.Kind) is not { } verb)
         {
             return null;
@@ -100,7 +108,7 @@ public static class OperationBannerBuilder
     private static BannerHint? HintOf(bool editorOpens, KeyBindingTable? keymap)
     {
         var (action, defaultKeys, label, shortLabel) = editorOpens
-            ? (ActionIds.ConflictOpen, "<space>gr", EditorLabel, ShortEditorLabel)
+            ? (ActionIds.ConflictOpen, "<space>gr", HintVerb.Resolve, HintVerb.Resolve)
             : (ActionIds.ToolMergetool, "<space>em", MergetoolLabel, ShortMergetoolLabel);
         var keys = KeyOrDefault(keymap, action, defaultKeys);
 

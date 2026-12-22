@@ -26,7 +26,8 @@ public sealed record OpenPrompt(
     TabId? Owner,
     KeyMode ReturnMode,
     bool ListOnly = false,
-    ImmutableArray<PromptKeyChoice>? KeyChoices = null)
+    ImmutableArray<PromptKeyChoice>? KeyChoices = null,
+    string? CancelLabel = null)
 {
     /// <summary>The text typed so far.</summary>
     public string Text => Field.Text;

@@ -79,6 +79,21 @@ public sealed record PromptPopup(
     public static PromptPopup ForChoice(string title, string context, IReadOnlyList<string> options) =>
         new(title, [context], null, options, [Cancel]);
 
+    /// <summary>A dialog that Enter answers: one paragraph per line of <paramref name="text"/>, then the other
+    /// options as rows.</summary>
+    public static PromptPopup ForDialog(
+        string title,
+        string text,
+        IReadOnlyList<string> options,
+        string acceptLabel,
+        string cancelLabel) =>
+        new(
+            title,
+            options.Count == 0 ? text.Split('\n') : [.. text.Split('\n'), string.Empty],
+            null,
+            options,
+            [Accept(acceptLabel), Cancel with { Label = cancelLabel }]);
+
     /// <summary>The hint of Enter, which answers the prompt; <paramref name="label"/> names what it does.</summary>
     /// <param name="label">What Enter does.</param>
     public static PromptHint Accept(string label) => new("Enter", label, [ActionIds.InputAccept]);

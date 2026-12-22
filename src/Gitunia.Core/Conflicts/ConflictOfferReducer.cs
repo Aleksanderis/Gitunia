@@ -1,0 +1,105 @@
+using System.Collections.Immutable;
+using Gitunia.Core.Discard;
+using Gitunia.Core.Effects;
+using Gitunia.Core.Input;
+using Gitunia.Core.Keymap;
+using Gitunia.Core.Overlays;
+using Gitunia.Core.Prompts;
+using Gitunia.Core.Text;
+using Gitunia.Core.Workspaces.Repositories;
+using Gitunia.Git.Status.Models;
+
+namespace Gitunia.Core.Conflicts;
+
+/// <summary>The two dialogs that lead to the resolver (after an action, and on discard), as pure transitions.</summary>
+public static class ConflictOfferReducer
+{
+    /// <summary>The choice that opens the resolver.</summary>
+    public const string Resolve = "resolve";
+
+    /// <summary>The choice that asks to discard the local changes.</summary>
+    public const string Discard = "discard";
+
+    private const string Title = "Conflicts";
+    private const string DiscardKey = "d";
+
+    /// <summary>Applies a command to its tab.</summary>
+    public static AppUpdate Reduce(AppState state, RepositoryState tab, ConflictOfferCommand command) => command switch
+    {
+        ConflictsLeft left => new AppUpdate(state, Offer(state, tab, left)),
+        ConflictDiscardChecked discard => new AppUpdate(state, Offer(tab, discard)),
+        ConflictOfferAnswered answered => Answer(state, tab, answered),
+        _ => throw new UnhandledCommandException(command),
+    };
+
+    private static ImmutableArray<AppEffect> Offer(AppState state, RepositoryState tab, ConflictsLeft left)
+    {
+        if (state.Workspace.ActiveTabId != tab.Id || state.Shell.HasModal)
+        {
+            return [];
+        }
+
+        var request = new PromptRequest(
+            Title,
+            ConflictOfferTexts.Left(left.Count, left.IsStashKept),
+            string.Empty,
+            new ConflictAnswer(tab.Id, null, left.IsStashKept),
+            Owner: tab.Id,
+            KeyChoices: [new PromptKeyChoice(KeyNames.Enter, ResolveLabel(tab, null), Resolve)],
+            CancelLabel: HintVerb.Later);
+
+        return [new ShowPromptEffect(request)];
+    }
+
+    private static ImmutableArray<AppEffect> Offer(RepositoryState tab, ConflictDiscardChecked checkedFile)
+    {
+        var file = checkedFile.File;
+        var operation = tab.Operation?.Kind;
+        List<PromptKeyChoice> choices = [new(KeyNames.Enter, ResolveLabel(tab, file), Resolve)];
+        if (operation is null)
+        {
+            choices.Add(new(DiscardKey, $"discard your local changes to {PrintableText.Of(file.Path)}", Discard));
+        }
+
+        var request = new PromptRequest(
+            Title,
+            ConflictOfferTexts.Discard(file, operation, checkedFile.IsStashKept),
+            string.Empty,
+            new ConflictAnswer(tab.Id, file, checkedFile.IsStashKept),
+            Owner: tab.Id,
+            KeyChoices: [.. choices]);
+
+        return [new ShowPromptEffect(request)];
+    }
+
+    private static AppUpdate Answer(AppState state, RepositoryState tab, ConflictOfferAnswered answered)
+    {
+        if (answered is { Choice: Discard, File: { } file })
+        {
+            var confirm = new ConfirmPrompt(
+                "Discard local changes",
+                [ConflictOfferTexts.Lost(file)],
+                ConflictOfferTexts.Stash(answered.IsStashKept),
+                "Discard changes");
+            var accepted = new DiscardConfirmed(tab.Id, new DiscardConflictFile(file), false);
+
+            return new AppUpdate(
+                state,
+                [new ShowConfirmEffect(confirm, accepted, $"The screen is too small to ask: {UiTexts.NothingWas("discarded")}")]);
+        }
+
+        var action = CanResolve(tab, answered.File) ? ActionIds.ConflictOpen : ActionIds.ToolMergetool;
+        var invoked = new ActionInvoked(action, null, new InputFocus(OverlayKind.None, false));
+
+        return InputReducer.Reduce(state, invoked);
+    }
+
+    private static bool CanResolve(RepositoryState tab, StatusEntry? file) =>
+        file is null
+            ? ConflictEditorSupport.AnyCanOpen(tab.WorkingTree)
+            : ConflictEditorSupport.CanOpen(file.Conflict);
+
+    // Where the editor cannot take the file (one side deleted it), the mergetool is what works.
+    private static string ResolveLabel(RepositoryState tab, StatusEntry? file) =>
+        CanResolve(tab, file) ? HintVerb.Resolve : "mergetool";
+}

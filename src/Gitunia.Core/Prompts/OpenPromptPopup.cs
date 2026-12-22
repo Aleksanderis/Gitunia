@@ -10,12 +10,22 @@ public static class OpenPromptPopup
     /// <summary>The popup for an open prompt: a text field, or a field with the candidate list under it.</summary>
     public static PromptPopup Of(OpenPrompt prompt)
     {
+        if (prompt.KeyChoices is { } choices && choices.Any(choice => choice.Key == KeyNames.Enter))
+        {
+            return PromptPopup.ForDialog(
+                prompt.Title,
+                prompt.Context,
+                [.. choices.Where(choice => choice.Key != KeyNames.Enter).Select(Row)],
+                choices.First(choice => choice.Key == KeyNames.Enter).Text,
+                prompt.CancelLabel ?? HintVerb.Cancel);
+        }
+
         if (prompt.KeyChoices is { } keys)
         {
             return PromptPopup.ForChoice(
                 prompt.Title,
                 prompt.Context,
-                [.. keys.Select(choice => $"{choice.Key}  {choice.Text}")]);
+                [.. keys.Select(Row)]);
         }
 
         if (prompt.Picker is not { } picker)
@@ -36,6 +46,8 @@ public static class OpenPromptPopup
             prompt.AcceptLabel,
             picker.Candidates.Length > 1);
     }
+
+    private static string Row(PromptKeyChoice choice) => $"{choice.Key}  {choice.Text}";
 
     private static PromptPopup ListPopup(OpenPrompt prompt, PromptPicker picker)
     {

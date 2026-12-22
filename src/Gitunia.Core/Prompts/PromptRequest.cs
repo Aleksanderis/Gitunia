@@ -20,7 +20,8 @@ namespace Gitunia.Core.Prompts;
 /// filter. Needs <paramref name="Choices"/>.
 /// </param>
 /// <param name="KeyChoices">The options of a prompt answered by one key; null for a text or picker prompt. Any other
-/// key is ignored and Enter does nothing; Esc cancels.</param>
+/// key is ignored and Enter does nothing unless one option has the key <c>Enter</c>; Esc cancels.</param>
+/// <param name="CancelLabel">What <c>Esc</c> does, when not plain cancel.</param>
 public sealed record PromptRequest(
     string Title,
     string Context,
@@ -31,4 +32,5 @@ public sealed record PromptRequest(
     string? NoMatch = null,
     TabId? Owner = null,
     bool ListOnly = false,
-    ImmutableArray<PromptKeyChoice>? KeyChoices = null);
+    ImmutableArray<PromptKeyChoice>? KeyChoices = null,
+    string? CancelLabel = null);

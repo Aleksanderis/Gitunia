@@ -1,3 +1,4 @@
+using Gitunia.Core.Text;
 using Gitunia.Core.Config.Models;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
@@ -122,7 +123,7 @@ public static partial class HintSet
     /// </summary>
     /// <param name="hints">The hints of the focused pane.</param>
     public static IReadOnlyList<KeyHint> WithConflictEditor(IReadOnlyList<KeyHint> hints) =>
-        WithConflictHint(hints, ConflictEditorHint, ConflictEditorLabel);
+        WithConflictHint(hints, ConflictEditorHint, HintVerb.Resolve);
 
     /// <summary>
     /// <paramref name="hints"/> with <c>&lt;space&gt;em mergetool</c> in the same place, for conflicted files

@@ -19,13 +19,11 @@ public static partial class HintSet
         new("q", "quit", [ActionIds.AppQuit]),
     ];
 
-    private const string ConflictEditorLabel = "conflict editor";
-
     private const string MergetoolLabel = "mergetool";
 
     private static readonly KeyHint ConflictEditorHint = new(
         "<space>gr",
-        ConflictEditorLabel,
+        HintVerb.Resolve,
         [ActionIds.ConflictOpen]);
 
     // For a conflicted file the editor refuses (delete/modify and the like): the mergetool is the way (#742).
@@ -225,7 +223,7 @@ public static partial class HintSet
     private static readonly ImmutableArray<KeyHint> WorkingUnstagedConflict =
     [
         .. Pinned,
-        new("Enter", ConflictEditorLabel, [ActionIds.WorkingTreeOpenDiff]),
+        new("Enter", HintVerb.Resolve, [ActionIds.WorkingTreeOpenDiff]),
         .. WorkingUnstaged.Skip(Pinned.Length).Where(hint => hint.Keys != "Enter"),
     ];
 

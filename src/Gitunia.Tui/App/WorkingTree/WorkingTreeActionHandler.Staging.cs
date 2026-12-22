@@ -1,3 +1,4 @@
+using Gitunia.Core.Conflicts;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Discard;
@@ -62,6 +63,14 @@ public sealed partial class WorkingTreeActionHandler
         if (context.Diff is null)
         {
             return "The diff is not available";
+        }
+
+        // A conflicted file has no lines to pick: the key opens its dialog, as in the list.
+        if (ConflictedSelection.Find(tab.WorkingTree) is not null)
+        {
+            host.Dispatch(new DiscardRequested(tab.Id));
+
+            return string.Empty;
         }
 
         var capture = context.Diff.CaptureStaging(context.Visual?.Range);

@@ -53,7 +53,8 @@ public static class PromptReducer
             request.Owner,
             state.ReturnMode,
             request.ListOnly,
-            request.KeyChoices);
+            request.KeyChoices,
+            request.CancelLabel);
         var opened = (state with { Prompt = prompt, Confirm = null, Output = null }).WithMode(KeyMode.Insert);
 
         return new ShellUpdate(opened, []);
@@ -102,7 +103,14 @@ public static class PromptReducer
 
     private static ShellUpdate ChoiceSelected(ShellState state, int index)
     {
-        if (state.Prompt is not { KeyChoices: { } keys } prompt || index < 0 || index >= keys.Length)
+        if (state.Prompt is not { KeyChoices: { } all } prompt)
+        {
+            return new ShellUpdate(state, []);
+        }
+
+        // The rows of the popup are the options without the Enter one, which is in the footer.
+        var keys = all.Where(choice => choice.Key != KeyNames.Enter).ToImmutableArray();
+        if (index < 0 || index >= keys.Length)
         {
             return new ShellUpdate(state, []);
         }
@@ -150,9 +158,14 @@ public static class PromptReducer
 
     private static ShellUpdate Accept(ShellState state)
     {
-        if (state.Prompt is not { } prompt || prompt.KeyChoices is not null)
+        if (state.Prompt is not { } prompt)
         {
             return new ShellUpdate(state, []);
+        }
+
+        if (prompt.KeyChoices is { } keys)
+        {
+            return KeyChosen(state, prompt, keys, new KeyEvent(KeyNames.Enter));
         }
 
         string? choice = null;

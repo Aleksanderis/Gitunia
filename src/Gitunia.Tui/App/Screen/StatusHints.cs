@@ -1,3 +1,4 @@
+using Gitunia.Tui.Rendering.Screen;
 using Gitunia.Core.Operations;
 using Gitunia.App;
 using Gitunia.Core.Commits;
@@ -98,7 +99,8 @@ public sealed class StatusHints(
     private IReadOnlyList<KeyHint> PaneAndConflictHints()
     {
         var hints = HintSetOfFocus();
-        if (!ConflictPending())
+        // The conflict banner names the key already; the bar adds it only where the banner does not fit.
+        if (!ConflictPending() || host.State.Shell.Screen is not { Height: < ScreenLayout.MinimumHeightWithBanner })
         {
             return hints;
         }
