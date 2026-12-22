@@ -193,6 +193,22 @@ public class CommitSelectionTests
         Assert.Equal(DefaultMouseMap.WheelLines, harness.Draft.Editor.CursorRow);
     }
 
+    [Fact]
+    public void GivenTheBoxInNormalMode_WhenCopyingALineAndPuttingItBefore_ThenTheLineGoesAboveItsPlace()
+    {
+        var harness = new CommitHarness(StagedModified("a.txt"));
+        harness.Run(ActionIds.WorkingTreeWriteMessage);
+        harness.Type("hello");
+        harness.Run(ActionIds.Cancel);
+
+        harness.Run(ActionIds.EditorCopyLine);
+        var copied = harness.Take<CopyToClipboardEffect>().Text;
+        harness.Send(new CommitTextInput(harness.TabId, new TextPasted(copied, Before: true)));
+
+        Assert.Equal("hello\n", copied);
+        Assert.Equal("hello\nhello", harness.Draft.Editor.Text);
+    }
+
     // A box in Insert mode holding the text with the end selected from a column.
     private static CommitHarness Selected(string text, int from)
     {

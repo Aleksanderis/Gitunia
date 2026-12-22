@@ -140,6 +140,8 @@ public sealed partial class MessageEditor
     /// <param name="replacement">The new lines; empty removes the old ones.</param>
     public void ReplaceLines(int start, int count, IReadOnlyList<string> replacement)
     {
+        // The anchor points into the old lines.
+        EndVisual();
         start = Math.Clamp(start, 0, _lines.Count);
         count = Math.Clamp(count, 0, _lines.Count - start);
         var row = CursorRow;

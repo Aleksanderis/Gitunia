@@ -208,7 +208,12 @@ public static class TextEditing
 
         var normalized = text.Replace("\r\n", LineBreak).Replace("\r", LineBreak);
         editor.BeginChange(TextChangeKind.Replace);
-        if (isTyping || editor.HasSelection)
+        if (editor.Visual == TextVisual.Lines)
+        {
+            var whole = normalized.EndsWith(LineBreak, StringComparison.Ordinal) ? normalized[..^1] : normalized;
+            editor.ReplaceSelectedLines(whole.Split(LineBreak));
+        }
+        else if (isTyping || editor.HasSelection)
         {
             editor.Insert(normalized);
         }

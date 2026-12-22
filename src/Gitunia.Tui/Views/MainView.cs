@@ -220,11 +220,18 @@ public sealed class MainView : IDisposable
     }
 
     /// <summary>The one-line field on top, its caret in screen cells; null when none is being typed.</summary>
-    public FieldOnScreen? FieldOnScreen()
+    public FieldOnScreen? FieldOnScreen() => FirstField(static view => view.Field());
+
+    /// <summary>The same as of the last draw, without building any line.</summary>
+    public FieldOnScreen? DrawnFieldOnScreen() => FirstField(static view => view.DrawnField());
+
+    // The menu box comes first: it draws the palette and the help over the blame view.
+    private FieldOnScreen? FirstField(Func<IFieldCaretView, FieldOnScreen?> fieldOf)
     {
-        foreach (var view in new View[] { _parts.Panes.Overlay, _picker, _sidebarFilter, _status })
+        ReadOnlySpan<View> views = [_parts.Panes.Menu, _parts.Panes.Overlay, _picker, _sidebarFilter, _status];
+        foreach (var view in views)
         {
-            if (view.Visible && ((IFieldCaretView)view).Field() is { } field)
+            if (view.Visible && fieldOf((IFieldCaretView)view) is { } field)
             {
                 return field with { Caret = view.ViewportToScreen(field.Caret) };
             }

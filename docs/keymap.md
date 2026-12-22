@@ -540,6 +540,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `yy` | Normal | `conflict-editor.yank-line` | Conflict editor: copy the line under the cursor (also kept for p and P) |
 | `p` | Normal | `conflict-editor.put-after` | Conflict editor: put the copied or deleted lines below the cursor line (text after the cursor) |
 | `P` | Normal | `conflict-editor.put-before` | Conflict editor: put the copied or deleted lines above the cursor line (text before the cursor) |
+| `iw` | Visual | `working-tree.message-select-word` | Message box and conflict result: select the word at the cursor |
 | `Alt-w` | Normal | `editor.copy` | Text editor: copy the selection |
 | `Ctrl-c` `Alt-w` | Insert, Visual | `editor.copy` | Text editor: copy the selection |
 | `Ctrl-x` | Insert, Visual | `editor.cut` | Text editor: cut the selection |
@@ -611,7 +612,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `dd` | Normal | `working-tree.message-delete-line` | Message box and conflict result: delete the line |
 | `u` | Normal | `working-tree.message-undo` | Message box: undo |
 | `Ctrl-r` | Normal | `working-tree.message-redo` | Message box: redo |
-| `iw` | Visual | `working-tree.message-select-word` | Message box: select the word at the cursor |
+| `iw` | Visual | `working-tree.message-select-word` | Message box and conflict result: select the word at the cursor |
 | `Ctrl-c` `Alt-w` | Insert, Visual | `editor.copy` | Text editor: copy the selection |
 | `Ctrl-x` | Insert, Visual | `editor.cut` | Text editor: cut the selection |
 | `Ctrl-v` | Insert | `editor.paste` | Text editor: paste the clipboard |

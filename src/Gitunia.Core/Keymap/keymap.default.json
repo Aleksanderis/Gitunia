@@ -238,6 +238,7 @@
   { "action": "conflict-editor.yank-line", "view": "ConflictResult", "modes": ["Normal"], "keys": ["yy"] },
   { "action": "conflict-editor.put-after", "view": "ConflictResult", "modes": ["Normal"], "keys": ["p"] },
   { "action": "conflict-editor.put-before", "view": "ConflictResult", "modes": ["Normal"], "keys": ["P"] },
+  { "action": "working-tree.message-select-word", "view": "ConflictResult", "modes": ["Visual"], "keys": ["iw"] },
   { "action": "editor.copy", "view": "ConflictResult", "modes": ["Normal"], "keys": ["Alt-w"] },
   { "action": "editor.copy", "view": "ConflictResult", "modes": ["Insert", "Visual"], "keys": ["Ctrl-c", "Alt-w"] },
   { "action": "editor.cut", "view": "ConflictResult", "modes": ["Insert", "Visual"], "keys": ["Ctrl-x"] },

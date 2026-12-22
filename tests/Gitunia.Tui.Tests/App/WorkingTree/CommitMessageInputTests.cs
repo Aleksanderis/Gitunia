@@ -10,6 +10,7 @@ using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Tui.App.WorkingTree;
+using Gitunia.Tui.Input.Editing;
 using Gitunia.Tui.Rendering.Panes;
 using Gitunia.Tui.Tests.Fakes;
 using Xunit;
@@ -182,6 +183,21 @@ public sealed class CommitMessageInputTests : IDisposable
         _input.OnPointer(new MessagePointer(5, 3, 20));
 
         Assert.Null(Tab.Commit.Draft);
+    }
+
+    [Fact]
+    public void GivenTypingAfterAWideCharacter_WhenAskingForTheCaret_ThenItIsAtTheDisplayColumnOfItsRow()
+    {
+        _input.TryExecute(Tab, ActionIds.WorkingTreeWriteMessage);
+        _input.HandleTextKey(new KeyEvent("a"));
+        _input.HandleTextKey(new KeyEvent(KeyNames.Enter));
+        _input.HandleTextKey(new KeyEvent("中"));
+        Tab.Commit.Draft!.Rows = 3;
+        Tab.Commit.Draft.Columns = 20;
+
+        var caret = _input.Caret();
+
+        Assert.Equal(new CaretPlace(TextSurface.MessageBox, 2, 1), caret);
     }
 
     public void Dispose()

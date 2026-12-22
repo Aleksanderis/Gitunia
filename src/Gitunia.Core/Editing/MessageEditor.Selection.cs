@@ -109,29 +109,40 @@ public sealed partial class MessageEditor
             return false;
         }
 
-        var start = selection.Start;
-        var end = selection.End;
         if (Visual == TextVisual.Lines)
         {
-            var last = end.Column == 0 && end.Row > start.Row ? end.Row - 1 : end.Row;
-            EndVisual();
-            _lines.RemoveRange(start.Row, last - start.Row + 1);
-            if (_lines.Count == 0)
-            {
-                _lines.Add(string.Empty);
-            }
-
-            MoveTo(Math.Min(start.Row, _lines.Count - 1), 0);
+            ReplaceSelectedLines([]);
 
             return true;
         }
 
+        var start = selection.Start;
+        var end = selection.End;
         EndVisual();
         _lines[start.Row] = $"{_lines[start.Row][..start.Column]}{_lines[end.Row][end.Column..]}";
         _lines.RemoveRange(start.Row + 1, end.Row - start.Row);
         MoveTo(start.Row, start.Column);
 
         return true;
+    }
+
+    /// <summary>
+    /// Replaces the lines of an open whole-line selection with <paramref name="replacement"/> and puts the cursor on the
+    /// first of them; an empty replacement removes the lines. Does nothing without such a selection.
+    /// </summary>
+    /// <param name="replacement">The new lines.</param>
+    public void ReplaceSelectedLines(IReadOnlyList<string> replacement)
+    {
+        if (Visual != TextVisual.Lines || _anchor is not { } anchor)
+        {
+            return;
+        }
+
+        // By the rows of both ends: the selection's own end cannot name an empty last line.
+        var first = Math.Min(anchor.Row, CursorRow);
+        var last = Math.Max(anchor.Row, CursorRow);
+        ReplaceLines(first, last - first + 1, replacement);
+        SetCursor(Math.Min(first, _lines.Count - 1), 0);
     }
 
     /// <summary>Selects the whole text, the caret at its end.</summary>

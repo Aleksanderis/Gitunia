@@ -21,8 +21,8 @@ public sealed class KeyInput(
     public void OnKeyDown(object? sender, Key key) => key.Handled = HandleKey(key);
 
     /// <summary>
-    /// A bracketed paste types its text, key by key, into whatever text input has Insert or Command mode; elsewhere it
-    /// is ignored.
+    /// A bracketed paste goes to the focused text editor as one change; else it types its text, key by key, into
+    /// whatever text input has Insert or Command mode; elsewhere it is ignored.
     /// </summary>
     /// <param name="sender">The terminal.</param>
     /// <param name="paste">The paste.</param>

@@ -5,4 +5,9 @@ public interface IFieldCaretView
 {
     /// <summary>The field, its caret in the view's own cells; null when the view draws no field being typed.</summary>
     FieldOnScreen? Field();
+
+    /// <summary>
+    /// The same as of the last draw. It costs nothing, for the caret that is placed in every main loop iteration.
+    /// </summary>
+    FieldOnScreen? DrawnField();
 }

@@ -108,6 +108,10 @@ public sealed class ShellWiring(ShellComposition shell)
     {
         var terminal = shell.Foundation.Terminal;
         terminal.ShowCaretFrom(new CaretPresenter(shell.Keys.TextEditors, shell.Screen.View));
+        shell.Foundation.Paster.Target = () => (
+            shell.Foundation.Host.Workspace.ActiveTab?.Id,
+            shell.Overlays.KeyFocus.ViewName(),
+            shell.Foundation.Host.State.Shell.ModeChanges);
         _fields = new FieldClipboard(
             shell.Screen.View,
             shell.Foundation.Clipboard,

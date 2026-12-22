@@ -38,4 +38,29 @@ public class SystemClipboardToolsTests
     [Fact]
     public void GivenAnotherSystem_WhenListingTools_ThenThereAreNone() =>
         Assert.Empty(SystemClipboard.ToolsFor(OSPlatform.FreeBSD));
+
+    [Fact]
+    public void GivenRelativePathEntries_WhenLocatingATool_ThenOnlyAFullyQualifiedEntryCounts()
+    {
+        var directory = Directory.CreateTempSubdirectory("gitunia-clipboard-").FullName;
+        try
+        {
+            var program = Path.Combine(directory, "wl-paste");
+            File.WriteAllText(program, string.Empty);
+            var relative = Path.GetRelativePath(Environment.CurrentDirectory, directory);
+
+            var fromRelative = SystemClipboard.Locate("wl-paste", $"{relative}{Path.PathSeparator}.");
+            var fromAbsolute = SystemClipboard.Locate("wl-paste", $".{Path.PathSeparator}{directory}");
+
+            Assert.Null(fromRelative);
+            Assert.Equal(program, fromAbsolute);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public void GivenNoPath_WhenLocatingATool_ThenThereIsNone() => Assert.Null(SystemClipboard.Locate("xclip", null));
 }

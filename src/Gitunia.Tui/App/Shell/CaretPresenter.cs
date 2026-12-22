@@ -13,7 +13,7 @@ public sealed class CaretPresenter(TextEditorInput editors, MainView view) : ICa
     {
         if (editors.Caret() is not { } caret)
         {
-            return view.FieldOnScreen()?.Caret;
+            return view.DrawnFieldOnScreen()?.Caret;
         }
 
         return view.ScreenPointOf(caret.Surface, caret.Column, caret.Row);

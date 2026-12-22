@@ -151,6 +151,9 @@ public sealed class OverlayView : View, IFieldCaretView
         return null;
     }
 
+    /// <inheritdoc />
+    public FieldOnScreen? DrawnField() => Field();
+
     protected override bool OnDrawingContent(DrawContext? context)
     {
         if (_frame is null)

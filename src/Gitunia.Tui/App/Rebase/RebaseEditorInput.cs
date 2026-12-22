@@ -45,7 +45,6 @@ public sealed class RebaseEditorInput(
     /// <summary>True while the reword's message editor is open (the keymap is in Insert mode).</summary>
     public bool IsEditingMessage => Session.IsEditingMessage;
 
-    /// <summary>The frame to draw, or null when closed or covered by a dialog.</summary>
     /// <inheritdoc />
     public bool IsTyping => IsEditingMessage;
 
@@ -143,6 +142,7 @@ public sealed class RebaseEditorInput(
     /// <inheritdoc />
     public void EndDrag() => _drag = null;
 
+    /// <summary>The frame to draw, or null when closed or covered by a dialog.</summary>
     public OverlayFrame? CurrentFrame()
     {
         if (Session.Editor is not { } state || cover.IsOtherOverlayOpen())

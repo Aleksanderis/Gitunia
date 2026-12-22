@@ -30,7 +30,6 @@ public sealed class LineBuilder(int width, string ellipsis)
         return this;
     }
 
-    /// <summary>Adds a finished line (one column of a table row) as it is; it must not be wider than the remaining columns.</summary>
     /// <summary>Appends a segment with its marks, if it fits.</summary>
     public LineBuilder Append(StyledSegment segment)
     {
@@ -44,6 +43,7 @@ public sealed class LineBuilder(int width, string ellipsis)
         return this;
     }
 
+    /// <summary>Adds a finished line (one column of a table row) as it is; it must not be wider than the remaining columns.</summary>
     public LineBuilder Append(StyledLine line)
     {
         foreach (var segment in line.Segments)

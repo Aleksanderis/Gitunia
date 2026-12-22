@@ -13,6 +13,8 @@ namespace Gitunia.Tui.Views;
 /// <summary>The repository picker area: draws the composed picker and reports clicks on rows (a click highlights) and the gestures the mouse map decides on.</summary>
 public sealed class PickerView(IScreenContent content, GraphGlyphSet glyphs) : View, IFieldCaretView
 {
+    private FieldOnScreen? _drawnField;
+
     /// <summary>True while something modal owns the screen: mouse input is swallowed.</summary>
     public IMouseGate Gate { get; init; } = new MouseGate();
 
@@ -34,8 +36,16 @@ public sealed class PickerView(IScreenContent content, GraphGlyphSet glyphs) : V
             return null;
         }
 
-        var lines = Lines(model, picker);
         var layout = PickerLayout.Compute(picker, Viewport.Width, Viewport.Height);
+
+        return FieldOf(Lines(model, picker), layout);
+    }
+
+    /// <inheritdoc />
+    public FieldOnScreen? DrawnField() => _drawnField;
+
+    private static FieldOnScreen? FieldOf(IReadOnlyList<StyledLine> lines, PickerLayout layout)
+    {
         for (var row = 0; row < lines.Count; row++)
         {
             if (lines[row].BarCaret is { } caret)
@@ -54,11 +64,14 @@ public sealed class PickerView(IScreenContent content, GraphGlyphSet glyphs) : V
         var model = content.Model();
         if (model.Picker is not { } picker)
         {
+            _drawnField = null;
+
             return true;
         }
 
         var lines = Lines(model, picker);
         var layout = PickerLayout.Compute(picker, Viewport.Width, Viewport.Height);
+        _drawnField = FieldOf(lines, layout);
         for (var row = 0; row < lines.Count; row++)
         {
             LinePainter.Paint(this, lines[row], layout.BoxX, layout.BoxY + row, isFocused: true);

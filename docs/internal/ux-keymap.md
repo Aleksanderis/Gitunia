@@ -166,15 +166,15 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `conflict-editor.edit` | Conflict editor: edit the result of the hunk as text | `e` | same | Everyday |  |
 | `conflict-editor.edit-done` | Conflict editor: keep the edited text | `Ctrl-g` | same | Everyday |  |
 | `conflict-editor.edit-newline` | Conflict editor: insert a new line in the edited text | `Enter` | same | Everyday |  |
-| `conflict-editor.copy-selection` | Conflict editor: copy the text selected in the result | `Alt-w` | same | Everyday | #1285 |
-| `conflict-editor.cut-selection` | Conflict editor: cut the text selected in the result while typing | `Ctrl-x` | same | Everyday | #1285 |
+| `editor.copy` | Text editor: copy the selection | `Alt-w` | `Ctrl-c` `Alt-w`, `y` (Visual) | Everyday | #1285, #1593 |
+| `editor.cut` | Text editor: cut the selection | `Ctrl-x` | `Ctrl-x`, `d` (Visual) | Everyday | #1285, #1593 |
 | `conflict-editor.put-after` | Conflict editor: put the copied or deleted lines below the cursor line (text after the cursor) | `p` | same | Everyday | #1285 |
 | `conflict-editor.put-before` | Conflict editor: put the copied or deleted lines above the cursor line (text before the cursor) | `P` | same | Advanced | #1285 |
 | `conflict-editor.yank-line` | Conflict editor: copy the line under the cursor (also kept for p and P) | `yy` | same | Everyday | #1285 |
 | `conflict-editor.next` | Conflict editor: go to the next conflict hunk | `n` | same | Everyday |  |
 | `conflict-editor.ours` | Conflict editor: take our side for the hunk | `o` | same | Everyday |  |
 | `conflict-editor.previous` | Conflict editor: go to the previous conflict hunk | `N` | same | Everyday |  |
-| `conflict-editor.recreate` | Conflict editor: re-create the conflict of the file (asks first) | `R` | `Ctrl-x` | Advanced |  |
+| `conflict-editor.recreate` | Conflict editor: re-create the conflict of the file (asks first) | `R` | `<space>R` | Advanced | `Ctrl-x` is cut (#1593) |
 | `conflict-editor.redo` | Conflict editor: redo the undone pick or edit | `Ctrl-r` | same | Advanced |  |
 | `conflict-editor.save` | Conflict editor: save the file and stage it when resolved | `Ctrl-s` | same | Everyday |  |
 | `conflict-editor.scroll-left` | Conflict editor: scroll the base, ours and theirs panes sideways to the left | `h` `Left` (version panes), `zh` `z<Left>` | same | Advanced | not in the approved list (#862 came after it); `h` #1531 |
@@ -292,7 +292,7 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `working-tree.message-right` | Message box: cursor right | `l` `Right` | same | Everyday |  |
 | `working-tree.message-scroll-down` | Message box: scroll down (3 lines) | `Ctrl-d` | same | Everyday |  |
 | `working-tree.message-scroll-up` | Message box: scroll up (3 lines) | `Ctrl-u` | same | Everyday |  |
-| `working-tree.message-select-word` | Message box: select the word at the cursor | `viw` | same | Everyday |  |
+| `working-tree.message-select-word` | Message box and conflict result: select the word at the cursor | `viw` | `iw` (Visual) | Everyday | #1593 |
 | `working-tree.message-undo` | Message box: undo | `u` | same | Everyday |  |
 | `working-tree.message-up` | Message box: cursor up | `k` `Up` | same | Everyday |  |
 | `working-tree.message-word-next` | Message box: next word | `w` | same | Everyday |  |

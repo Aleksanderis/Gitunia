@@ -10,7 +10,7 @@ namespace Gitunia.Platform.Clipboard;
 /// PowerShell's <c>Get-Clipboard</c> on Windows. Null when no tool can read it: a paste then takes the last copy made
 /// in Gitunia.
 /// </summary>
-/// <param name="getEnvironmentVariable">Looks up the display variables; null uses the process environment.</param>
+/// <param name="getEnvironmentVariable">Looks up the display variables and <c>PATH</c>; null uses the process environment.</param>
 public sealed class SystemClipboard(Func<string, string?>? getEnvironmentVariable = null) : ISystemClipboard
 {
     // PowerShell takes about a second to start, so its read gets longer than the others.
@@ -27,7 +27,7 @@ public sealed class SystemClipboard(Func<string, string?>? getEnvironmentVariabl
 
     private static readonly ClipboardTool[] LinuxTools =
     [
-        new("wl-paste", ["--no-newline"], "WAYLAND_DISPLAY"),
+        new("wl-paste", ["--no-newline", "--type", "text"], "WAYLAND_DISPLAY"),
         new("xclip", ["-selection", "clipboard", "-out"], "DISPLAY"),
         new("xsel", ["--clipboard", "--output"], "DISPLAY"),
     ];
@@ -39,6 +39,8 @@ public sealed class SystemClipboard(Func<string, string?>? getEnvironmentVariabl
         new("powershell.exe", PowerShellArguments),
         new("pwsh.exe", PowerShellArguments),
     ];
+
+    private const string PathVariable = "PATH";
 
     private const char ByteOrderMark = '\uFEFF';
 
@@ -71,7 +73,12 @@ public sealed class SystemClipboard(Func<string, string?>? getEnvironmentVariabl
                 continue;
             }
 
-            if (await RunAsync(tool, cancellationToken).ConfigureAwait(false) is { Length: > 0 } text)
+            if (Locate(tool.Program, _getEnvironmentVariable(PathVariable)) is not { } program)
+            {
+                continue;
+            }
+
+            if (await RunAsync(program, tool.Arguments, cancellationToken).ConfigureAwait(false) is { Length: > 0 } text)
             {
                 return text;
             }
@@ -80,9 +87,39 @@ public sealed class SystemClipboard(Func<string, string?>? getEnvironmentVariabl
         return null;
     }
 
-    private static async Task<string?> RunAsync(ClipboardTool tool, CancellationToken cancellationToken)
+    /// <summary>
+    /// The absolute path of a program, or null. Only fully qualified <c>PATH</c> entries count: a bare name would also
+    /// be looked up in the current directory, which may be an untrusted repository.
+    /// </summary>
+    /// <param name="program">The file name, with its extension on Windows.</param>
+    /// <param name="path">The <c>PATH</c> value.</param>
+    public static string? Locate(string program, string? path)
     {
-        var startInfo = new ProcessStartInfo(tool.Program)
+        const StringSplitOptions splitting = StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries;
+        foreach (var entry in (path ?? string.Empty).Split(Path.PathSeparator, splitting))
+        {
+            var directory = entry.Trim('"');
+            if (!Path.IsPathFullyQualified(directory))
+            {
+                continue;
+            }
+
+            var candidate = Path.Combine(directory, program);
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private static async Task<string?> RunAsync(
+        string program,
+        IReadOnlyList<string> arguments,
+        CancellationToken cancellationToken)
+    {
+        var startInfo = new ProcessStartInfo(program)
         {
             UseShellExecute = false,
             RedirectStandardInput = true,
@@ -90,7 +127,7 @@ public sealed class SystemClipboard(Func<string, string?>? getEnvironmentVariabl
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,
         };
-        foreach (var argument in tool.Arguments)
+        foreach (var argument in arguments)
         {
             startInfo.ArgumentList.Add(argument);
         }

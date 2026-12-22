@@ -1,5 +1,6 @@
 using System.Drawing;
 using Gitunia.Tui.Input.Drag;
+using Gitunia.Tui.Rendering.Styling;
 using Gitunia.Tui.Views.Lines;
 using Gitunia.Tui.Views.Theme;
 using Terminal.Gui.Input;
@@ -14,6 +15,7 @@ namespace Gitunia.Tui.Views;
 public sealed class LineView(ILineSource source) : View, IFieldCaretView
 {
     private readonly EdgeDragHandler _pointer = new();
+    private FieldOnScreen? _drawnField;
 
     /// <summary>Raised with the view-relative column of a click.</summary>
     public event Action<int>? Clicked
@@ -30,14 +32,19 @@ public sealed class LineView(ILineSource source) : View, IFieldCaretView
     }
 
     /// <inheritdoc />
-    public FieldOnScreen? Field() =>
-        source.Line(Viewport.Width).BarCaret is { } caret
-            ? new FieldOnScreen(new Point(caret.Column, 0), caret.Selection)
-            : null;
+    public FieldOnScreen? Field() => FieldOf(source.Line(Viewport.Width));
+
+    /// <inheritdoc />
+    public FieldOnScreen? DrawnField() => _drawnField;
+
+    private static FieldOnScreen? FieldOf(StyledLine line) =>
+        line.BarCaret is { } caret ? new FieldOnScreen(new Point(caret.Column, 0), caret.Selection) : null;
 
     protected override bool OnDrawingContent(DrawContext? context)
     {
-        LinePainter.Paint(this, source.Line(Viewport.Width), 0, 0, isFocused: false);
+        var line = source.Line(Viewport.Width);
+        _drawnField = FieldOf(line);
+        LinePainter.Paint(this, line, 0, 0, isFocused: false);
         return true;
     }
 

@@ -1,4 +1,5 @@
 using Gitunia.Core.Editing;
+using Gitunia.Core.Clipboard;
 using Gitunia.Core.Conflicts;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Conflicts;
@@ -64,6 +65,19 @@ public class ConflictEditorClipboardTests
         Assert.Equal("tx\nyop\n<<<<<<< HEAD\nA1\n=======\nB1\n>>>>>>> other\nend\n", pasted.ToText());
         Assert.Equal(1, pasted.UnresolvedCount);
         Assert.Equal(Single, pasted.Undo().ToText());
+    }
+
+    [Fact]
+    public void GivenASelectionInTheResult_WhenTakingASideAndUntakingIt_ThenNothingStaysSelectedToCopy()
+    {
+        var state = State(Single).FocusPane(ConflictPane.Result).MoveToTop();
+        var selected = state.Take(ConflictPick.Ours)
+            .ApplyText(new TextCommandRun(TextCommand.ToggleSelect)).Editor
+            .ApplyText(new TextDragged(2, 0)).Editor;
+
+        var copy = selected.Untake().ApplyText(new TextCommandRun(TextCommand.Copy));
+
+        Assert.DoesNotContain(copy.Text!.Effects, effect => effect is CopyToClipboardEffect);
     }
 
     private static ConflictEditorState State(string text) =>
