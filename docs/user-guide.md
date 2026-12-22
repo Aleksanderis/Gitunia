@@ -91,7 +91,8 @@ Full table: [keymap.md](keymap.md). To rebind: [customising-keys.md](customising
 - **Browse:** `Enter` focuses details, `]` / `[` cycle tabs, `<space>h` jumps to HEAD, `/` searches.
 - **Read a diff:** `Enter` on a file, `]c` / `[c` jump hunks. `<space>vs` side-by-side.
 - **Commit:** `<space>s`, stage with `<space>a` (file, hunk or selected lines), message `<space>c`, commit `Ctrl-g`, `Alt-a` amend.
-- **Conflicts:** `Enter` on a `!` file opens the conflict editor. Press `?` there for its keys.
+- **Conflicts:** `Enter` on a `!` file opens the conflict editor. The status bar shows the main keys (click one to run it), `<space>.` lists every action of the editor and `?` all its keys. `<space>R` puts the conflict markers back.
+- **Writing text:** the commit box, the reword box and the conflict result are the same editor: click and drag to select, `Ctrl-c`, `Ctrl-x` and `Ctrl-v` for the clipboard, `u` in Normal mode takes back a whole typing session. One-line fields select with `Shift` and take the same clipboard keys.
 - **Copy from the graph:** `y` copies the commit hash, `<space>by` the name of the branch on the commit (with several branches you pick one; with none nothing is copied). In the sidebar, `y` copies the row's name (the path for a worktree).
 - **Branches, tags, worktrees, stashes:** select in the sidebar, then `<space>b`, `t`, `w`, `k`, or `<space>.` for a menu.
 - **Interactive rebase:** `<space>bri` opens the todo editor.

@@ -23,6 +23,9 @@ namespace Gitunia.Tui.App.Overlays;
 public sealed class OverlayController : IActionHandler
 {
     /// <summary>How long a chord stays pending before the which-key popup appears.</summary>
+    /// <summary>True while a dropdown menu is open.</summary>
+    public bool IsContextMenuOpen => State.Kind == OverlayKind.ContextMenu;
+
     public static readonly TimeSpan WhichKeyDelay = TimeSpan.FromMilliseconds(250);
 
     private readonly OverlayStore _store;

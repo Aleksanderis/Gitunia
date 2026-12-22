@@ -302,7 +302,6 @@ public static partial class HintSet
     private static readonly ImmutableArray<KeyHint> MessageEditing =
     [
         .. TextTyping,
-        new("Ctrl-g", HintVerb.Commit, [ActionIds.WorkingTreeCommit]),
         new("Alt-s/Alt-n/Alt-a", "options", [ActionIds.WorkingTreeToggleSignOff, ActionIds.WorkingTreeToggleNoVerify, ActionIds.WorkingTreeToggleAmend]),
     ];
 

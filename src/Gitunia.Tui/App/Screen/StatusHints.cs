@@ -1,3 +1,4 @@
+using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Operations;
 using Gitunia.App;
 using Gitunia.Core.Commits;
@@ -78,6 +79,12 @@ public sealed class StatusHints(
         if (context.Repeat.Active is { } repeating)
         {
             return HintSet.ForRepeat(repeating.Kind);
+        }
+
+        // In a prompt or filter the pane's keys are typed text; the popup names its own keys.
+        if (host.State.Shell.Mode == KeyMode.Insert)
+        {
+            return [];
         }
 
         // Dialogs, editors and the repeat mode above keep their hints: they say which keys act right now.

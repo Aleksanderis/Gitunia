@@ -390,6 +390,18 @@ public class ConflictEditorFrameBuilderTests
     }
 
     [Fact]
+    public void GivenTheFocusMovesBetweenThePanes_WhenLayingOut_ThenNoRowShifts()
+    {
+        var versions = ConflictEditorFrameBuilder.LayoutFor(State(Text), 120, 35)!;
+        var result = ConflictEditorFrameBuilder.LayoutFor(State(Text).FocusPane(ConflictPane.Result), 120, 35)!;
+        var typing = ConflictEditorFrameBuilder.LayoutFor(State(Text).BeginEdit(), 120, 35)!;
+
+        Assert.Equal(versions.ResultStartLine, result.ResultStartLine);
+        Assert.Equal(versions.ResultStartLine, typing.ResultStartLine);
+        Assert.Equal(versions.ResultRows, typing.ResultRows);
+    }
+
+    [Fact]
     public void GivenAClickInTheVersionPanes_WhenLookingItUp_ThenThePaneAndAlignedRowAreReturned()
     {
         var state = State(Text);

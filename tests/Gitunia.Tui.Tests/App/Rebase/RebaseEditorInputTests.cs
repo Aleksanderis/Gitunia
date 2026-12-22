@@ -184,6 +184,20 @@ public class RebaseEditorInputTests
         Assert.Equal(2, message.CursorColumn);
     }
 
+    [Fact]
+    public void GivenTheMessageEditorOpen_WhenDraggingAcrossIt_ThenTheTextUnderThePointerIsSelected()
+    {
+        var harness = new Harness();
+        harness.OpenEditor();
+        harness.Host.Dispatch(new RebaseEditorMessageRead(harness.TabId, harness.Generation, First, "one two"));
+
+        harness.Input.OnMessageDragStarted(1, 2);
+        harness.Input.OnMessageDragged(1, 5);
+        harness.Input.EndDrag();
+
+        Assert.Equal("one", harness.Input.State!.Edit!.Editor.SelectedText);
+    }
+
     private sealed class Harness
     {
         private readonly Selection _selection = new();

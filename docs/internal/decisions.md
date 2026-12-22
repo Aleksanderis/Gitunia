@@ -370,3 +370,10 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 **UI:** One component, `BarRow`, lays out every bar row (status bar, operation banner, key lines of settings, reflog, blame, file history, rebase message): status left, hints right, full-width background, hints whole or left out (#1588, owner). Popup footers and the action chip rows are not bars and stay left-aligned (owner).
 
 **UI:** The four pane keys read `Ctrl-hjkl/←↓↑→` in hints and the basic help (each key still clickable), the fold hints read `close/open` instead of `fold`, and the basic help has an `h/l/←/→` row (#1588, owner).
+
+## 2026-12-22
+
+**UX:** One text editor for the conflict result, commit box, reword box and (on one line) the text fields (#1593); supersedes the clipboard model of the #1285 entry and the key list of #1165: `Ctrl-v`/`p` read the system clipboard through the platform (fallback: the last copy), `Ctrl-a` selects all in fields too, `u` undoes a typing session. Why: the owner found the editors did not behave like a text editor.
+
+**UI:** Editors show their key hints once, in the status bar; the conflict editor's actions menu (`<space>.`) replaces its button rows as the mouse path, and re-create moved from `Ctrl-x` (cut) to `<space>R`. Why: the owner asked for no duplicated hints.
+

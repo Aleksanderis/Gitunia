@@ -105,7 +105,8 @@ public sealed class ConflictEditorInput(Dispatcher host, GraphGlyphSet glyphs)
             return TryOpen(action, isCovered);
         }
 
-        if (isCovered)
+        // The actions menu is the overlay controller's to open, over this editor.
+        if (isCovered || action == ActionIds.MenuOpenForRow)
         {
             return false;
         }
