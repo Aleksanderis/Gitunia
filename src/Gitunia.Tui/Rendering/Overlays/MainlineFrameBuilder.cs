@@ -67,7 +67,10 @@ public static class MainlineFrameBuilder
             (screenWidth - width) / 2,
             Math.Max(0, (screenHeight - lines.Count) / 2),
             lines,
-            targets);
+            targets)
+        {
+            ListsKeys = true,
+        };
     }
 
     /// <summary>The parent (1-based) whose row is the frame line, null for any other line.</summary>

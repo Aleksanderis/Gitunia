@@ -70,7 +70,7 @@ public static class PaletteFrameBuilder
         var hints = HintSet.ForPalette();
         lines.Add(OverlayBox.Hints(hints, targets, lines.Count, width, glyphs, gap: FooterGap(hints, width, glyphs)));
         lines.Add(OverlayBox.Bottom(width, glyphs));
-        return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets);
+        return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets) { ListsKeys = true };
     }
 
     /// <summary>

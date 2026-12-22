@@ -52,6 +52,9 @@ public static partial class HintSet
     /// <summary>The hints while the rebase todo editor is open.</summary>
     public static IReadOnlyList<KeyHint> ForRebaseEditor() => RebaseEditor;
 
+    /// <summary>The keys of the rebase todo editor that none of its chips names: the footer of its list.</summary>
+    public static IReadOnlyList<KeyHint> ForRebaseList() => RebaseList;
+
     /// <summary>The hints while the conflict editor's cursor is in a version pane (base, ours or theirs).</summary>
     public static IReadOnlyList<KeyHint> ForConflictVersions() => ConflictVersions;
 

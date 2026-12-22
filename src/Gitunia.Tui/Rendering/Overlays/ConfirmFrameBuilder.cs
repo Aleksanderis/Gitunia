@@ -46,7 +46,7 @@ public static class ConfirmFrameBuilder
         lines.Add(ActionRow.Answer(Key(ActionIds.ConfirmYes, keys), prompt.YesLabel, width, glyphs));
         lines.Add(ActionRow.Answer(Key(ActionIds.ConfirmNo, keys), NoLabel, width, glyphs));
         lines.Add(OverlayBox.Bottom(width, glyphs));
-        return new OverlayFrame((screenWidth - width) / 2, Math.Max(0, (screenHeight - lines.Count) / 2), lines);
+        return new OverlayFrame((screenWidth - width) / 2, Math.Max(0, (screenHeight - lines.Count) / 2), lines) { ListsKeys = true };
     }
 
     /// <summary>

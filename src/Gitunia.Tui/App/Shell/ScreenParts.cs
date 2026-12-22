@@ -37,7 +37,7 @@ public sealed class ScreenParts
             host,
             overlays.Editors,
             overlays.Screens,
-            new HintContext(keys.Repeat, panes.DiffView, config));
+            new HintContext(keys.Repeat, panes.DiffView, config, () => Frames!.ShownListsKeys));
         var lines = new StatusLines(hints, overlays.Prompts, Popups, keys.Repeat);
         Content = new ScreenContent(
             host,

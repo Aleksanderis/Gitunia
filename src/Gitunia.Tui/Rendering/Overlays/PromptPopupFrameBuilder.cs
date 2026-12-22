@@ -85,7 +85,10 @@ public static class PromptPopupFrameBuilder
             (screenWidth - width) / 2,
             Math.Max(0, (screenHeight - lines.Count) / 2),
             lines,
-            targets);
+            targets)
+        {
+            ListsKeys = true,
+        };
     }
 
     // The answering keys. The key of a one-key prompt's option has no action of its own: a click on it answers like

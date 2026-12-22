@@ -44,10 +44,14 @@ public sealed class OverlayPresenter
         popups.RedrawRequested += Show;
     }
 
+    /// <summary>The frame on screen draws its own keys.</summary>
+    public bool ShownListsKeys { get; private set; }
+
     /// <summary>Shows the frame of the overlays that are open now.</summary>
     public void Show()
     {
         var frame = _frames.Current();
+        ShownListsKeys = frame?.ListsKeys ?? false;
         _popups.MarkShown(frame is not null);
         _panes.Overlay.Show(frame);
         _panes.Menu.Show(_frames.Menu());

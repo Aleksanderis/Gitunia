@@ -13,6 +13,9 @@ public sealed record OverlayFrame(
     IReadOnlyList<StyledLine> Lines,
     IReadOnlyList<FrameTarget>? Targets = null)
 {
+    /// <summary>The frame draws its own keys (a footer, chips or answer rows), so the status bar repeats none.</summary>
+    public bool ListsKeys { get; init; }
+
     public int Height => Lines.Count;
 
     public int Width => Lines.Count == 0 ? 0 : TextWidth.Of(Lines[0].Text);

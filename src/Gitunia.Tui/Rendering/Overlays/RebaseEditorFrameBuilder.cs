@@ -1,6 +1,7 @@
 using System.Globalization;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Lists;
+using Gitunia.Core.Hints;
 using Gitunia.Core.Mouse;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Rebase;
@@ -146,9 +147,10 @@ public static partial class RebaseEditorFrameBuilder
             lines.Add(HintChipRows.Line(chips, width, glyphs));
         }
 
-        lines.Add(FooterLine(state, width, glyphs));
+        var targets = new List<FrameTarget>();
+        lines.Add(FooterLine(state, targets, lines.Count, width, glyphs));
         lines.Add(OverlayBox.Bottom(width, glyphs));
-        return new OverlayFrame((screenWidth - width) / 2, 1, lines);
+        return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets) { ListsKeys = true };
     }
 
     private static OverlayFrame? BuildMessage(
@@ -209,7 +211,13 @@ public static partial class RebaseEditorFrameBuilder
         return OverlayBox.TwoColumns(text, string.Empty, width, glyphs, role, role, isSelected);
     }
 
-    private static StyledLine FooterLine(RebaseEditorState state, int width, GraphGlyphSet glyphs)
+    // The chips name the actions; the move keys have none, so the position row names them.
+    private static StyledLine FooterLine(
+        RebaseEditorState state,
+        List<FrameTarget> targets,
+        int line,
+        int width,
+        GraphGlyphSet glyphs)
     {
         if (state.IsDiscardPending)
         {
@@ -225,7 +233,7 @@ public static partial class RebaseEditorFrameBuilder
         var text = string.Create(
             CultureInfo.InvariantCulture,
             $"{position}/{state.Rows.Count}  {state.KeptCount} kept  {state.DroppedCount} dropped  {Modified(state)}");
-        return OverlayBox.Text(text.TrimEnd(), width, glyphs, SegmentRole.Faint);
+        return OverlayBox.Bar(HintSet.ForRebaseList(), targets, line, width, glyphs, text.TrimEnd());
     }
 
     private static string Modified(RebaseEditorState state) => state.IsModified ? "edited" : "not edited";

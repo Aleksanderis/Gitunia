@@ -98,7 +98,7 @@ public static class BlameFrameBuilder
             field: SearchField(state)));
         lines.Add(OverlayBox.Bottom(screenWidth, glyphs));
 
-        return new OverlayFrame(0, 0, lines, targets);
+        return new OverlayFrame(0, 0, lines, targets) { ListsKeys = true };
     }
 
     /// <summary>Lines the view shows at a screen size (the page size of the half-page motions).</summary>

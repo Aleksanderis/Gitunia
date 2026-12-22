@@ -323,7 +323,7 @@ public static partial class HintSet
             "line history",
             [ActionIds.LineHistoryOpen],
             "line history"),
-        ViewOptions with { ChipLabel = string.Empty },
+        ViewOptions,
         new("/", "search", [ActionIds.SearchOpen]),
         new("n/N", "next/prev", [ActionIds.SearchNext, ActionIds.SearchPrevious]),
         new("Esc", HintVerb.Close, [ActionIds.NavigateBack]),
@@ -360,6 +360,8 @@ public static partial class HintSet
         new("<space>bs", "checkout", [ActionIds.BranchSwitch], "checkout"),
         new("Esc", HintVerb.Close, [ActionIds.NavigateBack]),
     ];
+
+    private static readonly ImmutableArray<KeyHint> RebaseList = [ListMove];
 
     private static readonly ImmutableArray<KeyHint> RebaseEditor =
     [

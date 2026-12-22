@@ -144,7 +144,7 @@ public static class HelpFrameBuilder
         var targets = new List<FrameTarget>();
         lines.Add(OverlayBox.Hints(Fitting(hints, lead, width, glyphs), targets, lines.Count, width, glyphs, lead));
         lines.Add(OverlayBox.Bottom(width, glyphs));
-        return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets);
+        return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets) { ListsKeys = true };
     }
 
     /// <summary>

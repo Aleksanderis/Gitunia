@@ -4,11 +4,13 @@ using Gitunia.Core.Hints;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Overlays;
+using Gitunia.Core.Rebase;
 using Gitunia.Core.Reflog;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Commits.Models;
 using Gitunia.Git.History.Models;
+using Gitunia.Git.Rebase;
 using Gitunia.Git.Reflog.Models;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Overlays;
@@ -34,6 +36,7 @@ public class FooterHintClickTests
         "palette",
         "help-basics",
         "mainline",
+        "rebase",
         "prompt-text",
         "prompt-filter",
         "prompt-list",
@@ -242,6 +245,19 @@ public class FooterHintClickTests
         "mainline" => OfFooter(
             MainlineFrameBuilder.Build("Revert merge", ["aaaaaaa main", "bbbbbbb topic"], 100, 24, GraphGlyphSet.Unicode, 2)!,
             HintSet.ForMainline()),
+        "rebase" => OfFooter(
+            RebaseEditorFrameBuilder.Build(
+                RebaseEditorState.Create(
+                    new TabId(1),
+                    "topic",
+                    "main",
+                    RebaseBase.OntoCommit("base"),
+                    "tip",
+                    [new RebaseTodoCommit(new string('a', 40), "subject")]),
+                100,
+                24,
+                GraphGlyphSet.Unicode)!,
+            HintSet.ForRebaseList()),
         "prompt-text" => OfPrompt(PromptPopup.ForText("New branch", "Name of the branch", "x", "create")),
         "prompt-filter" => OfPrompt(PromptPopup.ForFilter(
             "Switch branch",
