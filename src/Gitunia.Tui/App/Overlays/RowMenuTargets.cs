@@ -40,7 +40,8 @@ public sealed class RowMenuTargets(
             return new RowMenuTarget(
                 RowActions.ConflictEditorActions,
                 new MenuAnchor(geometry.ScreenWidth, geometry.ScreenHeight - 1),
-                RowActions.ConflictEditorTitle);
+                RowActions.ConflictEditorTitle,
+                ListsEveryLevel: true);
         }
 
         if (view == DefaultKeymap.BlameView)

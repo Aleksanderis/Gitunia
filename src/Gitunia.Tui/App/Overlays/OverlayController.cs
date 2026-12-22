@@ -236,7 +236,7 @@ public sealed class OverlayController : IActionHandler
             view,
             target.Actions,
             grouped: target.Title is null,
-            Level);
+            target.ListsEveryLevel ? CommandLevel.AdvancedPlus : Level);
         if (target.Labels is { } labels)
         {
             entries =

@@ -73,6 +73,23 @@ public sealed class EditorShellTests : IDisposable
         Assert.Equal("b", _shell.Foundation.Clipboard.LastCopied);
     }
 
+    [Fact]
+    public void GivenTheDefaultCommandLevel_WhenTheConflictActionsMenuIsAsked_ThenItListsTheAdvancedCommandsToo()
+    {
+        var target = _shell.Panes.Menus.TargetOf(DefaultKeymap.ConflictResultView, ActionIds.MenuOpenForRow)!;
+
+        var entries = ContextMenuBuilder.Build(
+            DefaultKeymap.Create(),
+            DefaultKeymap.ConflictResultView,
+            target.Actions,
+            grouped: false,
+            target.ListsEveryLevel ? CommandLevel.AdvancedPlus : CommandLevel.Everyday);
+
+        var listed = entries.Select(entry => entry.Action).ToList();
+        Assert.Contains(ActionIds.ConflictEditorRedo, listed);
+        Assert.Contains(ActionIds.ConflictEditorRecreate, listed);
+    }
+
     private void Press(ActionId action) =>
         Host.Dispatch(new ActionInvoked(action, null, new InputFocus(OverlayKind.None, true)));
 

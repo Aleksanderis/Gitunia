@@ -58,7 +58,8 @@ public static class RowActions
 
     /// <summary>
     /// Every action of the conflict editor, for its actions menu (<c>&lt;space&gt;.</c>): the mouse's way to what the
-    /// status bar has no room for. The menu drops those the pane under the cursor has no key for.
+    /// status bar has no room for. The menu drops those the pane under the cursor has no key for, and lists the rest at
+    /// every command level: it replaced buttons that showed them all.
     /// </summary>
     public static IReadOnlyList<ActionId> ConflictEditorActions { get; } =
     [
@@ -74,9 +75,11 @@ public static class RowActions
         ActionIds.ConflictEditorAllTheirs,
         ActionIds.ConflictEditorEdit,
         ActionIds.EditorSelect,
+        ActionIds.EditorSelectLines,
         ActionIds.VisualToggle,
         ActionIds.ConflictEditorYankLine,
         ActionIds.ConflictEditorPutAfter,
+        ActionIds.ConflictEditorPutBefore,
         ActionIds.ConflictEditorUndo,
         ActionIds.ConflictEditorRedo,
         ActionIds.PaneNext,
