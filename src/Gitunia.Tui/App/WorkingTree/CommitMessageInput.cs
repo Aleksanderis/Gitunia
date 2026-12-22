@@ -1,11 +1,14 @@
 using Gitunia.App;
 using Gitunia.Core.Commits;
+using Gitunia.Core.Editing;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Running;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Tui.Input;
+using Gitunia.Tui.Input.Editing;
 using Gitunia.Tui.Rendering.Panes;
+using Gitunia.Tui.Views;
 
 namespace Gitunia.Tui.App.WorkingTree;
 
@@ -18,8 +21,94 @@ namespace Gitunia.Tui.App.WorkingTree;
 /// </summary>
 /// <param name="host">The state and where commands go.</param>
 /// <param name="route">Runs an action as if its key had been pressed (for the Enter this class passes on).</param>
-public sealed class CommitMessageInput(Dispatcher host, IActionRoute route) : ITextKeyHandler
+public sealed class CommitMessageInput(Dispatcher host, IActionRoute route) : ITextKeyHandler, ITextEditorHost
 {
+    private MessagePointer? _drag;
+
+    /// <inheritdoc />
+    public bool IsTyping => IsEditing;
+
+    /// <inheritdoc />
+    public void Send(TextEditorEvent input)
+    {
+        if (host.Workspace.ActiveTab is { Commit.Draft: not null } tab)
+        {
+            host.Dispatch(new CommitTextInput(tab.Id, input));
+        }
+    }
+
+    /// <inheritdoc />
+    public CaretPlace? Caret()
+    {
+        if (host.Workspace.ActiveTab is not { Commit.Draft: { } draft } tab
+            || tab.Running.IsRunning(RunningOperationKind.Commit))
+        {
+            return null;
+        }
+
+        var row = draft.Editor.CursorRow - draft.Top;
+        if (row < 0 || row >= draft.Rows)
+        {
+            return null;
+        }
+
+        var column = MessageEditorRenderer.CaretColumn(draft.Editor, draft.Columns);
+
+        return new CaretPlace(TextSurface.MessageBox, column, row);
+    }
+
+    /// <summary>A click on the box's text.</summary>
+    /// <param name="at">Where it was.</param>
+    public void OnPointer(MessagePointer at)
+    {
+        if (PointerTarget(at.Column, at.Row, at.TextWidth) is { } target)
+        {
+            Send(new TextClicked(target.Line, target.Column, at.Extends, at.StartsDrag));
+        }
+    }
+
+    /// <summary>
+    /// A drag over the box's text with the button held: the drag's first cell was placed like a click, so the selection
+    /// starts there.
+    /// </summary>
+    /// <param name="at">Where the pointer is.</param>
+    public void OnPointerDragged(MessagePointer at)
+    {
+        _drag = at;
+        if (host.Workspace.ActiveTab?.Commit.Draft is not { } draft)
+        {
+            return;
+        }
+
+        // One line past the box at most, so a step past an edge scrolls one line. A box not drawn yet has no edges.
+        var row = draft.Rows > 0 ? Math.Clamp(at.Row, -1, draft.Rows) : at.Row;
+        if (PointerTarget(at.Column, row, at.TextWidth) is { } target)
+        {
+            Send(new TextDragged(target.Line, target.Column));
+        }
+    }
+
+    /// <inheritdoc />
+    public bool ContinueDrag()
+    {
+        if (_drag is not { } at
+            || host.Workspace.ActiveTab?.Commit.Draft is not { } draft
+            || (at.Row >= 0 && at.Row < draft.Rows))
+        {
+            return false;
+        }
+
+        var row = draft.Editor.CursorRow;
+        var column = draft.Editor.CursorColumn;
+        OnPointerDragged(at);
+
+        return host.Workspace.ActiveTab?.Commit.Draft?.Editor is { } moved
+            && (moved.CursorRow != row || moved.CursorColumn != column);
+    }
+
+    /// <inheritdoc />
+    public void EndDrag() => _drag = null;
+
     /// <summary>True while the message box of the active tab takes typed keys.</summary>
     public bool IsEditing => CommitRules.IsEditing(host.State);
 
@@ -65,36 +154,6 @@ public sealed class CommitMessageInput(Dispatcher host, IActionRoute route) : IT
         host.Dispatch(new CommitKeyTyped(tab.Id, key));
 
         return true;
-    }
-
-    /// <summary>
-    /// Puts the editor's cursor where a click on the message box landed. The click's own gesture (focus, Insert
-    /// mode) follows; lines are scrolled sideways only while the box is edited, so the offset is read before that.
-    /// </summary>
-    /// <param name="textColumn">The pointer's column in the text, left padding removed.</param>
-    /// <param name="row">The pointer's row in the box.</param>
-    /// <param name="textWidth">Text columns of the box.</param>
-    public void PlaceCursor(int textColumn, int row, int textWidth)
-    {
-        if (PointerTarget(textColumn, row, textWidth) is { } target)
-        {
-            host.Dispatch(new CommitCursorPlaced(target.Tab, target.Line, target.Column));
-        }
-    }
-
-    /// <summary>
-    /// Extends the selection to where a drag with the button held is: the drag's first cell was placed like a click,
-    /// so the selection starts there.
-    /// </summary>
-    /// <param name="textColumn">The pointer's column in the text, left padding removed.</param>
-    /// <param name="row">The pointer's row in the box (negative above it, past the height below it).</param>
-    /// <param name="textWidth">Text columns of the box.</param>
-    public void DragSelection(int textColumn, int row, int textWidth)
-    {
-        if (PointerTarget(textColumn, row, textWidth) is { } target)
-        {
-            host.Dispatch(new CommitSelectionDragged(target.Tab, target.Line, target.Column));
-        }
     }
 
     // The line and display column of a pointer cell; only the cursor's own line is scrolled sideways, and only

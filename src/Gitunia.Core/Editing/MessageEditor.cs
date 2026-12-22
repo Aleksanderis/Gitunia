@@ -63,6 +63,12 @@ public sealed partial class MessageEditor
         copy._undo.AddRange(_undo);
         copy._redo.AddRange(_redo);
         copy._anchor = _anchor;
+        copy.Visual = Visual;
+        copy._stepKind = _stepKind;
+        copy._stepEnd = _stepEnd;
+        copy._sessionStart = _sessionStart;
+        copy._sessionDepth = _sessionDepth;
+        copy.Companion = Companion;
         copy.CursorRow = CursorRow;
         copy.CursorColumn = CursorColumn;
         copy._desiredWidth = _desiredWidth;
@@ -73,9 +79,8 @@ public sealed partial class MessageEditor
     /// <summary>Replaces the whole text and puts the cursor at its end. The undo history is dropped.</summary>
     public void SetText(string text)
     {
-        _undo.Clear();
-        _redo.Clear();
-        _anchor = null;
+        ClearHistory();
+        EndVisual();
         _lines.Clear();
         _lines.Add(string.Empty);
         CursorRow = 0;
@@ -89,8 +94,8 @@ public sealed partial class MessageEditor
     /// </summary>
     public void LoadLines(IReadOnlyList<string> lines)
     {
-        _undo.Clear();
-        _redo.Clear();
+        ClearHistory();
+        EndVisual();
         _lines.Clear();
         _lines.AddRange(lines);
         if (_lines.Count == 0)
@@ -135,6 +140,8 @@ public sealed partial class MessageEditor
     /// <param name="replacement">The new lines; empty removes the old ones.</param>
     public void ReplaceLines(int start, int count, IReadOnlyList<string> replacement)
     {
+        // The anchor points into the old lines.
+        EndVisual();
         start = Math.Clamp(start, 0, _lines.Count);
         count = Math.Clamp(count, 0, _lines.Count - start);
         var row = CursorRow;
@@ -181,17 +188,7 @@ public sealed partial class MessageEditor
     public void Insert(string text)
     {
         DeleteSelection();
-        var normalized = text.Replace(WindowsLineEnding, NewLine.ToString()).Replace(CarriageReturn, NewLine);
-        var builder = new StringBuilder(normalized.Length);
-        foreach (var character in normalized)
-        {
-            if (character is NewLine or Tab || !char.IsControl(character))
-            {
-                builder.Append(character);
-            }
-        }
-
-        var parts = builder.ToString().Split(NewLine);
+        var parts = WithoutControls(text).Split(NewLine);
         var line = _lines[CursorRow];
         var tail = line[CursorColumn..];
         _lines[CursorRow] = $"{line[..CursorColumn]}{parts[0]}";
@@ -206,39 +203,20 @@ public sealed partial class MessageEditor
         RememberColumn();
     }
 
-    /// <summary>Remembers the text and cursor so <see cref="Undo"/> can return to them (the start of a change).</summary>
-    public void MarkUndoPoint()
+    // Line endings become the editor's own and other controls are dropped, so typed and pasted text cannot hold them.
+    private static string WithoutControls(string text)
     {
-        _redo.Clear();
-        _undo.Add(new EditorSnapshot([.. _lines], CursorRow, CursorColumn));
-        if (_undo.Count > MaximumUndo)
+        var normalized = text.Replace(WindowsLineEnding, NewLine.ToString()).Replace(CarriageReturn, NewLine);
+        var builder = new StringBuilder(normalized.Length);
+        foreach (var character in normalized)
         {
-            _undo.RemoveAt(0);
-        }
-    }
-
-    /// <summary>Forgets the last undo point when the text still equals it (a change that changed nothing, e.g. <c>i</c> then <c>Esc</c>).</summary>
-    public void DropUndoPointIfUnchanged()
-    {
-        if (_undo.Count > 0 && _undo[^1].Lines.SequenceEqual(_lines))
-        {
-            _undo.RemoveAt(_undo.Count - 1);
-        }
-    }
-
-    /// <summary>Returns to the last undo point; false when there is none.</summary>
-    public bool Undo()
-    {
-        if (_undo.Count == 0)
-        {
-            return false;
+            if (character is NewLine or Tab || !char.IsControl(character))
+            {
+                builder.Append(character);
+            }
         }
 
-        var snapshot = _undo[^1];
-        _undo.RemoveAt(_undo.Count - 1);
-        _redo.Add(new RedoStep(new EditorSnapshot([.. _lines], CursorRow, CursorColumn), snapshot));
-        Restore(snapshot);
-        return true;
+        return builder.ToString();
     }
 
     /// <summary>Normal mode <c>h</c>: one element left, stopping at the line start.</summary>

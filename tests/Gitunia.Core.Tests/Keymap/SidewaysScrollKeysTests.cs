@@ -70,6 +70,17 @@ public sealed class SidewaysScrollKeysTests
     }
 
     [Fact]
+    public void GivenASelectionInTheConflictResult_WhenPressingIw_ThenItSelectsTheWord()
+    {
+        var feeder = Feeder(DefaultKeymap.ConflictResultView);
+        feeder.State = feeder.State with { Mode = KeyMode.Visual };
+
+        var match = feeder.Feed("iw");
+
+        Assert.Equal(ActionIds.WorkingTreeMessageSelectWord, match.Action);
+    }
+
+    [Fact]
     public void GivenNonContentViews_WhenPressingHAndL_ThenTheyKeepTheirOwnMeaning()
     {
         Assert.Equal(ActionIds.SidebarCollapse, Feeder(DefaultKeymap.SidebarView).Feed("h").Action);

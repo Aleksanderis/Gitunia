@@ -218,13 +218,13 @@ public class OverlayFrameTests
     }
 
     [Fact]
-    public void GivenATypedQuery_WhenRenderingThePalette_ThenTheCaretIsTheCursorCellNotAnUnderscore()
+    public void GivenATypedQuery_WhenRenderingThePalette_ThenTheCaretIsABarCaretNotAnUnderscore()
     {
         var frame = PaletteFrameBuilder.Build(Palette().Type("stash"), 80, 24, GraphGlyphSet.Unicode)!;
 
         Assert.Equal(" : stash ", frame.Lines[0].Text[..9]);
         Assert.DoesNotContain('_', frame.Lines[0].Text);
-        Assert.Contains(frame.Lines[0].Segments, segment => segment.Role == SegmentRole.TitleCursor);
+        Assert.Contains(frame.Lines[0].Segments, segment => segment.IsBarCaret);
     }
 
     [Fact]

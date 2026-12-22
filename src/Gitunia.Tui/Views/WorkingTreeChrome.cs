@@ -96,13 +96,16 @@ public sealed class WorkingTreeChrome : IDisposable
     /// Raised before the click gesture on the message box, with the text column and row of the pointer (the box's padding
     /// removed) and the text width of the box.
     /// </summary>
-    public event Action<int, int, int>? MessageClicked;
+    public event Action<MessagePointer>? MessageClicked;
 
     /// <summary>
     /// Raised while the pointer is dragged over the message text with the button held, with the same arguments as
     /// <see cref="MessageClicked"/>; the drag's first cell is reported as a click first.
     /// </summary>
-    public event Action<int, int, int>? MessageDragged;
+    public event Action<MessagePointer>? MessageDragged;
+
+    /// <summary>Raised when the button is released after a drag over the message text.</summary>
+    public event Action? MessageDragReleased;
 
     /// <summary>Raised with the screen column and row of the pointer while the divider between the lists and the diff is dragged.</summary>
     public event Action<int, int>? ListsDragged;
@@ -177,6 +180,7 @@ public sealed class WorkingTreeChrome : IDisposable
         panes.WorkingMessage.ClickPositioned += OnMessageClicked;
         panes.WorkingMessage.ReportsPointerDrag = true;
         panes.WorkingMessage.PointerDragged += OnMessageDragged;
+        panes.WorkingMessage.DragReleased += () => MessageDragReleased?.Invoke();
     }
 
     // The title row of a file list is the top edge of its box, one row above the list; its buttons are the mouse
@@ -235,31 +239,30 @@ public sealed class WorkingTreeChrome : IDisposable
         }
     }
 
-    private void OnMessageClicked(int column, int row)
-    {
-        var geometry = _parts.Geometry;
-        var padding = PanePadding.ColumnsFor(geometry.ScreenWidth);
-        var textWidth = PanePadding.TextWidth(geometry.WorkingRects().MessageEditor.Width, padding);
-        MessageClicked?.Invoke(column - padding, row, textWidth);
-    }
+    private void OnMessageClicked(int column, int row) =>
+        MessageClicked?.Invoke(PointerAt(column, row, _parts.Panes.WorkingMessage.IsShiftClick, startsDrag: false));
 
-    // The press cell acts as a click (cursor, Insert mode); the cells after it extend the selection.
+    // The press cell places the cursor without starting to type; the cells after it extend the selection.
     private void OnMessageDragged(int column, int row, bool isStart)
     {
-        var geometry = _parts.Geometry;
-        var padding = PanePadding.ColumnsFor(geometry.ScreenWidth);
-        var textWidth = PanePadding.TextWidth(geometry.WorkingRects().MessageEditor.Width, padding);
         if (isStart)
         {
-            MessageClicked?.Invoke(column - padding, row, textWidth);
-            Gestured?.Invoke(DefaultKeymap.WorkingMessageView, MouseGesture.Click, null);
+            MessageClicked?.Invoke(PointerAt(column, row, extends: false, startsDrag: true));
 
             return;
         }
 
-        // A pointer above or below the box reaches the first or last visible line, never past it.
-        var visibleRows = geometry.WorkingRects().MessageEditor.Height;
-        MessageDragged?.Invoke(column - padding, Math.Clamp(row, 0, Math.Max(0, visibleRows - 1)), textWidth);
+        // A row above or below the box is passed on as it is: the editor scrolls there.
+        MessageDragged?.Invoke(PointerAt(column, row, extends: false, startsDrag: false));
+    }
+
+    private MessagePointer PointerAt(int column, int row, bool extends, bool startsDrag)
+    {
+        var geometry = _parts.Geometry;
+        var padding = PanePadding.ColumnsFor(geometry.ScreenWidth);
+        var textWidth = PanePadding.TextWidth(geometry.WorkingRects().MessageEditor.Width, padding);
+
+        return new MessagePointer(column - padding, row, textWidth, extends, startsDrag);
     }
 
     private void OnDiffTitleClicked(int column)

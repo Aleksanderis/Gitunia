@@ -1,3 +1,4 @@
+using Gitunia.Core.Editing;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Persistence;
 using Gitunia.Core.Running;
@@ -27,21 +28,6 @@ public sealed record CommitActionPressed(TabId TabId, ActionId Action, int? Coun
 /// <param name="TabId">The tab.</param>
 /// <param name="Key">The key.</param>
 public sealed record CommitKeyTyped(TabId TabId, KeyEvent Key) : CommitCommand(TabId);
-
-/// <summary>A click on the message text: the cursor moves to the line and column.</summary>
-/// <param name="TabId">The tab.</param>
-/// <param name="Row">The line of the message.</param>
-/// <param name="Column">The display column in the line, the sideways scroll already added.</param>
-public sealed record CommitCursorPlaced(TabId TabId, int Row, int Column) : CommitCommand(TabId);
-
-/// <summary>
-/// The pointer was dragged over the message text with the button held: the selection reaches the line and
-/// column.
-/// </summary>
-/// <param name="TabId">The tab.</param>
-/// <param name="Row">The line of the message.</param>
-/// <param name="Column">The display column in the line, the sideways scroll already added.</param>
-public sealed record CommitSelectionDragged(TabId TabId, int Row, int Column) : CommitCommand(TabId);
 
 /// <summary><c>y</c> in the "stage all and commit" question; the message and options are those the user saw.</summary>
 /// <param name="TabId">The tab.</param>
@@ -102,3 +88,8 @@ public sealed record HeadMessageReadFailed(TabId TabId, string Notice) : CommitC
 /// <param name="TabId">The tab.</param>
 /// <param name="Message">The message.</param>
 public sealed record MergeMessageRead(TabId TabId, string Message) : CommitCommand(TabId);
+
+/// <summary>Something happened to the text of the message box (the mouse, a paste).</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Input">What happened.</param>
+public sealed record CommitTextInput(TabId TabId, TextEditorEvent Input) : CommitCommand(TabId);

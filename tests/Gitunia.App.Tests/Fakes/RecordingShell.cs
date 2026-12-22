@@ -65,6 +65,10 @@ public sealed class RecordingShell : IShellEffects
     {
     }
 
+    public void ReadClipboard(ReadClipboardEffect effect)
+    {
+    }
+
     public List<CopyVisualRangeEffect> RangeCopies { get; } = [];
 
     public void CopyVisualRange(CopyVisualRangeEffect effect) => RangeCopies.Add(effect);

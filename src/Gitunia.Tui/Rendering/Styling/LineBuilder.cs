@@ -30,6 +30,19 @@ public sealed class LineBuilder(int width, string ellipsis)
         return this;
     }
 
+    /// <summary>Appends a segment with its marks, if it fits.</summary>
+    public LineBuilder Append(StyledSegment segment)
+    {
+        var width = TextWidth.Of(segment.Text);
+        if (width > 0 && width <= Remaining)
+        {
+            _segments.Add(segment);
+            _used += width;
+        }
+
+        return this;
+    }
+
     /// <summary>Adds a finished line (one column of a table row) as it is; it must not be wider than the remaining columns.</summary>
     public LineBuilder Append(StyledLine line)
     {

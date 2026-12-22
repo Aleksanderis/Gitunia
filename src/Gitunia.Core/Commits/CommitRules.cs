@@ -52,6 +52,7 @@ public static class CommitRules
         || action == ActionIds.WorkingTreeEditMessage
         || action == ActionIds.WorkingTreeMessageNewLine
         || NormalKeys.Contains(action)
+        || EditorActions.Contains(action)
         || IsPointerAction(action)
         || action == ActionIds.WorkingTreeCommit
         || action == ActionIds.WorkingTreeToggleSignOff
@@ -74,7 +75,12 @@ public static class CommitRules
 
         if (action == ActionIds.Cancel)
         {
-            return inBox && IsEditing(state, tab);
+            return inBox && (IsEditing(state, tab) || tab.Commit.Draft is { Editor.Visual: not TextVisual.None });
+        }
+
+        if (EditorActions.Contains(action))
+        {
+            return inBox;
         }
 
         return action == ActionIds.NavigateBack ? inBox : Handles(action);
@@ -105,7 +111,7 @@ public static class CommitRules
     /// <param name="state">The state.</param>
     public static bool ShowsCursor(AppState state) =>
         IsEditing(state)
-        || (IsBoxShown(state.Workspace.ActiveTab) && state.Shell.Mode == KeyMode.Normal);
+        || (IsBoxShown(state.Workspace.ActiveTab) && state.Shell.Mode is KeyMode.Normal or KeyMode.Visual);
 
     private static bool IsBoxShown(RepositoryState? tab) =>
         tab is { View: { Mode: TabViewMode.WorkingTree, FocusedPane: PaneKind.WorkingMessage } };

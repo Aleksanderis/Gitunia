@@ -50,7 +50,7 @@ public sealed class OverlayParts
         Settings = new SettingsScreenInput(host, glyphs);
         Others = new OtherOverlays(route.Overlays, Screens, Settings, Pick, Prompts);
         RebaseEditor = new RebaseEditorInput(host, panes.Rows, Others, glyphs, foundation.Keys);
-        ConflictEditor = new ConflictEditorInput(host, glyphs, foundation.Keys);
+        ConflictEditor = new ConflictEditorInput(host, glyphs);
         Editors = new EditorOverlays(RebaseEditor, ConflictEditor, Settings);
         Guard = new OverlayClickGuard();
         Cover = new OverlayCover(route.Overlays, Others, Editors, host, foundation.Gate, [OpenPrompt, RefJump, Reflog]);

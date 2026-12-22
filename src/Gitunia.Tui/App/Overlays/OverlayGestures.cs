@@ -39,6 +39,28 @@ public sealed class OverlayGestures(
         }
     }
 
+    /// <summary>A Shift-click extends the selection of the conflict result; elsewhere it is a click.</summary>
+    /// <param name="line">The frame line.</param>
+    /// <param name="column">The frame column.</param>
+    public void OnLineShiftClicked(int line, int column)
+    {
+        if (IsRewording())
+        {
+            editors.Rebase.OnMessageShiftClicked(line, column);
+
+            return;
+        }
+
+        if (editors.Conflict.IsOpen && !cover.IsOtherThanConflictEditorOpen())
+        {
+            editors.Conflict.OnShiftClicked(false, line, column);
+
+            return;
+        }
+
+        OnLineClicked(line, column);
+    }
+
     /// <summary>A click on a line of the menu drawn over a full screen overlay.</summary>
     /// <param name="line">The menu's frame line.</param>
     public void OnMenuClicked(int line)
@@ -74,6 +96,13 @@ public sealed class OverlayGestures(
     /// <param name="column">The frame column.</param>
     public void OnLineDoubleClicked(int line, int column)
     {
+        if (IsRewording())
+        {
+            editors.Rebase.OnMessageClicked(line, column, isWord: true);
+
+            return;
+        }
+
         if (IsBlameOnTop())
         {
             blame.OnTextClicked(line, column, true);
@@ -86,21 +115,9 @@ public sealed class OverlayGestures(
             return;
         }
 
-        var view = editors.Conflict.OnLineClicked(
-            cover.IsOtherThanConflictEditorOpen(),
-            line,
-            column,
-            out var handled,
-            isDoubleClick: true);
-        if (!handled)
+        if (editors.Conflict.OnLineClicked(cover.IsOtherThanConflictEditorOpen(), line, column, isDoubleClick: true))
         {
-            return;
-        }
-
-        guard.Mark();
-        if (view is not null)
-        {
-            mouse.Handle(view, MouseGesture.Click);
+            guard.Mark();
         }
     }
 
@@ -109,6 +126,13 @@ public sealed class OverlayGestures(
     /// <param name="column">The frame column.</param>
     public void OnDragStarted(int line, int column)
     {
+        if (IsRewording())
+        {
+            editors.Rebase.OnMessageDragStarted(line, column);
+
+            return;
+        }
+
         if (IsBlameOnTop())
         {
             blame.OnDragStarted(line, column);
@@ -127,6 +151,13 @@ public sealed class OverlayGestures(
     /// <param name="column">The frame column.</param>
     public void OnDragged(int line, int column)
     {
+        if (IsRewording())
+        {
+            editors.Rebase.OnMessageDragged(line, column);
+
+            return;
+        }
+
         if (IsBlameOnTop())
         {
             blame.OnDragged(line, column);
@@ -146,7 +177,7 @@ public sealed class OverlayGestures(
         }
     }
 
-    /// <summary>A triple click on the blame view selects the line text under the pointer; others ignore it.</summary>
+    /// <summary>A triple click selects the line text under the pointer: in the blame view and the conflict result.</summary>
     /// <param name="line">The frame line.</param>
     /// <param name="column">The frame column.</param>
     public void OnLineTripleClicked(int line, int column)
@@ -154,8 +185,21 @@ public sealed class OverlayGestures(
         if (IsBlameOnTop())
         {
             blame.OnTextClicked(line, column, false);
+
+            return;
         }
+
+        if (IsRewording())
+        {
+            editors.Rebase.OnMessageTripleClicked(line, column);
+
+            return;
+        }
+
+        editors.Conflict.OnTripleClicked(cover.IsOtherThanConflictEditorOpen(), line, column);
     }
+
+    private bool IsRewording() => editors.Rebase.IsEditingMessage && cover.ViewName() == DefaultKeymap.RebaseEditorView;
 
     // A drag or a second click must not select lines behind the view's open dropdown.
     private bool IsBlameOnTop() => blame.IsOpen && cover.ViewName() == DefaultKeymap.BlameView;

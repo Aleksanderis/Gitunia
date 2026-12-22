@@ -1,7 +1,9 @@
+using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Operations;
 using Gitunia.App;
 using Gitunia.Core.Commits;
 using Gitunia.Core.Conflicts;
+using Gitunia.Core.Editing;
 using Gitunia.Core.Graph;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Hints;
@@ -71,9 +73,21 @@ public sealed class StatusHints(
             return HintSet.ForMessageEditing();
         }
 
+        if (host.Workspace.ActiveTab is { View.FocusedPane: PaneKind.WorkingMessage } tab
+            && tab.Commit.Draft is { Editor.Visual: not TextVisual.None })
+        {
+            return HintSet.ForTextSelection();
+        }
+
         if (context.Repeat.Active is { } repeating)
         {
             return HintSet.ForRepeat(repeating.Kind);
+        }
+
+        // In a prompt or filter the pane's keys are typed text; the popup names its own keys.
+        if (host.State.Shell.Mode == KeyMode.Insert)
+        {
+            return [];
         }
 
         // Dialogs, editors and the repeat mode above keep their hints: they say which keys act right now.
@@ -88,6 +102,11 @@ public sealed class StatusHints(
         if (editors.Conflict.IsEditing)
         {
             return HintSet.ForConflictEdit();
+        }
+
+        if (editors.Conflict.State is { HasResultVisual: true })
+        {
+            return HintSet.ForTextSelection();
         }
 
         if (editors.Conflict.IsResultActive)

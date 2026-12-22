@@ -15,6 +15,7 @@ using Gitunia.Git.Operations.Models;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Git.Status.Models;
 using Gitunia.Platform;
+using Gitunia.Platform.Clipboard;
 using Gitunia.Platform.Terminal;
 using Gitunia.Tui.App;
 using Gitunia.Tui.App.Shell;
@@ -221,6 +222,8 @@ public sealed class ConflictRowShellTests : IDisposable
         public string ConfigDirectory => Path.Combine(root, "config");
 
         public string StateDirectory => Path.Combine(root, "state");
+
+        public ISystemClipboard Clipboard { get; } = new NoClipboard();
 
         public ConsoleCapabilities DetectConsole() => capabilities;
 

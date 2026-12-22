@@ -5,7 +5,10 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Editing;
 
-/// <summary>The one-line editor and the multi-line editor share one key table, so on one line they must agree.</summary>
+/// <summary>
+/// The one-line editor and the multi-line editor share one key table, so on one line they must agree. Ctrl-a is not
+/// in it: in every editor host it selects all.
+/// </summary>
 [Trait("Os", "Independent")]
 public class LineEditKeysTests
 {
@@ -20,7 +23,6 @@ public class LineEditKeysTests
         { KeyNames.Right, KeyModifiers.None },
         { KeyNames.Home, KeyModifiers.None },
         { KeyNames.End, KeyModifiers.None },
-        { "a", KeyModifiers.Ctrl },
         { "e", KeyModifiers.Ctrl },
         { "u", KeyModifiers.Ctrl },
         { "k", KeyModifiers.Ctrl },
@@ -48,7 +50,7 @@ public class LineEditKeysTests
         editor.SetText(Line);
         editor.PlaceCursor(0, Caret);
 
-        var edit = PromptTextEditor.Apply(Line, Caret, key);
+        var edit = new TextField(Line, Caret).Apply(key);
         editor.Apply(key);
 
         Assert.NotNull(LineEditKeys.Resolve(key.Normalize()));

@@ -70,12 +70,6 @@ public static partial class ConflictEditorFrameBuilder
             builder.Append($"  {label}", role);
         }
 
-        if (state.ActivePane == pane && state.IsVisual)
-        {
-            var count = state.SelectionEnd - state.SelectionStart + 1;
-            builder.Append(string.Create(CultureInfo.InvariantCulture, $"  VISUAL {count}"), SegmentRole.StatusMode);
-        }
-
         return builder.Build();
     }
 
@@ -112,15 +106,6 @@ public static partial class ConflictEditorFrameBuilder
         builder.Append(
             string.Create(CultureInfo.InvariantCulture, $"  line {line} of {state.ResultLineCount}"),
             SegmentRole.Faint);
-        if (state.IsEditing)
-        {
-            builder.Append("  INSERT  typing in the result, Esc keeps the text", SegmentRole.StatusOperation);
-        }
-        else if (isActive)
-        {
-            builder.Append("  NORMAL  i types", SegmentRole.StatusMode);
-        }
-
         return OverlayBox.Wrap(builder.Build(), glyphs);
     }
 
@@ -154,7 +139,8 @@ public static partial class ConflictEditorFrameBuilder
             layout.ResultRows,
             showCursor: state.ActivePane == ConflictPane.Result,
             scrollTop: state.ResultScroll,
-            marksSubject: false);
+            marksSubject: false,
+            isBarCaret: state.IsEditing);
         for (var row = 0; row < layout.ResultRows; row++)
         {
             var line = state.ResultScroll + row;

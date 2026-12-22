@@ -170,14 +170,32 @@ public class RebaseEditorInputTests
     }
 
     [Fact]
-    public void GivenTheMessageEditorOpen_WhenClicking_ThenTheClickIsNotHandled()
+    public void GivenTheMessageEditorOpen_WhenClicking_ThenItMovesTheTextCursor()
     {
         var harness = new Harness();
         harness.OpenEditor();
         harness.Host.Dispatch(new RebaseEditorMessageRead(harness.TabId, harness.Generation, First, "one"));
 
-        Assert.Null(harness.Input.OnLineClicked(3, 10, out var handled));
-        Assert.False(handled);
+        Assert.Null(harness.Input.OnLineClicked(1, 4, out var handled));
+
+        Assert.True(handled);
+        var message = harness.Input.State!.Edit!.Editor;
+        Assert.Equal(0, message.CursorRow);
+        Assert.Equal(2, message.CursorColumn);
+    }
+
+    [Fact]
+    public void GivenTheMessageEditorOpen_WhenDraggingAcrossIt_ThenTheTextUnderThePointerIsSelected()
+    {
+        var harness = new Harness();
+        harness.OpenEditor();
+        harness.Host.Dispatch(new RebaseEditorMessageRead(harness.TabId, harness.Generation, First, "one two"));
+
+        harness.Input.OnMessageDragStarted(1, 2);
+        harness.Input.OnMessageDragged(1, 5);
+        harness.Input.EndDrag();
+
+        Assert.Equal("one", harness.Input.State!.Edit!.Editor.SelectedText);
     }
 
     private sealed class Harness

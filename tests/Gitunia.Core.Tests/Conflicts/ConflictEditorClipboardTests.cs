@@ -1,3 +1,5 @@
+using Gitunia.Core.Editing;
+using Gitunia.Core.Clipboard;
 using Gitunia.Core.Conflicts;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Conflicts;
@@ -11,49 +13,6 @@ public class ConflictEditorClipboardTests
     private const string Single = "top\n<<<<<<< HEAD\nA1\n=======\nB1\n>>>>>>> other\nend\n";
 
     private const string LongHunk = "top\n<<<<<<< HEAD\na\nb\nc\n=======\nx\ny\n>>>>>>> other\nend\n";
-
-    [Fact]
-    public void GivenALineOfTheResult_WhenCopyingAndPuttingBelow_ThenTheLineIsDuplicatedAndUndoRemovesIt()
-    {
-        var state = State(Single).FocusPane(ConflictPane.Result).MoveToTop();
-
-        var copied = state.Yanked(state.YankLine()!);
-        var put = copied.Put(after: true);
-
-        Assert.Equal("top\ntop\n<<<<<<< HEAD\nA1\n=======\nB1\n>>>>>>> other\nend\n", put.ToText());
-        Assert.Equal(1, put.Result.Editor.CursorRow);
-        Assert.Equal(1, put.UnresolvedCount);
-        Assert.Equal(Single, put.Undo().ToText());
-    }
-
-    [Fact]
-    public void GivenADeletedLine_WhenPuttingAbove_ThenTheLineComesBackWhereTheCursorIs()
-    {
-        var state = State(Single).FocusPane(ConflictPane.Result).MoveToTop();
-
-        var deleted = state.ApplyResultCommand(ConflictResultCommand.DeleteLine);
-        var put = deleted.Put(after: false);
-
-        Assert.Equal(new ConflictYank("top", true), deleted.Yank);
-        Assert.Equal(Single, put.ToText());
-        Assert.Equal(0, put.Result.Editor.CursorRow);
-    }
-
-    [Fact]
-    public void GivenNothingCopiedYet_WhenPutting_ThenTheStateIsUnchanged()
-    {
-        var state = State(Single).FocusPane(ConflictPane.Result);
-
-        Assert.Same(state, state.Put(after: true));
-    }
-
-    [Fact]
-    public void GivenTheCursorInAVersionPane_WhenPutting_ThenTheStateIsUnchanged()
-    {
-        var state = State(Single).Yanked(new ConflictYank("x", true));
-
-        Assert.Same(state, state.Put(after: true));
-    }
 
     [Fact]
     public void GivenAVisualSelectionInAVersionPane_WhenYankingRows_ThenTheLinesOfThatPaneAreCopied()
@@ -80,7 +39,7 @@ public class ConflictEditorClipboardTests
 
         var selected = state.ExtendResultSelection(0, 2);
 
-        Assert.Equal(new ConflictYank("to", false), selected.YankResultSelection());
+        Assert.Equal(new ConflictYank("top", false), selected.YankResultSelection());
     }
 
     [Fact]
@@ -89,7 +48,7 @@ public class ConflictEditorClipboardTests
         var typing = State(Single).FocusPane(ConflictPane.Result).MoveToTop().BeginEdit();
         var selected = typing.ExtendResultSelection(0, 2);
 
-        var cut = selected.CutSelection();
+        var cut = selected.ApplyText(new TextCommandRun(TextCommand.Cut)).Editor;
 
         Assert.Equal("p\n<<<<<<< HEAD\nA1\n=======\nB1\n>>>>>>> other\nend\n", cut.ToText());
         Assert.True(cut.IsEditing);
@@ -97,25 +56,28 @@ public class ConflictEditorClipboardTests
     }
 
     [Fact]
-    public void GivenAPasteInNormalMode_WhenPasting_ThenTheTextIsInsertedAtTheCursorWithLineBreaksAndUndoTakesItBack()
+    public void GivenAPasteInNormalMode_WhenPasting_ThenTheTextIsInsertedAfterTheCursorCharacterWithLineBreaksAndUndoTakesItBack()
     {
         var state = State(Single).FocusPane(ConflictPane.Result).MoveToTop();
 
-        var pasted = state.Paste("x\ny");
+        var pasted = state.ApplyText(new TextPasted("x\ny")).Editor;
 
-        Assert.Equal("x\nytop\n<<<<<<< HEAD\nA1\n=======\nB1\n>>>>>>> other\nend\n", pasted.ToText());
+        Assert.Equal("tx\nyop\n<<<<<<< HEAD\nA1\n=======\nB1\n>>>>>>> other\nend\n", pasted.ToText());
         Assert.Equal(1, pasted.UnresolvedCount);
         Assert.Equal(Single, pasted.Undo().ToText());
     }
 
     [Fact]
-    public void GivenTypingOrAVersionPane_WhenPasting_ThenTheStateIsUnchanged()
+    public void GivenASelectionInTheResult_WhenTakingASideAndUntakingIt_ThenNothingStaysSelectedToCopy()
     {
-        var version = State(Single);
-        var typing = version.FocusPane(ConflictPane.Result).BeginEdit();
+        var state = State(Single).FocusPane(ConflictPane.Result).MoveToTop();
+        var selected = state.Take(ConflictPick.Ours)
+            .ApplyText(new TextCommandRun(TextCommand.ToggleSelect)).Editor
+            .ApplyText(new TextDragged(2, 0)).Editor;
 
-        Assert.Same(version, version.Paste("x"));
-        Assert.Same(typing, typing.Paste("x"));
+        var copy = selected.Untake().ApplyText(new TextCommandRun(TextCommand.Copy));
+
+        Assert.DoesNotContain(copy.Text!.Effects, effect => effect is CopyToClipboardEffect);
     }
 
     private static ConflictEditorState State(string text) =>

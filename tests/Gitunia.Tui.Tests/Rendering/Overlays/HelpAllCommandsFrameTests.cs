@@ -140,9 +140,6 @@ public class HelpAllCommandsFrameTests
             HelpText(Table, "Commands", 80));
     }
 
-    private static string TitleCursor(StyledLine line) =>
-        string.Concat(line.Segments.Where(segment => segment.Role == SegmentRole.TitleCursor).Select(segment => segment.Text));
-
     [Fact]
     public void GivenAFilterBeingTyped_WhenRendering_ThenTheTitleShowsItWithACursorAndTheFooterOffersEnterAndEsc()
     {
@@ -154,7 +151,7 @@ public class HelpAllCommandsFrameTests
         var lines = frame.Lines.Select(line => line.Text).ToList();
 
         Assert.Equal(" Keys: Graph  / <space>gc ".PadRight(lines[0].Length), lines[0]);
-        Assert.Equal(" ", TitleCursor(frame.Lines[0]));
+        Assert.Equal(" ", CursorCell.Of(frame.Lines[0]));
         Assert.Contains("Esc clear  Enter keep", lines[^2]);
         Assert.Equal(ActionIds.Cancel, frame.TargetAt(lines.Count - 2, lines[^2].IndexOf("Esc", StringComparison.Ordinal))?.Action);
         Assert.Equal(ActionIds.InputAccept, frame.TargetAt(lines.Count - 2, lines[^2].IndexOf("Enter", StringComparison.Ordinal))?.Action);
@@ -172,7 +169,7 @@ public class HelpAllCommandsFrameTests
             filter: new TextField("gc", 1), isEditingFilter: true)!;
 
         Assert.Equal(" Keys: Graph  / gc".PadRight(frame.Lines[0].Text.Length), frame.Lines[0].Text);
-        Assert.Equal("c", TitleCursor(frame.Lines[0]));
+        Assert.Equal("c", CursorCell.Of(frame.Lines[0]));
     }
 
     [Theory]
@@ -190,7 +187,7 @@ public class HelpAllCommandsFrameTests
 
         Assert.True(TextWidth.Of(frame.Lines[0].Text) <= width);
         var expected = caret == PromptCaret.End ? " " : typed[caret].ToString();
-        Assert.Equal(expected, TitleCursor(frame.Lines[0]));
+        Assert.Equal(expected, CursorCell.Of(frame.Lines[0]));
     }
 
     [Fact]
@@ -202,7 +199,7 @@ public class HelpAllCommandsFrameTests
             [page], 0, DefaultKeymap.GraphView, 0, 80, ScreenHeight, GraphGlyphSet.Unicode,
             filter: TextField.Of("gc"), isEditingFilter: false)!;
 
-        Assert.Equal(string.Empty, TitleCursor(frame.Lines[0]));
+        Assert.Equal(string.Empty, CursorCell.Of(frame.Lines[0]));
     }
 
     [Fact]

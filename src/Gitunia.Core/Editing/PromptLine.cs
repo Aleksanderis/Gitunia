@@ -9,7 +9,7 @@ namespace Gitunia.Core.Editing;
 /// <param name="Text">The typed text.</param>
 /// <param name="Caret">The caret column in <paramref name="Text"/> (<see cref="PromptCaret.End"/> for the end); null when the text is not being edited (no cursor).</param>
 /// <param name="Suffix">Fixed text after the typed text, such as the match count.</param>
-public sealed record PromptLine(string Prefix, string Text, int? Caret = null, string Suffix = "")
+public sealed record PromptLine(string Prefix, string Text, int? Caret = null, string Suffix = "", int? Anchor = null)
 {
     /// <summary>No line.</summary>
     public static PromptLine Empty { get; } = new(string.Empty, string.Empty);
@@ -19,7 +19,7 @@ public sealed record PromptLine(string Prefix, string Text, int? Caret = null, s
     /// <param name="field">The text and caret.</param>
     /// <param name="suffix">Fixed text after the field.</param>
     public static PromptLine Editing(string prefix, TextField field, string suffix = "") =>
-        new(prefix, field.Text, field.Caret, suffix);
+        new(prefix, field.Text, field.Caret, suffix, field.Anchor);
 
     /// <summary>Whether there is nothing to show.</summary>
     public bool IsEmpty => Plain.Length == 0;

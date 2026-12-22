@@ -7,7 +7,5 @@ public sealed class ConflictEditorClickTarget(ConflictEditorInput editor, Overla
 {
     /// <inheritdoc />
     public OverlayClick? ClickAt(int line, int column) =>
-        OverlayClick.OfEditor(
-            editor.OnLineClicked(cover.IsOtherThanConflictEditorOpen(), line, column, out var handled),
-            handled);
+        OverlayClick.OfEditor(null, editor.OnLineClicked(cover.IsOtherThanConflictEditorOpen(), line, column));
 }

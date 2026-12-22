@@ -1,3 +1,4 @@
+using Gitunia.Tui.Views;
 using Gitunia.App;
 using Gitunia.Core.Commits;
 using Gitunia.Core.Keymap;
@@ -9,6 +10,7 @@ using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Tui.App.WorkingTree;
+using Gitunia.Tui.Input.Editing;
 using Gitunia.Tui.Rendering.Panes;
 using Gitunia.Tui.Tests.Fakes;
 using Xunit;
@@ -23,9 +25,9 @@ public sealed class CommitMessageInputTests : IDisposable
     public void GivenAPlacedCursor_WhenDraggingToAnotherCell_ThenTheTextBetweenIsSelected()
     {
         SetText("first line\nsecond line");
-        _input.PlaceCursor(2, 0, 20);
+        _input.OnPointer(new MessagePointer(2, 0, 20));
 
-        _input.DragSelection(4, 1, 20);
+        _input.OnPointerDragged(new MessagePointer(4, 1, 20));
 
         Assert.Equal("rst line\nseco", Tab.Commit.Draft!.Editor.SelectedText);
     }
@@ -34,9 +36,9 @@ public sealed class CommitMessageInputTests : IDisposable
     public void GivenADragAboveTheBox_WhenExtending_ThenTheSelectionStopsAtTheFirstLine()
     {
         SetText("first line\nsecond line");
-        _input.PlaceCursor(3, 1, 20);
+        _input.OnPointer(new MessagePointer(3, 1, 20));
 
-        _input.DragSelection(0, -4, 20);
+        _input.OnPointerDragged(new MessagePointer(0, -4, 20));
 
         Assert.Equal("first line\nsec", Tab.Commit.Draft!.Editor.SelectedText);
     }
@@ -127,7 +129,7 @@ public sealed class CommitMessageInputTests : IDisposable
     {
         SetText("first line\nsecond line");
 
-        _input.PlaceCursor(3, 0, 20);
+        _input.OnPointer(new MessagePointer(3, 0, 20));
 
         Assert.Equal((0, 3), (Tab.Commit.Draft!.Editor.CursorRow, Tab.Commit.Draft.Editor.CursorColumn));
     }
@@ -141,7 +143,7 @@ public sealed class CommitMessageInputTests : IDisposable
             _input.HandleTextKey(new KeyEvent(character.ToString()));
         }
 
-        _input.PlaceCursor(1, 0, 4);
+        _input.OnPointer(new MessagePointer(1, 0, 4));
 
         Assert.Equal(8, Tab.Commit.Draft!.Editor.CursorColumn);
     }
@@ -158,7 +160,7 @@ public sealed class CommitMessageInputTests : IDisposable
         _input.TryExecute(Tab, ActionIds.Cancel);
         var offset = MessageEditorRenderer.ScrollOffset(Tab.Commit.Draft!.Editor, 10);
 
-        _input.PlaceCursor(2, 0, 10);
+        _input.OnPointer(new MessagePointer(2, 0, 10));
 
         Assert.True(offset + 2 > 2);
         Assert.Equal(offset + 2, Tab.Commit.Draft.Editor.CursorColumn);
@@ -170,7 +172,7 @@ public sealed class CommitMessageInputTests : IDisposable
         SetText("a\nb\nc\nd");
         Tab.Commit.Draft!.Top = 2;
 
-        _input.PlaceCursor(0, 1, 20);
+        _input.OnPointer(new MessagePointer(0, 1, 20));
 
         Assert.Equal(3, Tab.Commit.Draft.Editor.CursorRow);
     }
@@ -178,9 +180,24 @@ public sealed class CommitMessageInputTests : IDisposable
     [Fact]
     public void GivenNoDraft_WhenClicking_ThenNothingHappens()
     {
-        _input.PlaceCursor(5, 3, 20);
+        _input.OnPointer(new MessagePointer(5, 3, 20));
 
         Assert.Null(Tab.Commit.Draft);
+    }
+
+    [Fact]
+    public void GivenTypingAfterAWideCharacter_WhenAskingForTheCaret_ThenItIsAtTheDisplayColumnOfItsRow()
+    {
+        _input.TryExecute(Tab, ActionIds.WorkingTreeWriteMessage);
+        _input.HandleTextKey(new KeyEvent("a"));
+        _input.HandleTextKey(new KeyEvent(KeyNames.Enter));
+        _input.HandleTextKey(new KeyEvent("中"));
+        Tab.Commit.Draft!.Rows = 3;
+        Tab.Commit.Draft.Columns = 20;
+
+        var caret = _input.Caret();
+
+        Assert.Equal(new CaretPlace(TextSurface.MessageBox, 2, 1), caret);
     }
 
     public void Dispose()

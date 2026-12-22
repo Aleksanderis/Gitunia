@@ -268,6 +268,8 @@ public static partial class HintSet
     [
         .. Pinned,
         new("i", "write", [ActionIds.WorkingTreeEditMessage]),
+        new("v", "select", [ActionIds.EditorSelect]),
+        new("yy", "copy line", [ActionIds.EditorCopyLine]),
         PaneMove,
         PaneJumps,
         new("<space>c", "commit", [ActionIds.WorkingTreeCommit]),
@@ -275,10 +277,29 @@ public static partial class HintSet
         new("<space>ec", "$EDITOR", [ActionIds.ToolCommitEditor]),
     ];
 
+    // What every text editor says while it is typed in; the host's own keys follow.
+    private static readonly ImmutableArray<KeyHint> TextTyping =
+    [
+        new("Ctrl-c", "copy", [ActionIds.EditorCopy]),
+        new("Ctrl-x", "cut", [ActionIds.EditorCut]),
+        new("Ctrl-v", "paste", [ActionIds.EditorPaste]),
+        new("Ctrl-z", "undo", [ActionIds.EditorUndo]),
+        new("Esc", HintVerb.Done, [ActionIds.Cancel]),
+    ];
+
+    // A Normal mode selection in a text editor.
+    private static readonly ImmutableArray<KeyHint> TextSelecting =
+    [
+        new("y", "copy", [ActionIds.EditorCopy]),
+        new("d", "cut", [ActionIds.EditorCut]),
+        new("p", "paste over", [ActionIds.EditorPaste]),
+        new("v", "end selection", [ActionIds.EditorSelect]),
+        new("Esc", HintVerb.Cancel, [ActionIds.Cancel]),
+    ];
+
     private static readonly ImmutableArray<KeyHint> MessageEditing =
     [
-        new("Esc", HintVerb.Keep, [ActionIds.Cancel]),
-        new("Ctrl-g", HintVerb.Commit, [ActionIds.WorkingTreeCommit]),
+        .. TextTyping,
         new("Alt-s/Alt-n/Alt-a", "options", [ActionIds.WorkingTreeToggleSignOff, ActionIds.WorkingTreeToggleNoVerify, ActionIds.WorkingTreeToggleAmend]),
     ];
 
@@ -355,8 +376,12 @@ public static partial class HintSet
         new("Esc", HintVerb.Cancel, [ActionIds.NavigateBack]),
     ];
 
+    // First in the conflict editor's sets, so a narrow bar keeps the way to everything else.
+    private static readonly KeyHint ConflictMenu = new("<space>.", "actions", [ActionIds.MenuOpenForRow]);
+
     private static readonly ImmutableArray<KeyHint> ConflictVersions =
     [
+        ConflictMenu,
         new("n/N", "conflict", [ActionIds.ConflictEditorNext, ActionIds.ConflictEditorPrevious]),
         new("<space>a", "take pane", [ActionIds.ConflictEditorTake]),
         new("<space>u", "untake", [ActionIds.ConflictEditorUntake]),
@@ -384,10 +409,13 @@ public static partial class HintSet
 
     private static readonly ImmutableArray<KeyHint> ConflictResult =
     [
+        ConflictMenu,
         new("n/N", "conflict", [ActionIds.ConflictEditorNext, ActionIds.ConflictEditorPrevious]),
         new("<space>u", "untake", [ActionIds.ConflictEditorUntake]),
         new("i", "type", [ActionIds.ConflictEditorEdit]),
-        new("yy/p", "copy/put line", [ActionIds.ConflictEditorYankLine, ActionIds.ConflictEditorPutAfter]),
+        new("v", "select", [ActionIds.EditorSelect]),
+        new("yy", "copy line", [ActionIds.ConflictEditorYankLine]),
+        new("p", "paste", [ActionIds.ConflictEditorPutAfter]),
         new("u", "undo", [ActionIds.ConflictEditorUndo]),
         new("Tab", "pane", [ActionIds.PaneNext]),
         new("Ctrl-s", HintVerb.Save, [ActionIds.ConflictEditorSave]),
@@ -396,13 +424,16 @@ public static partial class HintSet
 
     private static readonly ImmutableArray<KeyHint> ConflictEdit =
     [
-        new("Esc", HintVerb.Keep, [ActionIds.Cancel]),
-        new("Ctrl-g", HintVerb.Done, [ActionIds.ConflictEditorEditDone]),
-        new("Enter", HintVerb.NewLine, [ActionIds.ConflictEditorEditNewLine]),
+        .. TextTyping,
+        new("Ctrl-s", HintVerb.Save, [ActionIds.ConflictEditorSave]),
     ];
 
     private static readonly ImmutableArray<KeyHint> RebaseMessage =
     [
+        new("Ctrl-c", "copy", [ActionIds.EditorCopy]),
+        new("Ctrl-x", "cut", [ActionIds.EditorCut]),
+        new("Ctrl-v", "paste", [ActionIds.EditorPaste]),
+        new("Ctrl-z", "undo", [ActionIds.EditorUndo]),
         new("Ctrl-g", HintVerb.Done, [ActionIds.RebaseEditorMessageSave]),
         new("Enter", HintVerb.NewLine, [ActionIds.RebaseEditorMessageNewLine]),
         new("Esc", HintVerb.Keep, [ActionIds.Cancel]),

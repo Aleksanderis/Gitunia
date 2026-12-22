@@ -3,9 +3,6 @@ namespace Gitunia.Core.Conflicts;
 /// <summary>The kinds of <see cref="ConflictTarget"/>.</summary>
 public enum ConflictTargetKind
 {
-    /// <summary>A hint chip.</summary>
-    Chip,
-
     /// <summary>The header line of a pane.</summary>
     Header,
 

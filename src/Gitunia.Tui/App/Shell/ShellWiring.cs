@@ -1,3 +1,4 @@
+using Gitunia.Tui.App.Clipboard;
 using Gitunia.Tui.App.Sidebar;
 using Gitunia.Tui.App.WorkingTree;
 using Terminal.Gui.Input;
@@ -12,6 +13,8 @@ namespace Gitunia.Tui.App.Shell;
 /// <param name="shell">The composed shell.</param>
 public sealed class ShellWiring(ShellComposition shell)
 {
+    private FieldClipboard? _fields;
+
     /// <summary>Connects everything.</summary>
     public void Connect()
     {
@@ -69,16 +72,21 @@ public sealed class ShellWiring(ShellComposition shell)
         var view = shell.Screen.View;
         view.Gestured += shell.Keys.GestureRouter.OnGestured;
         view.HintClicked += shell.Keys.GestureRouter.OnHintClicked;
-        view.MessageClicked += shell.Panes.Commits.PlaceCursor;
-        view.MessageDragged += shell.Panes.Commits.DragSelection;
+        view.MessageClicked += shell.Panes.Commits.OnPointer;
+        view.MessageDragged += shell.Panes.Commits.OnPointerDragged;
+        view.MessageDragged += _ => shell.Keys.DragScroll.Follow(shell.Panes.Commits);
+        view.MessageDragReleased += shell.Keys.DragScroll.Stop;
         view.EdgeDragged += shell.Screen.SizeDragger.OnEdgeDragged;
         view.OverlayLineClicked += shell.Keys.OverlayGestures.OnLineClicked;
+        view.OverlayLineShiftClicked += shell.Keys.OverlayGestures.OnLineShiftClicked;
         view.OverlayMenuClicked += shell.Keys.OverlayGestures.OnMenuClicked;
         view.OverlayLineDoubleClicked += shell.Keys.OverlayGestures.OnLineDoubleClicked;
         view.OverlayLineTripleClicked += shell.Keys.OverlayGestures.OnLineTripleClicked;
         view.OverlayDragStarted += shell.Keys.OverlayGestures.OnDragStarted;
         view.OverlayDragged += shell.Keys.OverlayGestures.OnDragged;
         view.OverlayDragReleased += shell.Keys.OverlayGestures.OnDragReleased;
+        view.OverlayDragged += (_, _) => shell.Keys.DragScroll.Follow(shell.Keys.TextEditors.Focused);
+        view.OverlayDragReleased += shell.Keys.DragScroll.Stop;
         view.PickerRowClicked += shell.Screen.Picker.OnRowClicked;
         view.ChromeRefreshed += shell.Screen.PopupTracker.Sync;
     }
@@ -99,6 +107,18 @@ public sealed class ShellWiring(ShellComposition shell)
     private void ConnectTerminal()
     {
         var terminal = shell.Foundation.Terminal;
+        terminal.ShowCaretFrom(new CaretPresenter(shell.Keys.TextEditors, shell.Screen.View));
+        shell.Foundation.Paster.Target = () => (
+            shell.Foundation.Host.Workspace.ActiveTab?.Id,
+            shell.Overlays.KeyFocus.ViewName(),
+            shell.Foundation.Host.State.Shell.ModeChanges);
+        _fields = new FieldClipboard(
+            shell.Screen.View,
+            shell.Foundation.Clipboard,
+            shell.Foundation.Paster,
+            shell.Keys.Keys,
+            shell.Overlays.KeyFocus);
+        shell.Foundation.Paster.Read += OnClipboardRead;
         terminal.KeyDown += OnKeyDown;
         terminal.Pasted += shell.Keys.Input.OnPaste;
         terminal.FocusGained += shell.Effects.Runner.CheckActiveTabNow;
@@ -128,6 +148,21 @@ public sealed class ShellWiring(ShellComposition shell)
             return;
         }
 
+        if (_fields?.TryHandle(key) == true)
+        {
+            key.Handled = true;
+
+            return;
+        }
+
         shell.Keys.Input.OnKeyDown(sender, key);
+    }
+
+    private void OnClipboardRead(string text, bool before)
+    {
+        if (_fields?.TryPaste(text) != true)
+        {
+            shell.Keys.TextEditors.Paste(text, before);
+        }
     }
 }

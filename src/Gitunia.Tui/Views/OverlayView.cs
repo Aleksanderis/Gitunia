@@ -9,7 +9,7 @@ using Terminal.Gui.ViewBase;
 namespace Gitunia.Tui.Views;
 
 /// <summary>A floating box (help, palette, which-key popup) that is moved and sized to an <see cref="OverlayFrame"/> and hidden when there is none.</summary>
-public sealed class OverlayView : View
+public sealed class OverlayView : View, IFieldCaretView
 {
     private readonly DragTracker _drag = new();
     private OverlayFrame? _frame;
@@ -28,6 +28,9 @@ public sealed class OverlayView : View
 
     /// <summary>Raised with the frame line (0 is the top border) when the overlay is clicked.</summary>
     public event Action<int>? LineClicked;
+
+    /// <summary>Raised with the frame line on a click with Shift held.</summary>
+    public event Action<int>? LineShiftClicked;
 
     /// <summary>Raised with the frame line when the overlay is double-clicked (the first click was raised as a click).</summary>
     public event Action<int>? LineDoubleClicked;
@@ -109,7 +112,14 @@ public sealed class OverlayView : View
 
         if (gesture == MouseGesture.Click && mouse.Position is { } position)
         {
-            LineClicked?.Invoke(position.Y);
+            if (mouse.Flags.HasFlag(MouseFlags.Shift))
+            {
+                LineShiftClicked?.Invoke(position.Y);
+            }
+            else
+            {
+                LineClicked?.Invoke(position.Y);
+            }
         }
         else if (gesture == MouseGesture.DoubleClick && mouse.Position is { } doublePosition)
         {
@@ -126,6 +136,23 @@ public sealed class OverlayView : View
 
         return true;
     }
+
+    /// <inheritdoc />
+    public FieldOnScreen? Field()
+    {
+        for (var row = 0; row < _frame?.Lines.Count; row++)
+        {
+            if (_frame.Lines[row].BarCaret is { } caret)
+            {
+                return new FieldOnScreen(new System.Drawing.Point(caret.Column, row), caret.Selection);
+            }
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc />
+    public FieldOnScreen? DrawnField() => Field();
 
     protected override bool OnDrawingContent(DrawContext? context)
     {

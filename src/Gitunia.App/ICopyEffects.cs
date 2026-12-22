@@ -10,6 +10,9 @@ public interface ICopyEffects
     /// <summary>Copies the text to the clipboard and reports the outcome.</summary>
     void CopyToClipboard(CopyToClipboardEffect effect);
 
+    /// <summary>Reads the system clipboard and pastes it into the text editor that has the keys.</summary>
+    void ReadClipboard(ReadClipboardEffect effect);
+
     /// <summary>Copies the rows of a Visual range and answers with <c>VisualCopied</c>.</summary>
     void CopyVisualRange(CopyVisualRangeEffect effect);
 

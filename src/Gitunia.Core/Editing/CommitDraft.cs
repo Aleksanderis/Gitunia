@@ -29,6 +29,12 @@ public sealed class CommitDraft
     /// <summary>Index of the first visible message line; the view keeps the cursor line visible.</summary>
     public int Top { get; set; }
 
+    /// <summary>Rows of the box as last drawn, for <c>PageUp</c> and <c>PageDown</c>.</summary>
+    public int Rows { get; set; }
+
+    /// <summary>Text columns of the box as last drawn, where the caret is placed.</summary>
+    public int Columns { get; set; }
+
     /// <summary>
     /// Text the user typed or edited, which would be lost when the tab closes or the program quits (an untouched prefilled
     /// message does not count).
@@ -63,6 +69,8 @@ public sealed class CommitDraft
         Amend = Amend,
         AmendTarget = AmendTarget,
         Top = Top,
+        Rows = Rows,
+        Columns = Columns,
         _savedText = _savedText,
         _prefilled = _prefilled,
     };

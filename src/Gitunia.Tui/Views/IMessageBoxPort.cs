@@ -11,6 +11,9 @@ public interface IMessageBoxPort
     /// <summary>True while the message box shows its text cursor (Insert mode, and the box's Normal mode).</summary>
     bool ShowsCursor { get; }
 
+    /// <summary>True while the box is typed in: the terminal's bar cursor stands for the drawn block.</summary>
+    bool IsTyping { get; }
+
     /// <summary>True while a commit of the active tab runs, so the message box is read-only.</summary>
     bool IsCommitting { get; }
 }

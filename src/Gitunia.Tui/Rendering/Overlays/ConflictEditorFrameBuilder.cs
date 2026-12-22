@@ -1,5 +1,4 @@
 using Gitunia.Core.Conflicts;
-using Gitunia.Core.Mouse;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Panes;
 using Gitunia.Tui.Rendering.Styling;
@@ -28,61 +27,9 @@ public static partial class ConflictEditorFrameBuilder
 
     private const int ChromeRows = 5;
     private const int MinimumPaneRows = 2;
-    private const int ThreeChipRowsFromHeight = 32;
-    private const int TwoChipRowsFromHeight = 20;
     private const int VersionShareOf = 20;
     private const int VersionShare = 9;
     private const string DiscardHint = "Esc again discards your changes";
-
-    private static readonly HintChip[] VersionChips =
-    [
-        new("next conflict", DefaultMouseMap.ConflictNextButton),
-        new("previous conflict", DefaultMouseMap.ConflictPreviousButton),
-        new("take", DefaultMouseMap.ConflictTakeButton),
-        new("untake", DefaultMouseMap.ConflictUntakeButton),
-        new("ours", DefaultMouseMap.ConflictOursButton),
-        new("theirs", DefaultMouseMap.ConflictTheirsButton),
-        new("base", DefaultMouseMap.ConflictBaseButton),
-        new("both", DefaultMouseMap.ConflictBothButton),
-        new("save", DefaultMouseMap.ConflictSaveButton),
-        new("close", DefaultMouseMap.ConflictCancelButton),
-        new("select lines", DefaultMouseMap.ConflictSelectButton),
-        new("edit in result", DefaultMouseMap.ConflictEditButton),
-        new("undo", DefaultMouseMap.ConflictUndoButton),
-        new("redo", DefaultMouseMap.ConflictRedoButton),
-        new("next pane", DefaultMouseMap.ConflictPaneButton),
-        new("all ours", DefaultMouseMap.ConflictAllOursButton),
-        new("all theirs", DefaultMouseMap.ConflictAllTheirsButton),
-        new("re-create", DefaultMouseMap.ConflictRecreateButton),
-        new("scroll left", DefaultMouseMap.ConflictScrollLeftButton),
-        new("scroll right", DefaultMouseMap.ConflictScrollRightButton),
-    ];
-
-    private static readonly HintChip[] ResultChips =
-    [
-        new("next conflict", DefaultMouseMap.ConflictNextButton),
-        new("previous conflict", DefaultMouseMap.ConflictPreviousButton),
-        new("untake", DefaultMouseMap.ConflictUntakeButton),
-        new("type", DefaultMouseMap.ConflictEditButton),
-        new("save", DefaultMouseMap.ConflictSaveButton),
-        new("close", DefaultMouseMap.ConflictCancelButton),
-        new("undo", DefaultMouseMap.ConflictUndoButton),
-        new("redo", DefaultMouseMap.ConflictRedoButton),
-        new("next pane", DefaultMouseMap.ConflictPaneButton),
-        new("re-create", DefaultMouseMap.ConflictRecreateButton),
-    ];
-
-    private static readonly HintChip[] VisualChips =
-    [
-        new("take lines", DefaultMouseMap.ConflictTakeButton),
-        new("untake lines", DefaultMouseMap.ConflictUntakeButton),
-        new("end selection", DefaultMouseMap.ConflictSelectButton),
-    ];
-
-    private static readonly HintChip[] EditingChips =
-    [
-        new("done", DefaultMouseMap.ConflictEditDoneButton),
-    ];
 
     /// <summary>
     /// Where the parts sit at a screen size, or null when the screen is too small to draw the editor.
@@ -90,67 +37,32 @@ public static partial class ConflictEditorFrameBuilder
     /// <param name="state">The editor.</param>
     /// <param name="screenWidth">Columns of the terminal.</param>
     /// <param name="frameHeight">Rows available to the frame: the terminal height minus the status bar.</param>
-    /// <param name="keys">Where the chips take their key text from; null uses the default keymap.</param>
-    public static ConflictEditorLayout? LayoutFor(
-        ConflictEditorState state,
-        int screenWidth,
-        int frameHeight,
-        ChipKeys? keys = null)
+    public static ConflictEditorLayout? LayoutFor(ConflictEditorState state, int screenWidth, int frameHeight)
     {
-        if (Measure(ChipSetOf(state), screenWidth, frameHeight, keys) is not { } measure)
+        if (ViewportFor(screenWidth, frameHeight) is not { } viewport)
         {
             return null;
         }
-
-        var firstChipLine = ConflictEditorLayout.VersionStartLine + measure.VersionRows + 2 + measure.ResultRows + 1;
 
         return new ConflictEditorLayout(
             screenWidth,
             PanesFor(state, screenWidth),
-            measure.VersionRows,
-            measure.ResultRows,
-            measure.ChipRows,
-            firstChipLine);
+            viewport.VersionRows,
+            viewport.ResultRows);
     }
 
-    /// <summary>
-    /// The pane rows for every set of hint chips the editor shows, or null when the screen is too small to draw the
-    /// editor. The reducer scrolls the panes to the cursor with the set that fits the state it computed.
-    /// </summary>
-    /// <param name="screenWidth">Columns of the terminal.</param>
-    /// <param name="frameHeight">Rows available to the frame: the terminal height minus the status bar.</param>
-    /// <param name="keys">Where the chips take their key text from; null uses the default keymap.</param>
-    public static ConflictViewports? ViewportsFor(int screenWidth, int frameHeight, ChipKeys? keys = null)
-    {
-        if (Measure(ChipSetKind.Versions, screenWidth, frameHeight, keys) is not { } versions
-            || Measure(ChipSetKind.Result, screenWidth, frameHeight, keys) is not { } result
-            || Measure(ChipSetKind.Visual, screenWidth, frameHeight, keys) is not { } visual
-            || Measure(ChipSetKind.Editing, screenWidth, frameHeight, keys) is not { } editing)
-        {
-            return null;
-        }
-
-        return new ConflictViewports(versions.Viewport, result.Viewport, visual.Viewport, editing.Viewport);
-    }
-
-    private static PaneMeasure? Measure(ChipSetKind kind, int screenWidth, int frameHeight, ChipKeys? keys)
+    /// <summary>The rows of the panes, the same in every state: null when the screen is too small.</summary>
+    public static ConflictViewport? ViewportFor(int screenWidth, int frameHeight)
     {
         if (screenWidth < MinimumWidth || frameHeight < MinimumHeight)
         {
             return null;
         }
 
-        var chipRows = ChipRowsFor(kind, screenWidth, frameHeight, keys);
-        var available = frameHeight - ChromeRows - ChipBlock(chipRows);
-        if (available < MinimumPaneRows * 2)
-        {
-            chipRows = [];
-            available = frameHeight - ChromeRows;
-        }
-
+        var available = frameHeight - ChromeRows;
         var versionRows = Math.Max(MinimumPaneRows, available * VersionShare / VersionShareOf);
 
-        return new PaneMeasure(versionRows, available - versionRows, chipRows);
+        return new ConflictViewport(versionRows, available - versionRows);
     }
 
     /// <summary>The frame for a screen, or null when the screen is too small to show it.</summary>
@@ -158,10 +70,9 @@ public static partial class ConflictEditorFrameBuilder
         ConflictEditorState state,
         int screenWidth,
         int frameHeight,
-        GraphGlyphSet glyphs,
-        ChipKeys? keys = null)
+        GraphGlyphSet glyphs)
     {
-        if (state.Hunks.Count == 0 || LayoutFor(state, screenWidth, frameHeight, keys) is not { } layout)
+        if (state.Hunks.Count == 0 || LayoutFor(state, screenWidth, frameHeight) is not { } layout)
         {
             return null;
         }
@@ -181,12 +92,6 @@ public static partial class ConflictEditorFrameBuilder
         lines.Add(Rule(layout.Width, glyphs, DividerColumns(widths)));
         lines.Add(ResultHeader(view, layout.Width, glyphs));
         lines.AddRange(ResultLines(view, layout, glyphs));
-        if (layout.ChipRows.Count > 0)
-        {
-            lines.Add(Rule(layout.Width, glyphs, []));
-            lines.AddRange(layout.ChipRows.Select(chips => HintChipRows.Line(chips, layout.Width, glyphs)));
-        }
-
         lines.Add(OverlayBox.Bottom(layout.Width, glyphs));
 
         return new OverlayFrame(0, 0, lines);
@@ -198,17 +103,11 @@ public static partial class ConflictEditorFrameBuilder
         int frameLine,
         int frameColumn,
         int screenWidth,
-        int frameHeight,
-        ChipKeys? keys = null)
+        int frameHeight)
     {
-        if (LayoutFor(state, screenWidth, frameHeight, keys) is not { } layout)
+        if (LayoutFor(state, screenWidth, frameHeight) is not { } layout)
         {
             return null;
-        }
-
-        if (ChipAt(state, frameLine, frameColumn, screenWidth, frameHeight, keys) is { } view)
-        {
-            return ConflictTarget.OfChip(view);
         }
 
         var followed = state.Follow(layout.VersionRows, layout.ResultRows);
@@ -240,21 +139,73 @@ public static partial class ConflictEditorFrameBuilder
         if (frameLine >= layout.ResultStartLine && frameLine < layout.ResultStartLine + layout.ResultRows)
         {
             var line = followed.ResultScroll + frameLine - layout.ResultStartLine;
-            var prefix = ConflictPaneRows.ResultPrefixWidth(state);
 
-            // The cursor's own line is scrolled sideways while it is drawn with the cursor (the active result pane).
-            var offset = 0;
-            if (followed.ActivePane == ConflictPane.Result && line == followed.Result.Editor.CursorRow)
-            {
-                offset = MessageEditorRenderer.ScrollOffset(
-                    followed.Result.Editor,
-                    OverlayBox.InnerWidth(layout.Width) - prefix);
-            }
-
-            return ConflictTarget.OfResultLine(line, Math.Max(0, inner - prefix) + offset);
+            return ConflictTarget.OfResultLine(line, ResultColumn(followed, layout, line, inner));
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// The result line and column under the pointer of a drag that began in the result; a pointer above or below the
+    /// shown lines gives the line just past them, so the selection scrolls there. Null when the screen shows no editor.
+    /// </summary>
+    public static ConflictTarget? ResultDragAt(
+        ConflictEditorState state,
+        int frameLine,
+        int frameColumn,
+        int screenWidth,
+        int frameHeight)
+    {
+        if (LayoutFor(state, screenWidth, frameHeight) is not { } layout)
+        {
+            return null;
+        }
+
+        var followed = state.Follow(layout.VersionRows, layout.ResultRows);
+        var row = Math.Clamp(frameLine - layout.ResultStartLine, -1, layout.ResultRows);
+        var line = Math.Clamp(followed.ResultScroll + row, 0, Math.Max(0, followed.ResultLineCount - 1));
+
+        return ConflictTarget.OfResultLine(line, ResultColumn(followed, layout, line, frameColumn - 1));
+    }
+
+    /// <summary>True for a frame line above or below the result's lines.</summary>
+    public static bool IsPastResult(
+        ConflictEditorState state,
+        int frameLine,
+        int screenWidth,
+        int frameHeight) =>
+        LayoutFor(state, screenWidth, frameHeight) is { } layout
+        && (frameLine < layout.ResultStartLine || frameLine >= layout.ResultStartLine + layout.ResultRows);
+
+    /// <summary>
+    /// The frame cell of the typing caret in the result; null when the screen shows no editor or the cursor's line is
+    /// scrolled out.
+    /// </summary>
+    public static System.Drawing.Point? CaretAt(
+        ConflictEditorState state,
+        int screenWidth,
+        int frameHeight)
+    {
+        if (LayoutFor(state, screenWidth, frameHeight) is not { } layout)
+        {
+            return null;
+        }
+
+        var followed = state.Follow(layout.VersionRows, layout.ResultRows);
+        var row = followed.Result.Editor.CursorRow - followed.ResultScroll;
+        if (row < 0 || row >= layout.ResultRows)
+        {
+            return null;
+        }
+
+        var prefix = ConflictPaneRows.ResultPrefixWidth(state);
+        var column = MessageEditorRenderer.CaretColumn(
+            followed.Result.Editor,
+            OverlayBox.InnerWidth(layout.Width) - prefix);
+
+        // One column of border before the text.
+        return new System.Drawing.Point(1 + prefix + column, layout.ResultStartLine + row);
     }
 
     /// <summary>
@@ -265,10 +216,9 @@ public static partial class ConflictEditorFrameBuilder
         ConflictEditorState state,
         int frameLine,
         int screenWidth,
-        int frameHeight,
-        ChipKeys? keys = null)
+        int frameHeight)
     {
-        if (LayoutFor(state, screenWidth, frameHeight, keys) is not { } layout)
+        if (LayoutFor(state, screenWidth, frameHeight) is not { } layout)
         {
             return null;
         }
@@ -280,6 +230,21 @@ public static partial class ConflictEditorFrameBuilder
             layout.VersionRows - 1);
 
         return Math.Clamp(followed.TopScroll + shown, 0, Math.Max(0, state.Alignment.RowCount - 1));
+    }
+
+    // The cursor's own line is scrolled sideways while it is drawn with the cursor (the active result pane).
+    private static int ResultColumn(ConflictEditorState followed, ConflictEditorLayout layout, int line, int inner)
+    {
+        var prefix = ConflictPaneRows.ResultPrefixWidth(followed);
+        var offset = 0;
+        if (followed.ActivePane == ConflictPane.Result && line == followed.Result.Editor.CursorRow)
+        {
+            offset = MessageEditorRenderer.ScrollOffset(
+                followed.Result.Editor,
+                OverlayBox.InnerWidth(layout.Width) - prefix);
+        }
+
+        return Math.Max(0, inner - prefix) + offset;
     }
 
     // The version pane under a column inside the borders; the dividers between the panes belong to none.
@@ -303,29 +268,6 @@ public static partial class ConflictEditorFrameBuilder
         }
 
         return null;
-    }
-
-    /// <summary>The mouse view of the chip drawn at a frame line and column; null when none.</summary>
-    public static string? ChipAt(
-        ConflictEditorState state,
-        int frameLine,
-        int frameColumn,
-        int screenWidth,
-        int frameHeight,
-        ChipKeys? keys = null)
-    {
-        if (LayoutFor(state, screenWidth, frameHeight, keys) is not { } layout)
-        {
-            return null;
-        }
-
-        var chipRow = frameLine - layout.FirstChipLine;
-        if (chipRow < 0 || chipRow >= layout.ChipRows.Count)
-        {
-            return null;
-        }
-
-        return HintChipRows.ViewAt(layout.ChipRows[chipRow], frameColumn);
     }
 
     private static List<ConflictPane> PanesFor(ConflictEditorState state, int screenWidth)
@@ -370,10 +312,5 @@ public static partial class ConflictEditorFrameBuilder
         }
 
         return columns;
-    }
-
-    private sealed record PaneMeasure(int VersionRows, int ResultRows, List<List<HintChip>> ChipRows)
-    {
-        public ConflictViewport Viewport => new(VersionRows, ResultRows);
     }
 }

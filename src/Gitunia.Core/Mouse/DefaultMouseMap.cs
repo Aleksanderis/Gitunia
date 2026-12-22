@@ -183,50 +183,6 @@ public static class DefaultMouseMap
 
     public const string RebaseCancelButton = "RebaseButton.Cancel";
 
-    /// <summary>The chips under the conflict editor (#689): each is a view of its own, a click runs the action its
-    /// key runs on the hunk under the cursor.</summary>
-    public const string ConflictOursButton = "ConflictButton.Ours";
-
-    public const string ConflictTheirsButton = "ConflictButton.Theirs";
-
-    public const string ConflictBothButton = "ConflictButton.Both";
-
-    public const string ConflictAllOursButton = "ConflictButton.AllOurs";
-
-    public const string ConflictAllTheirsButton = "ConflictButton.AllTheirs";
-
-    public const string ConflictUndoButton = "ConflictButton.Undo";
-
-    public const string ConflictNextButton = "ConflictButton.Next";
-
-    public const string ConflictPreviousButton = "ConflictButton.Previous";
-
-    public const string ConflictSaveButton = "ConflictButton.Save";
-
-    public const string ConflictCancelButton = "ConflictButton.Cancel";
-
-    public const string ConflictRedoButton = "ConflictButton.Redo";
-
-    public const string ConflictUntakeButton = "ConflictButton.Untake";
-
-    public const string ConflictEditButton = "ConflictButton.Edit";
-
-    public const string ConflictBaseButton = "ConflictButton.Base";
-
-    public const string ConflictRecreateButton = "ConflictButton.Recreate";
-
-    public const string ConflictEditDoneButton = "ConflictButton.EditDone";
-
-    public const string ConflictTakeButton = "ConflictButton.Take";
-
-    public const string ConflictPaneButton = "ConflictButton.Pane";
-
-    public const string ConflictSelectButton = "ConflictButton.Select";
-
-    public const string ConflictScrollLeftButton = "ConflictButton.ScrollLeft";
-
-    public const string ConflictScrollRightButton = "ConflictButton.ScrollRight";
-
     /// <summary>The setting row, the <c>[+]</c> marker and the <c>[x]</c> marker of the settings screen (#523):
     /// each is a view of its own, a click runs the action its key runs on the row the click selected.</summary>
     public const string SettingsEditButton = "SettingsButton.Edit";
@@ -304,27 +260,6 @@ public static class DefaultMouseMap
         RebaseCancelButton,
         DefaultKeymap.ConflictSideView,
         DefaultKeymap.ConflictResultView,
-        ConflictOursButton,
-        ConflictTheirsButton,
-        ConflictBothButton,
-        ConflictAllOursButton,
-        ConflictAllTheirsButton,
-        ConflictUndoButton,
-        ConflictNextButton,
-        ConflictPreviousButton,
-        ConflictSaveButton,
-        ConflictCancelButton,
-        ConflictRedoButton,
-        ConflictUntakeButton,
-        ConflictEditButton,
-        ConflictBaseButton,
-        ConflictRecreateButton,
-        ConflictEditDoneButton,
-        ConflictTakeButton,
-        ConflictPaneButton,
-        ConflictScrollLeftButton,
-        ConflictScrollRightButton,
-        ConflictSelectButton,
         DefaultKeymap.SettingsView,
         SettingsEditButton,
         SettingsAddButton,
@@ -382,6 +317,7 @@ public static class DefaultMouseMap
         new(DefaultKeymap.WorkingStagedView, MouseGesture.DoubleClick, ActionIds.WorkingTreeUnstage),
         new(DefaultKeymap.WorkingMessageView, MouseGesture.Click, ActionIds.WorkingTreeEditMessage),
         new(DefaultKeymap.WorkingMessageView, MouseGesture.DoubleClick, ActionIds.WorkingTreeMessageSelectWord),
+        new(DefaultKeymap.WorkingMessageView, MouseGesture.TripleClick, ActionIds.EditorSelectLine),
         new(
             DefaultKeymap.WorkingMessageView,
             MouseGesture.WheelUp,
@@ -461,29 +397,8 @@ public static class DefaultMouseMap
         new(DefaultKeymap.ConflictSideView, MouseGesture.WheelHorizontalForward, ActionIds.ConflictEditorScrollRight),
         new(DefaultKeymap.ConflictResultView, MouseGesture.WheelHorizontalBack, ActionIds.ConflictEditorScrollLeft),
         new(DefaultKeymap.ConflictResultView, MouseGesture.WheelHorizontalForward, ActionIds.ConflictEditorScrollRight),
-        new(ConflictScrollLeftButton, MouseGesture.Click, ActionIds.ConflictEditorScrollLeft),
-        new(ConflictScrollRightButton, MouseGesture.Click, ActionIds.ConflictEditorScrollRight),
         new(DefaultKeymap.ConflictResultView, MouseGesture.WheelUp, ActionIds.ListUp, WheelLines),
         new(DefaultKeymap.ConflictResultView, MouseGesture.WheelDown, ActionIds.ListDown, WheelLines),
-        new(ConflictOursButton, MouseGesture.Click, ActionIds.ConflictEditorOurs),
-        new(ConflictTheirsButton, MouseGesture.Click, ActionIds.ConflictEditorTheirs),
-        new(ConflictBothButton, MouseGesture.Click, ActionIds.ConflictEditorBoth),
-        new(ConflictAllOursButton, MouseGesture.Click, ActionIds.ConflictEditorAllOurs),
-        new(ConflictAllTheirsButton, MouseGesture.Click, ActionIds.ConflictEditorAllTheirs),
-        new(ConflictUndoButton, MouseGesture.Click, ActionIds.ConflictEditorUndo),
-        new(ConflictNextButton, MouseGesture.Click, ActionIds.ConflictEditorNext),
-        new(ConflictPreviousButton, MouseGesture.Click, ActionIds.ConflictEditorPrevious),
-        new(ConflictSaveButton, MouseGesture.Click, ActionIds.ConflictEditorSave),
-        new(ConflictCancelButton, MouseGesture.Click, ActionIds.NavigateBack),
-        new(ConflictRedoButton, MouseGesture.Click, ActionIds.ConflictEditorRedo),
-        new(ConflictUntakeButton, MouseGesture.Click, ActionIds.ConflictEditorUntake),
-        new(ConflictEditButton, MouseGesture.Click, ActionIds.ConflictEditorEdit),
-        new(ConflictBaseButton, MouseGesture.Click, ActionIds.ConflictEditorBase),
-        new(ConflictRecreateButton, MouseGesture.Click, ActionIds.ConflictEditorRecreate),
-        new(ConflictEditDoneButton, MouseGesture.Click, ActionIds.ConflictEditorEditDone),
-        new(ConflictTakeButton, MouseGesture.Click, ActionIds.ConflictEditorTake),
-        new(ConflictPaneButton, MouseGesture.Click, ActionIds.PaneNext),
-        new(ConflictSelectButton, MouseGesture.Click, ActionIds.VisualToggle),
         new(DefaultKeymap.SettingsView, MouseGesture.WheelUp, ActionIds.ListUp, WheelLines),
         new(DefaultKeymap.SettingsView, MouseGesture.WheelDown, ActionIds.ListDown, WheelLines),
         new(SettingsEditButton, MouseGesture.Click, ActionIds.SettingsActivate),

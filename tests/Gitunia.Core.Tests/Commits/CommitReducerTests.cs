@@ -627,7 +627,7 @@ public class CommitReducerTests
         var harness = new CommitHarness(StagedModified("a.txt"));
         harness.SetText("first line\nsecond line");
 
-        harness.Send(new CommitCursorPlaced(harness.TabId, 0, 3));
+        harness.Send(new CommitTextInput(harness.TabId, new TextClicked(0, 3)));
 
         Assert.Equal((0, 3), (harness.Draft.Editor.CursorRow, harness.Draft.Editor.CursorColumn));
     }
@@ -638,7 +638,7 @@ public class CommitReducerTests
         var harness = new CommitHarness(StagedModified("a.txt"));
         harness.SetText("a\nb\nc\nd");
 
-        harness.Send(new CommitCursorPlaced(harness.TabId, 9, 0));
+        harness.Send(new CommitTextInput(harness.TabId, new TextClicked(9, 0)));
 
         Assert.Equal(3, harness.Draft.Editor.CursorRow);
     }
@@ -648,7 +648,7 @@ public class CommitReducerTests
     {
         var harness = new CommitHarness(StagedModified("a.txt"));
 
-        harness.Send(new CommitCursorPlaced(harness.TabId, 3, 5));
+        harness.Send(new CommitTextInput(harness.TabId, new TextClicked(3, 5)));
 
         Assert.Null(harness.Tab.Commit.Draft);
     }
@@ -660,7 +660,7 @@ public class CommitReducerTests
         harness.SetText("abc\ndef");
         harness.Run(ActionIds.WorkingTreeCommit);
 
-        harness.Send(new CommitCursorPlaced(harness.TabId, 0, 0));
+        harness.Send(new CommitTextInput(harness.TabId, new TextClicked(0, 0)));
 
         Assert.Equal((1, 3), (harness.Draft.Editor.CursorRow, harness.Draft.Editor.CursorColumn));
     }

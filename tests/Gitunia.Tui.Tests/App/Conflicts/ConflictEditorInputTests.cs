@@ -1,3 +1,4 @@
+using Gitunia.Core.Editing;
 using Gitunia.App;
 using Gitunia.App.Conflicts;
 using Gitunia.App.Status;
@@ -8,7 +9,6 @@ using Gitunia.Core.Shell;
 using Gitunia.Core.Conflicts;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
-using Gitunia.Core.Mouse;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Status;
 using Gitunia.Core.Workspaces;
@@ -563,7 +563,7 @@ public class ConflictEditorInputTests
     }
 
     [Fact]
-    public async Task GivenTheEditKey_WhenPressedInAVersionPane_ThenFocusMovesIntoTheResultInInsertModeAndTheStatusSaysSo()
+    public async Task GivenTheEditKey_WhenPressedInAVersionPane_ThenFocusMovesIntoTheResultInInsertMode()
     {
         using var repository = TestRepositories.Conflicted();
         using var harness = await Harness.CreateAsync(repository);
@@ -574,7 +574,6 @@ public class ConflictEditorInputTests
         Assert.True(harness.Controller.IsEditing);
         Assert.True(harness.Controller.IsResultActive);
         Assert.Equal(KeyMode.Insert, harness.Mode);
-        Assert.Contains("Typing in the result at conflict 1", harness.Statuses.Log.Latest!.Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -588,9 +587,8 @@ public class ConflictEditorInputTests
         var row = harness.Controller.State!.Alignment.FirstRowOf(2) + 1;
         Assert.NotEqual(row, harness.Controller.State.Row);
 
-        var view = harness.ClickVersionRow(ConflictPane.Theirs, row);
+        harness.ClickVersionRow(ConflictPane.Theirs, row);
 
-        Assert.Null(view);
         Assert.True(harness.LastClickHandled);
         var state = harness.Controller.State!;
         Assert.Equal(ConflictPane.Theirs, state.ActivePane);
@@ -656,8 +654,9 @@ public class ConflictEditorInputTests
         harness.ClickResultLine(line);
         Assert.True(harness.Controller.IsResultActive);
         Assert.Equal(line, harness.Controller.State!.Result.Editor.CursorRow);
-        Assert.Equal(KeyMode.Normal, harness.Mode);
+        Assert.Equal(KeyMode.Insert, harness.Mode);
 
+        harness.Run(ActionIds.Cancel);
         harness.ClickHeader(ConflictPane.Theirs);
         Assert.Equal(ConflictPane.Theirs, harness.Controller.State!.ActivePane);
         harness.ClickHeader(ConflictPane.Result);
@@ -802,16 +801,11 @@ public class ConflictEditorInputTests
 
         Assert.Null(harness.Controller.OnDragStarted(layout.ResultStartLine, 3));
 
-        // The hint rows differ per pane, so the result moves once it has the cursor.
-        var resultLayout = ConflictEditorFrameBuilder.LayoutFor(
-            harness.Controller.State!,
-            harness.Screen.Width,
-            harness.Screen.Height - 1)!;
-        harness.Controller.OnDragged(resultLayout.ResultStartLine, 20);
+        harness.Controller.OnDragged(layout.ResultStartLine, 20);
 
         var editor = harness.Controller.State!.Result.Editor;
         Assert.True(harness.Controller.IsResultActive);
-        Assert.Equal(editor.Lines[0], editor.SelectedText);
+        Assert.Equal($"{editor.Lines[0]}\n", editor.SelectedText);
     }
 
     [Fact]
@@ -821,11 +815,11 @@ public class ConflictEditorInputTests
         using var harness = await Harness.CreateAsync(repository);
         await harness.OpenAsync();
 
-        Assert.False(harness.Controller.TryPaste("zz"));
+        harness.Controller.Paste("zz");
 
         harness.Run(ActionIds.PaneFocusDown);
 
-        Assert.True(harness.Controller.TryPaste("zz"));
+        harness.Controller.Paste("zz");
         Assert.Contains("zz", harness.Controller.State!.ToText());
     }
 
@@ -839,29 +833,6 @@ public class ConflictEditorInputTests
 
         Assert.False(harness.DragStart(ConflictPane.Ours, 0));
         Assert.False(harness.Controller.IsVisual);
-    }
-
-    [Fact]
-    public async Task GivenADoubleClickOnAChip_WhenClicking_ThenItIsHandledButItsViewIsNotReturnedAgain()
-    {
-        using var repository = TestRepositories.Conflicted();
-        using var harness = await Harness.CreateAsync(repository);
-        await harness.OpenAsync();
-        var layout = ConflictEditorFrameBuilder.LayoutFor(harness.Controller.State!, harness.Screen.Width, 35)!;
-        var column = Enumerable.Range(0, harness.Screen.Width).First(candidate =>
-            ConflictEditorFrameBuilder.ChipAt(
-                harness.Controller.State!,
-                layout.FirstChipLine,
-                candidate,
-                harness.Screen.Width,
-                35) is not null);
-
-        var single = harness.Click(layout.FirstChipLine, column);
-        var doubled = harness.Click(layout.FirstChipLine, column, isDoubleClick: true);
-
-        Assert.NotNull(single);
-        Assert.Null(doubled);
-        Assert.True(harness.LastClickHandled);
     }
 
     [Fact]
@@ -1327,27 +1298,6 @@ public class ConflictEditorInputTests
         Assert.Equal(ConflictEditorState.SidewaysStep, harness.Controller.State!.HorizontalScroll);
     }
 
-    [Fact]
-    public async Task GivenTheScrollRightChip_WhenClicking_ThenItsViewIsReturnedAndRunsTheScrollAction()
-    {
-        using var repository = TestRepositories.Conflicted();
-        repository.WriteFile(ConflictPath, LongLines);
-        using var harness = await Harness.CreateAsync(repository);
-        await harness.OpenAsync();
-        var state = harness.Controller.State!;
-        var layout = ConflictEditorFrameBuilder.LayoutFor(state, harness.Screen.Width, 35)!;
-        var chips = Enumerable.Range(0, layout.ChipRows.Count)
-            .SelectMany(row => Enumerable.Range(0, harness.Screen.Width).Select(column => (row, column)))
-            .Select(spot => ConflictEditorFrameBuilder.ChipAt(
-                state, layout.FirstChipLine + spot.row, spot.column, harness.Screen.Width, 35))
-            .Where(view => view == DefaultMouseMap.ConflictScrollRightButton)
-            .ToList();
-
-        Assert.NotEmpty(chips);
-        var binding = DefaultMouseMap.Create().Resolve(chips[0]!, MouseGesture.Click);
-        Assert.Equal(ActionIds.ConflictEditorScrollRight, binding?.Action);
-    }
-
     private static TestRepository Stopped(string operation) => operation switch
     {
         "merge" => TestRepositories.Conflicted(),
@@ -1485,6 +1435,17 @@ public class ConflictEditorInputTests
             throw new InvalidOperationException("the file has no conflict to re-create, refused");
     }
 
+    [Fact]
+    public async Task GivenTheEditorOpen_WhenOpeningTheMenuOrTheHelp_ThenTheyArePassedOnToTheOverlays()
+    {
+        using var repository = TestRepositories.Conflicted();
+        using var harness = await Harness.CreateAsync(repository);
+        await harness.OpenAsync();
+
+        Assert.False(harness.Controller.TryExecute(ActionIds.MenuOpenForRow, null));
+        Assert.False(harness.Controller.TryExecute(ActionIds.HelpShow, null));
+    }
+
     private sealed class Harness : IDisposable
     {
         private readonly UiPump _pump = new(TestContext.Current.CancellationToken);
@@ -1614,22 +1575,17 @@ public class ConflictEditorInputTests
 
         public void Run(ActionId action) => Assert.True(Controller.TryExecute(action, null));
 
-        public string? Click(int line, int column, bool isDoubleClick = false)
-        {
-            var view = Controller.OnLineClicked(line, column, out var handled, isDoubleClick);
-            LastClickHandled = handled;
-
-            return view;
-        }
+        public void Click(int line, int column, bool isDoubleClick = false) =>
+            LastClickHandled = Controller.OnLineClicked(line, column, isDoubleClick);
 
         // A click in the middle of a pane, found through the same layout the screen uses.
-        public string? ClickVersionRow(ConflictPane pane, int row, bool isDoubleClick = false)
+        public void ClickVersionRow(ConflictPane pane, int row, bool isDoubleClick = false)
         {
             var state = Controller.State!;
             var width = Screen.Width;
             var column = 1 + (((int)pane - (int)ConflictPane.Base) * (width / 3)) + 4;
 
-            return Click(
+            Click(
                 ConflictEditorLayout.VersionStartLine + row - state.TopScroll,
                 column,
                 isDoubleClick);
@@ -1751,15 +1707,15 @@ public class ConflictEditorInputTests
 
         public bool HandleTextKey(KeyEvent key) => input.HandleTextKey(key);
 
-        public string? OnLineClicked(int line, int column, out bool handled, bool isDoubleClick = false) =>
-            input.OnLineClicked(harness.IsOtherOverlayOpen, line, column, out handled, isDoubleClick);
+        public bool OnLineClicked(int line, int column, bool isDoubleClick = false) =>
+            input.OnLineClicked(harness.IsOtherOverlayOpen, line, column, isDoubleClick);
 
         public string? OnDragStarted(int line, int column) =>
             input.OnDragStarted(harness.IsOtherOverlayOpen, line, column);
 
         public void OnDragged(int line, int column = 0) => input.OnDragged(harness.IsOtherOverlayOpen, line, column);
 
-        public bool TryPaste(string text) => input.TryPaste(text);
+        public void Paste(string text) => input.Send(new TextPasted(text));
 
         public void Close() => host.Dispatch(new ConflictTabClosed());
     }

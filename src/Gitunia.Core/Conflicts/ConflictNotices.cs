@@ -53,18 +53,8 @@ public static class ConflictNotices
     /// <summary>The hint for a conflict the editor refuses.</summary>
     public static readonly string MergetoolHint = $"use {KeyTokens.Of(ActionIds.ToolMergetool, "the mergetool")} instead";
 
-    /// <summary>The status line while typing without a conflict under the cursor.</summary>
-    public const string TypingInResult = "Typing in the result: Esc keeps the text, Ctrl-g is done";
-
     /// <summary>A copy of a line on a filler row or of a Visual selection without text.</summary>
     public static readonly string NothingToCopy = $"{UiTexts.Nothing("copy")}: no text on this line";
-
-    /// <summary>A copy key with no text selected in the result.</summary>
-    public const string NothingSelected = "Nothing is selected: drag with the mouse, or press i and use Shift with the arrows";
-
-    /// <summary>A put before anything was copied.</summary>
-    public static readonly string NothingToPut =
-        $"{UiTexts.Nothing("put")} yet: copy lines first (yy, Visual y, Alt-w)";
 
     /// <summary>A put key with the cursor in a version pane.</summary>
     public const string PutInResult = "Put works in the result pane (Tab): move there first";

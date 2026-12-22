@@ -9,43 +9,16 @@ namespace Gitunia.Core.Tests.Editing;
 public class EditorHostKeysTests
 {
     [Fact]
-    public void GivenASelectionAndAHostWithAClipboard_WhenCopying_ThenTheSelectedTextIsTheEffectAndTheEditorIsUnchanged()
+    public void GivenCtrlC_WhenLookingUpItsCommand_ThenItIsCopy()
     {
-        var editor = Selected("hello");
+        var command = EditorHostKeys.CommandOf(new KeyEvent("c", KeyModifiers.Ctrl));
 
-        var effect = EditorHostKeys.CopySelection(editor, EditorHosts.ConflictResult);
-
-        Assert.Equal("ell", effect?.Text);
-        Assert.Equal(EditorHostKeys.SelectionDescription, effect?.Description);
-        Assert.Equal("hello", editor.Text);
+        Assert.Equal(TextCommand.Copy, command);
     }
 
     [Fact]
-    public void GivenNothingSelected_WhenCopying_ThenThereIsNoEffect()
+    public void GivenAnUnboundKey_WhenLookingUpItsCommand_ThenThereIsNone()
     {
-        var editor = new MessageEditor();
-        editor.SetText("hello");
-
-        Assert.Null(EditorHostKeys.CopySelection(editor, EditorHosts.ConflictResult));
-    }
-
-    [Fact]
-    public void GivenAHostWithoutAClipboard_WhenCopying_ThenThereIsNoEffect()
-    {
-        var editor = Selected("hello");
-
-        Assert.Null(EditorHostKeys.CopySelection(editor, EditorHosts.SettingsInput));
-    }
-
-    private static MessageEditor Selected(string text)
-    {
-        var editor = new MessageEditor();
-        editor.SetText(text);
-        editor.SetCursor(0, 1);
-        editor.Apply(new KeyEvent(KeyNames.Right, KeyModifiers.Shift));
-        editor.Apply(new KeyEvent(KeyNames.Right, KeyModifiers.Shift));
-        editor.Apply(new KeyEvent(KeyNames.Right, KeyModifiers.Shift));
-
-        return editor;
+        Assert.Null(EditorHostKeys.CommandOf(new KeyEvent(KeyNames.Right, KeyModifiers.Shift)));
     }
 }

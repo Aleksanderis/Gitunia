@@ -15,7 +15,7 @@ public abstract record PickerCommand : AppCommand
 /// <param name="Text">The typed characters.</param>
 public sealed record TypeTextCommand(string Text) : PickerCommand;
 
-/// <summary>A key typed into the query: text is inserted at the caret, the editing keys move it or delete (see <see cref="Editing.PromptTextEditor"/>).</summary>
+/// <summary>A key typed into the query: text is inserted at the caret, the editing keys move it or delete (see <see cref="Editing.TextField"/>).</summary>
 /// <param name="Key">The typed key.</param>
 public sealed record EditQueryCommand(KeyEvent Key) : PickerCommand;
 

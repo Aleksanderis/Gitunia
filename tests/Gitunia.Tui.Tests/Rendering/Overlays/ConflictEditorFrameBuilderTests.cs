@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using Gitunia.Core.Conflicts;
 using Gitunia.Core.Keymap.Models;
-using Gitunia.Core.Mouse;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Conflicts;
 using Gitunia.Tui.Rendering.Graph;
@@ -42,12 +41,11 @@ public class ConflictEditorFrameBuilderTests
         var versions = State(Text);
         var typing = versions.BeginEdit().FocusPane(ConflictPane.Result).BeginEdit();
         var selecting = versions.ToggleVisual();
-        var viewports = ConflictEditorFrameBuilder.ViewportsFor(width, height)!;
+        var viewport = ConflictEditorFrameBuilder.ViewportFor(width, height)!;
 
         foreach (var state in new[] { versions, versions.FocusPane(ConflictPane.Result), typing, selecting })
         {
             var layout = ConflictEditorFrameBuilder.LayoutFor(state, width, height)!;
-            var viewport = viewports.For(state);
             Assert.Equal(layout.VersionRows, viewport.VersionRows);
             Assert.Equal(layout.ResultRows, viewport.ResultRows);
         }
@@ -56,7 +54,7 @@ public class ConflictEditorFrameBuilderTests
     [Fact]
     public void GivenAScreenTooSmallToDrawTheEditor_WhenMeasuringTheViewports_ThenThereAreNone()
     {
-        Assert.Null(ConflictEditorFrameBuilder.ViewportsFor(10, 3));
+        Assert.Null(ConflictEditorFrameBuilder.ViewportFor(10, 3));
     }
 
     [Fact]
@@ -232,7 +230,7 @@ public class ConflictEditorFrameBuilderTests
             .Where(line => line.Segments.Any(segment => segment.Selection == SegmentSelection.Range))
             .ToList();
         Assert.Equal(2, rows.Count);
-        Assert.Contains("VISUAL 2", frame.Lines[1].Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("VISUAL", frame.Lines[1].Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -288,19 +286,15 @@ public class ConflictEditorFrameBuilderTests
     }
 
     [Fact]
-    public void GivenTheResultPane_WhenRendering_ThenItsHeaderIsActiveAndNamesTheMode()
+    public void GivenTheResultPane_WhenRendering_ThenItsHeaderIsActiveAndTheModeIsLeftToTheStatusBar()
     {
         var normal = Build(State(Text).FocusPane(ConflictPane.Result));
         var typing = Build(State(Text).BeginEdit());
 
         var header = normal.Lines.First(line => line.Text.Contains("result", StringComparison.Ordinal));
         Assert.Contains(header.Segments, segment => segment.Text == "result" && segment.Role == SegmentRole.ActiveTab);
-        Assert.Contains("NORMAL", header.Text, StringComparison.Ordinal);
-        Assert.Contains(
-            "INSERT",
-            typing.Lines.First(line => line.Text.Contains("result", StringComparison.Ordinal)).Text,
-            StringComparison.Ordinal);
-        Assert.Contains(typing.Lines, line => line.Segments.Any(segment => segment.Role == SegmentRole.Cursor));
+        Assert.DoesNotContain("NORMAL", header.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(typing.Lines, line => line.Text.Contains("INSERT", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -332,7 +326,6 @@ public class ConflictEditorFrameBuilderTests
     public void GivenAScreenTooSmall_WhenRendering_ThenNothingIsDrawnAndNothingThrows(int width, int height)
     {
         Assert.Null(ConflictEditorFrameBuilder.Build(State(Text), width, height, GraphGlyphSet.Unicode));
-        Assert.Null(ConflictEditorFrameBuilder.ChipAt(State(Text), 1, 1, width, height));
     }
 
     [Fact]
@@ -373,22 +366,39 @@ public class ConflictEditorFrameBuilderTests
     }
 
     [Fact]
-    public void GivenTheChips_WhenClickingThem_ThenTheirMouseViewIsReturned()
+    public void GivenEveryState_WhenRendering_ThenTheBoxHasNoKeyRowsAndTheResultReachesTheBottom()
     {
-        var state = State(Text);
-        var layout = ConflictEditorFrameBuilder.LayoutFor(state, 120, 35)!;
-        var chipLine = layout.FirstChipLine;
+        var versions = State(Text);
+        ConflictEditorState[] states =
+        [
+            versions,
+            versions.FocusPane(ConflictPane.Result),
+            versions.ToggleVisual(),
+            State(Text).BeginEdit(),
+        ];
 
-        var hits = Enumerable.Range(0, 120)
-            .Select(column => ConflictEditorFrameBuilder.ChipAt(state, chipLine, column, 120, 35))
-            .Where(view => view is not null)
-            .Distinct()
-            .ToList();
+        foreach (var state in states)
+        {
+            var layout = ConflictEditorFrameBuilder.LayoutFor(state, 120, 35)!;
+            var frame = ConflictEditorFrameBuilder.Build(state, 120, 35, GraphGlyphSet.Unicode)!;
+            var text = string.Join("\n", frame.Lines.Select(line => line.Text));
 
-        Assert.Contains(DefaultMouseMap.ConflictNextButton, hits);
-        Assert.Contains(DefaultMouseMap.ConflictOursButton, hits);
-        Assert.Contains(DefaultMouseMap.ConflictTakeButton, hits);
-        Assert.Null(ConflictEditorFrameBuilder.ChipAt(state, 1, 5, 120, 35));
+            Assert.Equal(35 - 1, layout.ResultStartLine + layout.ResultRows);
+            Assert.DoesNotContain("Ctrl-s", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("Esc ", text, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void GivenTheFocusMovesBetweenThePanes_WhenLayingOut_ThenNoRowShifts()
+    {
+        var versions = ConflictEditorFrameBuilder.LayoutFor(State(Text), 120, 35)!;
+        var result = ConflictEditorFrameBuilder.LayoutFor(State(Text).FocusPane(ConflictPane.Result), 120, 35)!;
+        var typing = ConflictEditorFrameBuilder.LayoutFor(State(Text).BeginEdit(), 120, 35)!;
+
+        Assert.Equal(versions.ResultStartLine, result.ResultStartLine);
+        Assert.Equal(versions.ResultStartLine, typing.ResultStartLine);
+        Assert.Equal(versions.ResultRows, typing.ResultRows);
     }
 
     [Fact]
@@ -487,21 +497,6 @@ public class ConflictEditorFrameBuilderTests
     }
 
     [Fact]
-    public void GivenAChip_WhenLookingItUp_ThenTheTargetIsTheChipWithItsView()
-    {
-        var state = State(Text);
-        var layout = ConflictEditorFrameBuilder.LayoutFor(state, 120, 35)!;
-
-        var hits = Enumerable.Range(0, 120)
-            .Select(column => ConflictEditorFrameBuilder.TargetAt(state, layout.FirstChipLine, column, 120, 35))
-            .Where(target => target is { Kind: ConflictTargetKind.Chip })
-            .Select(target => target!.View)
-            .ToList();
-
-        Assert.Contains(DefaultMouseMap.ConflictUntakeButton, hits);
-    }
-
-    [Fact]
     public void GivenTwoVersionPanes_WhenLookingUpTheRightOne_ThenItIsTheTheirsPane()
     {
         var state = State(Text);
@@ -509,28 +504,6 @@ public class ConflictEditorFrameBuilderTests
         var target = ConflictEditorFrameBuilder.TargetAt(state, ConflictEditorLayout.VersionStartLine, 75, 80, 35)!;
 
         Assert.Equal(ConflictPane.Theirs, target.Pane);
-    }
-
-    [Fact]
-    public void GivenEachMode_WhenRendering_ThenTheChipsMatchWhatTheKeysCanDo()
-    {
-        var versions = ChipText(State(Text));
-        var result = ChipText(State(Text).FocusPane(ConflictPane.Result));
-        var visual = ChipText(State(Text).ToggleVisual());
-        var typing = ChipText(State(Text).BeginEdit());
-
-        Assert.Contains("<space>a take", versions, StringComparison.Ordinal);
-        Assert.Contains("o ours", versions, StringComparison.Ordinal);
-        Assert.DoesNotContain("o ours", result, StringComparison.Ordinal);
-        Assert.Contains("i type", result, StringComparison.Ordinal);
-        Assert.Contains("<space>u untake", result, StringComparison.Ordinal);
-        Assert.Contains("<space>u untake", versions, StringComparison.Ordinal);
-        Assert.Contains("e edit in result", versions, StringComparison.Ordinal);
-        Assert.DoesNotContain("reset", versions + result, StringComparison.Ordinal);
-        Assert.Contains("take lines", visual, StringComparison.Ordinal);
-        Assert.Contains("<space>u untake lines", visual, StringComparison.Ordinal);
-        Assert.Contains("Ctrl-g done", typing, StringComparison.Ordinal);
-        Assert.DoesNotContain("Enter save", typing, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -658,15 +631,6 @@ public class ConflictEditorFrameBuilderTests
         Assert.Equal(9, state.Alignment.WidestLineColumns);
     }
 
-    [Fact]
-    public void GivenTheVersionPanes_WhenListingChips_ThenScrollChipsAreOffered()
-    {
-        var text = ChipText(State(Text));
-
-        Assert.Contains(" h/← scroll left", text, StringComparison.Ordinal);
-        Assert.Contains(" l/→ scroll right", text, StringComparison.Ordinal);
-    }
-
     private static OverlayFrame Build(ConflictEditorState state, int width = 120, int height = 35) =>
         ConflictEditorFrameBuilder.Build(state, width, height, GraphGlyphSet.Unicode)!;
 
@@ -701,13 +665,6 @@ public class ConflictEditorFrameBuilderTests
         var header = lines.FindIndex(line => line.Contains(" result ", StringComparison.Ordinal));
 
         return lines[(header + 1)..];
-    }
-
-    private static string ChipText(ConflictEditorState state)
-    {
-        var layout = ConflictEditorFrameBuilder.LayoutFor(state, 200, 40)!;
-
-        return string.Join(" ", layout.ChipRows.SelectMany(row => row).Select(chip => chip.Text));
     }
 
     private static string ManyLines() =>

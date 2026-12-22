@@ -19,6 +19,9 @@ public static class UiTexts
     /// <summary>A search for a query that found nothing: <c>No match for fix</c>.</summary>
     public static string NoMatchFor(string query) => $"No match for {query}";
 
+    /// <summary>A copy or cut without a selection.</summary>
+    public const string NothingIsSelected = "Nothing is selected";
+
     /// <summary>An action with nothing to act on: <c>Nothing to copy</c>.</summary>
     public static string Nothing(string verb) => $"Nothing to {verb}";
 

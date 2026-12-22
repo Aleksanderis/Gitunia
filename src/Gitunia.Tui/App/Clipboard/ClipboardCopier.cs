@@ -13,9 +13,19 @@ public sealed class ClipboardCopier(ClipboardWriter? writer, StatusReporter stat
 {
     public const string NotInteractiveMessage = "Cannot copy: the console is not interactive.";
 
+    /// <summary>The last text copied in Gitunia, what a paste falls back to; null before the first copy.</summary>
+    public string? LastCopied { get; private set; }
+
+    /// <summary>
+    /// Raised with the text before a copy is written, while the system clipboard still holds what it held.
+    /// </summary>
+    public event Action<string>? Copying;
+
     /// <returns>True when the text was copied, false when a warning was posted instead.</returns>
     public bool Copy(string text, string description)
     {
+        Copying?.Invoke(text);
+        LastCopied = text;
         if (writer is null)
         {
             statuses.Warning(NotInteractiveMessage);

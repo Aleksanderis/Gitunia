@@ -45,12 +45,12 @@ public class FieldRolesTests
 
     [Theory]
     [MemberData(nameof(Surfaces))]
-    public void GivenAField_WhenDrawn_ThenTheTypedTextAndTheCaretCellHaveTheRolesOfTheirSurface(string surface)
+    public void GivenAField_WhenDrawn_ThenTheTypedTextHasTheRoleOfItsSurfaceAndTheBarCaretSitsOnTheNextCharacter(string surface)
     {
         var field = LineOf(surface);
 
         var typed = TextOf(field.Line, field.Roles.TypedText);
-        var caret = TextOf(field.Line, field.Roles.Caret);
+        var caret = string.Concat(field.Line.Segments.Where(segment => segment.IsBarCaret).Select(segment => segment.Text));
 
         Assert.Contains("a", typed, StringComparison.Ordinal);
         Assert.Contains("cd", typed, StringComparison.Ordinal);
@@ -88,6 +88,21 @@ public class FieldRolesTests
         new CaretField("> ", "x", PromptCaret.End, Placeholder: "type to filter").AppendTo(builder, FieldRoles.Body);
 
         Assert.DoesNotContain("type to filter", builder.Build().Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenASelectionInAField_WhenDrawn_ThenOnlyItsCharactersAreMarked()
+    {
+        var builder = new LineBuilder(30, "…");
+
+        new CaretField("> ", "fix bug", 7, Anchor: 4).AppendTo(builder, FieldRoles.Body);
+        var line = builder.Build();
+
+        var marked = string.Concat(
+            line.Segments.Where(segment => segment.Selection == SegmentSelection.Range).Select(segment => segment.Text));
+        Assert.Equal("bug", marked);
+        Assert.Equal(9, line.BarCaret?.Column);
+        Assert.Equal("bug", line.BarCaret?.Selection);
     }
 
     private static FieldLine LineOf(string surface) => surface switch
@@ -150,7 +165,7 @@ public class FieldRolesTests
         var lines = PickerComposer.Compose(picker, "/home/user", 100, 30, GraphGlyphSet.Unicode);
 
         return lines.First(line => line.Text.Contains(Typed[..1], StringComparison.Ordinal)
-            && line.Segments.Any(segment => segment.Role == FieldRoles.Body.Caret));
+            && line.Segments.Any(segment => segment.IsBarCaret));
     }
 
     private static StyledLine StatusBar()

@@ -1,4 +1,6 @@
+using System.Drawing;
 using Gitunia.Tui.Input.Drag;
+using Gitunia.Tui.Rendering.Styling;
 using Gitunia.Tui.Views.Lines;
 using Gitunia.Tui.Views.Theme;
 using Terminal.Gui.Input;
@@ -10,9 +12,10 @@ namespace Gitunia.Tui.Views;
 /// A one-row view (header, tab row, status bar, pane titles) whose content is built for the current width on every draw.
 /// A title row can report clicks (with the column) and drags (with the pointer's screen position).
 /// </summary>
-public sealed class LineView(ILineSource source) : View
+public sealed class LineView(ILineSource source) : View, IFieldCaretView
 {
     private readonly EdgeDragHandler _pointer = new();
+    private FieldOnScreen? _drawnField;
 
     /// <summary>Raised with the view-relative column of a click.</summary>
     public event Action<int>? Clicked
@@ -28,9 +31,20 @@ public sealed class LineView(ILineSource source) : View
         remove => _pointer.Dragged -= value;
     }
 
+    /// <inheritdoc />
+    public FieldOnScreen? Field() => FieldOf(source.Line(Viewport.Width));
+
+    /// <inheritdoc />
+    public FieldOnScreen? DrawnField() => _drawnField;
+
+    private static FieldOnScreen? FieldOf(StyledLine line) =>
+        line.BarCaret is { } caret ? new FieldOnScreen(new Point(caret.Column, 0), caret.Selection) : null;
+
     protected override bool OnDrawingContent(DrawContext? context)
     {
-        LinePainter.Paint(this, source.Line(Viewport.Width), 0, 0, isFocused: false);
+        var line = source.Line(Viewport.Width);
+        _drawnField = FieldOf(line);
+        LinePainter.Paint(this, line, 0, 0, isFocused: false);
         return true;
     }
 

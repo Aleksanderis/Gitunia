@@ -1,34 +1,110 @@
+using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 
 namespace Gitunia.Core.Editing;
 
 /// <summary>
-/// An editable line of text: the text and the caret. Editing is
-/// <see cref="PromptTextEditor"/>, so every field that holds a <see cref="TextField"/> gets the same keys. Immutable
-/// and pure; the renderer draws it with <c>CaretField</c>.
+/// The text of a one-line field (a prompt, a filter, a setting) with its caret and selection. Its keys are those of the
+/// shared text editor (<see cref="MessageEditor"/>) on one line, so moving, selecting and deleting are the same as in
+/// the multi-line editors. Enter is not a key of the field: its owner submits.
 /// </summary>
-/// <param name="Text">The typed text.</param>
-/// <param name="Caret">The caret column in <paramref name="Text"/> (<see cref="PromptCaret.End"/> for the end).</param>
-public sealed record TextField(string Text = "", int Caret = PromptCaret.End)
+/// <param name="Text">The text.</param>
+/// <param name="Caret">Where the caret is, an index into the text.</param>
+/// <param name="Anchor">The other end of the selection, an index into the text; null without one.</param>
+public sealed record TextField(string Text = "", int Caret = PromptCaret.End, int? Anchor = null)
 {
-    /// <summary>A field holding <paramref name="text"/> with the caret at its end.</summary>
-    /// <param name="text">The text.</param>
     public static TextField Of(string text) => new(text);
 
-    /// <summary>A field holding <paramref name="text"/> with the caret at its end.</summary>
-    /// <param name="text">The text.</param>
     public static implicit operator TextField(string text) => Of(text);
 
-    /// <summary>The caret limited to the text.</summary>
+    /// <summary>The caret inside the text, on a character boundary.</summary>
     public int CaretColumn => PromptCaret.Clamp(Text, Caret);
 
-    /// <summary>The field after a key, or null when the key does not edit or move, or changes nothing.</summary>
-    /// <param name="key">The key.</param>
-    public TextField? Apply(KeyEvent key) =>
-        PromptTextEditor.Apply(Text, Caret, key) is { } edit ? this with { Text = edit.Text, Caret = edit.Caret } : null;
+    /// <summary>The selected characters; null when nothing is selected.</summary>
+    public ColumnRange? Selection
+    {
+        get
+        {
+            if (Anchor is not { } anchor)
+            {
+                return null;
+            }
 
-    /// <summary>The field after inserting <paramref name="inserted"/> at the caret (a paste), or null for empty text.</summary>
-    /// <param name="inserted">The text.</param>
-    public TextField? Insert(string inserted) =>
-        PromptTextEditor.Insert(Text, Caret, inserted) is { } edit ? this with { Text = edit.Text, Caret = edit.Caret } : null;
+            var other = PromptCaret.Clamp(Text, anchor);
+
+            return other == CaretColumn
+                ? null
+                : new ColumnRange(Math.Min(other, CaretColumn), Math.Max(other, CaretColumn));
+        }
+    }
+
+    /// <summary>The selected text, empty without a selection.</summary>
+    public string SelectedText => Selection is { } range ? Text[range.Start..range.End] : string.Empty;
+
+    /// <summary>The field after an editing key; null when the key changes nothing here.</summary>
+    /// <param name="rawKey">The key.</param>
+    public TextField? Apply(KeyEvent rawKey)
+    {
+        var key = rawKey.Normalize();
+        if (key.Name is KeyNames.Enter or KeyNames.Tab or KeyNames.Up or KeyNames.Down or KeyNames.PageUp
+            or KeyNames.PageDown)
+        {
+            return null;
+        }
+
+        var editor = Editor();
+        var command = EditorHostKeys.CommandOf(key);
+        if (command == TextCommand.SelectAll)
+        {
+            editor.SelectAll();
+        }
+        else if (command is not null || !editor.Apply(key))
+        {
+            return null;
+        }
+
+        return Changed(editor);
+    }
+
+    /// <summary>The field with text put in at the caret, over the selection; null when there is none to put.</summary>
+    /// <param name="inserted">The text; its line breaks become blanks.</param>
+    public TextField? Insert(string inserted)
+    {
+        var line = inserted.ReplaceLineEndings(" ");
+        if (line.Length == 0)
+        {
+            return null;
+        }
+
+        var editor = Editor();
+        editor.Insert(line);
+
+        return Changed(editor);
+    }
+
+    private MessageEditor Editor()
+    {
+        var editor = new MessageEditor();
+        editor.SetText(Text);
+        editor.SetCursor(0, CaretColumn);
+        if (Selection is not null)
+        {
+            editor.SelectFrom(PromptCaret.Clamp(Text, Anchor!.Value));
+        }
+
+        return editor;
+    }
+
+    private TextField? Changed(MessageEditor editor)
+    {
+        var next = new TextField(editor.Text, editor.CursorColumn, editor.AnchorColumn);
+        if (next.Selection is null)
+        {
+            next = next with { Anchor = null };
+        }
+
+        var isSame = next.Text == Text && next.CaretColumn == CaretColumn && next.Selection == Selection;
+
+        return isSame ? null : next;
+    }
 }

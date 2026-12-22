@@ -19,13 +19,13 @@ public sealed class OverlayFrames(
     /// What the overlay layer shows over the blame view (its dropdown, the which-key popup), which covers the whole
     /// screen; null when the blame view is not showing or nothing is over it.
     /// </summary>
-    public OverlayFrame? Menu() => screens.Blame.IsOpen ? overlays.CurrentFrame() : null;
+    public OverlayFrame? Menu() => screens.Blame.IsOpen || IsMenuOverConflictEditor() ? overlays.CurrentFrame() : null;
 
     /// <summary>The frame, or null when nothing is showing.</summary>
     public OverlayFrame? Current()
     {
         var overlay = editors.Settings.CurrentFrame()
-            ?? editors.Conflict.CurrentFrame(cover.IsOtherThanConflictEditorOpen())
+            ?? editors.Conflict.CurrentFrame(IsConflictEditorCovered())
             ?? editors.Rebase.CurrentFrame()
             ?? screens.Reflog.CurrentFrame()
             ?? screens.Blame.CurrentFrame()
@@ -34,4 +34,9 @@ public sealed class OverlayFrames(
 
         return overlay ?? popups.MainlineFrame() ?? popups.PopupFrame();
     }
+
+    // The actions menu of the conflict editor is drawn over it, not in its place.
+    private bool IsMenuOverConflictEditor() => editors.Conflict.IsOpen && overlays.IsContextMenuOpen;
+
+    private bool IsConflictEditorCovered() => !IsMenuOverConflictEditor() && cover.IsOtherThanConflictEditorOpen();
 }

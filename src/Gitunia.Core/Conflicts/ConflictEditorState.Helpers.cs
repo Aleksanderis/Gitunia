@@ -76,8 +76,10 @@ public sealed partial record ConflictEditorState
 
     private ConflictEditorState StartInserting(MessageEditorStart start)
     {
-        var editing = WithUndoPoint();
         var editor = Result.Editor;
+        editor.ClearHistory();
+        editor.EndVisual();
+        var editing = WithUndoPoint();
         switch (start)
         {
             case MessageEditorStart.OpenLine:

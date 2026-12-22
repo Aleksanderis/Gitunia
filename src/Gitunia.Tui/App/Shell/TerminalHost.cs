@@ -5,6 +5,7 @@ using Gitunia.Tui.App.ExternalTools;
 using Gitunia.Tui.Input;
 using Gitunia.Tui.Views.Theme;
 using Terminal.Gui.App;
+using Terminal.Gui.Drivers;
 using Terminal.Gui.Input;
 using Terminal.Gui.Views;
 
@@ -15,7 +16,7 @@ namespace Gitunia.Tui.App.Shell;
 /// terminal to an external tool and starting the application again afterwards. The rest of the program never touches the
 /// toolkit's application object, which is replaced after every hand-off.
 /// </summary>
-public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, ITerminalColorPort, IDisposable
+public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IUiDelay, ITerminalColorPort, IDisposable
 {
     // Terminal.Gui's default of 25 iterations per second gave ~34 ms key latency (docs/internal/history/decisions.md);
     // the active rate keeps keys fast and the idle rate saves CPU (#909). Terminal.Gui 2.6.0 no longer writes cursor
@@ -41,6 +42,11 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, ITerminalCol
     private bool _isApplicationDisposed;
     private bool _driverEmitsTrueColor;
     private bool _driverForces16Colors;
+    private ICaretSource? _caretSource;
+    private bool _isCaretShown;
+
+    // DECSCUSR 0: the cursor shape the user's terminal is set to.
+    private const string DefaultCursorShape = "\u001b[0 q";
 
     /// <param name="driverName">The Terminal.Gui driver to force (smoke tests); null picks the platform default.</param>
     /// <param name="config">The theme and the terminal's capabilities the palette is chosen from.</param>
@@ -101,6 +107,16 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, ITerminalCol
 
     /// <inheritdoc />
     public void Write(string sequence) => _application.Driver?.WriteRaw(sequence);
+
+    /// <summary>
+    /// Shows the terminal's own cursor as a thin bar where <paramref name="source"/> says, and hides it elsewhere.
+    /// </summary>
+    /// <param name="source">Where the text caret is.</param>
+    public void ShowCaretFrom(ICaretSource source)
+    {
+        _caretSource = source;
+        ScheduleCaret();
+    }
 
     /// <summary>Stops the main loop.</summary>
     public void RequestStop() => _application.RequestStop();
@@ -174,6 +190,7 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, ITerminalCol
         {
             Invoker.Close();
             StopTerminalReporting();
+            HideCaret();
             _isApplicationDisposed = true;
             _disposer.Dispose(_application);
         }
@@ -204,6 +221,7 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, ITerminalCol
         _suspendedWork = null;
         _resumed = null;
         StopTerminalReporting();
+        HideCaret();
         _disposer.Dispose(_application);
         try
         {
@@ -215,6 +233,11 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, ITerminalCol
             SubscribeInput();
             StartTerminalReporting();
             Invoker.Resume(_application.Invoke);
+            if (_caretSource is not null)
+            {
+                ScheduleCaret();
+            }
+
             _application.Invoke(RaiseResumed);
             if (resumed is not null)
             {
@@ -254,6 +277,53 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, ITerminalCol
         ConfigurePalette();
 
         return application;
+    }
+
+    // A timer of no length runs in every iteration after the toolkit drew and placed its cursor, so this has the last
+    // word on it.
+    private void ScheduleCaret() => _application.AddTimeout(
+        TimeSpan.Zero,
+        () =>
+        {
+            ShowCaret();
+            ScheduleCaret();
+
+            return false;
+        });
+
+    private void ShowCaret()
+    {
+        if (_application.Driver is not { } driver)
+        {
+            return;
+        }
+
+        if (_caretSource?.CaretOnScreen() is { } point)
+        {
+            var caret = new Cursor { Position = point, Style = CursorStyle.BlinkingBar };
+            if (driver.GetCursor() != caret)
+            {
+                driver.SetCursor(caret);
+            }
+
+            _isCaretShown = true;
+        }
+        else if (_isCaretShown)
+        {
+            HideCaret();
+        }
+    }
+
+    private void HideCaret()
+    {
+        if (!_isCaretShown || _application.Driver is not { } driver)
+        {
+            return;
+        }
+
+        driver.SetCursor(new Cursor());
+        driver.WriteRaw(DefaultCursorShape);
+        _isCaretShown = false;
     }
 
     private void RaiseFocusGained() => Invoker.Invoke(() => FocusGained?.Invoke());

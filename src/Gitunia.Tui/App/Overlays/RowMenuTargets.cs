@@ -34,6 +34,16 @@ public sealed class RowMenuTargets(
             return FileTarget(view);
         }
 
+        if (view == DefaultKeymap.ConflictSideView || view == DefaultKeymap.ConflictResultView)
+        {
+            // By the hint that opens it, at the foot of the screen.
+            return new RowMenuTarget(
+                RowActions.ConflictEditorActions,
+                new MenuAnchor(geometry.ScreenWidth, geometry.ScreenHeight - 1),
+                RowActions.ConflictEditorTitle,
+                ListsEveryLevel: true);
+        }
+
         if (view == DefaultKeymap.BlameView)
         {
             return BlameTarget();

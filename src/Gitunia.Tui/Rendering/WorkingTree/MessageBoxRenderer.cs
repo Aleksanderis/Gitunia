@@ -142,7 +142,8 @@ public static class MessageBoxRenderer
         int padding,
         bool showCursor,
         GraphGlyphSet glyphs,
-        bool isCommitting = false)
+        bool isCommitting = false,
+        bool isTyping = false)
     {
         var textWidth = PanePadding.TextWidth(rect.Width, padding);
         if (draft is null || (draft.Editor.IsBlank && !showCursor && draft.Editor.Lines.Count <= 1))
@@ -152,8 +153,16 @@ public static class MessageBoxRenderer
 
         var top = ListViewport.EdgeTopFor(draft.Editor.CursorRow, draft.Top, rect.Height);
         draft.Top = top;
+        draft.Rows = rect.Height;
+        draft.Columns = textWidth;
         var isCursorShown = showCursor && !isCommitting;
-        var lines = MessageEditorRenderer.Render(draft.Editor, textWidth, rect.Height, isCursorShown, top);
+        var lines = MessageEditorRenderer.Render(
+            draft.Editor,
+            textWidth,
+            rect.Height,
+            isCursorShown,
+            top,
+            isBarCaret: isTyping);
         return [.. lines.Select(line => PanePadding.Wrap(line, padding))];
     }
 

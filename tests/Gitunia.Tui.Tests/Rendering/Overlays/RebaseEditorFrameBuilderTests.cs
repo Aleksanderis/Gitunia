@@ -166,7 +166,7 @@ public class RebaseEditorFrameBuilderTests
     }
 
     [Fact]
-    public void GivenTheMessageEditor_WhenRendering_ThenItShowsTheMessageWithACursorAndTheKeys()
+    public void GivenTheMessageEditor_WhenRendering_ThenItShowsTheMessageWithACursorAndNoKeyRow()
     {
         var state = State(2).BeginEdit("subject line\n\nbody line");
 
@@ -176,19 +176,10 @@ public class RebaseEditorFrameBuilderTests
         Assert.Contains("Reword 1111111", lines[0], StringComparison.Ordinal);
         Assert.Contains("subject line", lines[1], StringComparison.Ordinal);
         Assert.Contains("body line", lines[3], StringComparison.Ordinal);
-        Assert.Contains("Ctrl-g done", lines[^2], StringComparison.Ordinal);
-        var keys = frame.Lines[^2].Segments.Where(segment => segment.Role == SegmentRole.BarKeyLabel);
-        Assert.Equal(["Ctrl-g", "Enter", "Esc"], keys.Select(segment => segment.Text));
-        Assert.Contains(frame.Lines.SelectMany(line => line.Segments), segment => segment.Role == SegmentRole.Cursor);
+        Assert.DoesNotContain(lines, line => line.Contains("Ctrl-g", StringComparison.Ordinal));
+        Assert.NotNull(RebaseEditorFrameBuilder.MessageCaret(state, 80, 24));
         Assert.Null(RebaseEditorFrameBuilder.ChipAt(state, 5, 5, 80, 24));
         Assert.Null(RebaseEditorFrameBuilder.EntryIndexAt(state, 2, 80, 24));
-        var footer = frame.Lines.Count - 2;
-        Assert.Equal(
-            ActionIds.RebaseEditorMessageSave,
-            frame.TargetAt(footer, frame.Lines[footer].Text.IndexOf("Ctrl-g", StringComparison.Ordinal))?.Action);
-        Assert.Equal(
-            ActionIds.Cancel,
-            frame.TargetAt(footer, frame.Lines[footer].Text.IndexOf("Esc", StringComparison.Ordinal))?.Action);
     }
 
     [Fact]

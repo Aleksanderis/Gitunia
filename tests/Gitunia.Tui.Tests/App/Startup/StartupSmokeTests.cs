@@ -1,3 +1,4 @@
+using Gitunia.Platform.Clipboard;
 using Gitunia.Core.Config;
 using Gitunia.Core.Persistence;
 using Gitunia.Core.Workspaces;
@@ -173,6 +174,8 @@ public class StartupSmokeTests
         public string ConfigDirectory => Path.Combine(directories.Root, "config");
 
         public string StateDirectory => Path.Combine(directories.Root, "state");
+
+        public ISystemClipboard Clipboard { get; } = new NoClipboard();
 
         public ConsoleCapabilities DetectConsole() => capabilities;
 

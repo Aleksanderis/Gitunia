@@ -1,3 +1,4 @@
+using Gitunia.Platform.Clipboard;
 using Gitunia.Platform;
 using Gitunia.Platform.Terminal;
 using Gitunia.Tui.App.Shell;
@@ -67,6 +68,8 @@ public sealed class TerminalThemeStartupTests : IDisposable
         public string ConfigDirectory => Path.Combine(root, "config");
 
         public string StateDirectory => Path.Combine(root, "state");
+
+        public ISystemClipboard Clipboard { get; } = new NoClipboard();
 
         public ConsoleCapabilities DetectConsole() => capabilities;
 

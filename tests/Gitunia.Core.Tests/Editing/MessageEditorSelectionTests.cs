@@ -11,6 +11,71 @@ public class MessageEditorSelectionTests
     private const KeyModifiers ShiftCtrl = KeyModifiers.Shift | KeyModifiers.Ctrl;
 
     [Fact]
+    public void GivenASelection_WhenLinesAreReplaced_ThenItEndsAndCopyingFindsNothing()
+    {
+        var editor = Editor("one\ntwo\nthree");
+        editor.SetCursor(2, 1);
+        editor.StartVisual(TextVisual.Characters);
+
+        editor.ReplaceLines(1, 2, []);
+
+        Assert.False(editor.HasSelection);
+        Assert.Equal(TextVisual.None, editor.Visual);
+        Assert.Empty(editor.SelectedText);
+    }
+
+    [Theory]
+    [InlineData(0, "X\ntwo\nthree")]
+    [InlineData(1, "one\nX\nthree")]
+    [InlineData(2, "one\ntwo\nX")]
+    public void GivenASelectedLine_WhenPastingTextWithoutABreak_ThenItTakesThatLinesPlace(int row, string expected)
+    {
+        var editor = Editor("one\ntwo\nthree");
+        editor.SetCursor(row, 1);
+        editor.StartVisual(TextVisual.Lines);
+
+        TextEditing.Apply(editor, new TextPasted("X"), isTyping: false, pageRows: 10);
+
+        Assert.Equal(expected, editor.Text);
+    }
+
+    [Fact]
+    public void GivenASelectedLine_WhenPastingControlCharacters_ThenTheyAreDropped()
+    {
+        var editor = Editor("one");
+        editor.StartVisual(TextVisual.Lines);
+
+        TextEditing.Apply(editor, new TextPasted("a\u001b\0b"), isTyping: false, pageRows: 10);
+
+        Assert.Equal("ab", editor.Text);
+    }
+
+    [Fact]
+    public void GivenTheLastLineSelected_WhenPastingACopiedLine_ThenItStaysTheLastLine()
+    {
+        var editor = Editor("one\ntwo");
+        editor.SetCursor(1, 0);
+        editor.StartVisual(TextVisual.Lines);
+
+        TextEditing.Apply(editor, new TextPasted("X\n"), isTyping: false, pageRows: 10);
+
+        Assert.Equal("one\nX", editor.Text);
+    }
+
+    [Fact]
+    public void GivenLinesSelectedDownToAnEmptyLastLine_WhenCutting_ThenTheEmptyLineGoesToo()
+    {
+        var editor = Editor("one\ntwo\n");
+        editor.SetCursor(1, 0);
+        editor.StartVisual(TextVisual.Lines);
+        editor.MoveLines(1);
+
+        editor.DeleteSelection();
+
+        Assert.Equal("one", editor.Text);
+    }
+
+    [Fact]
     public void GivenShiftRight_WhenApplyingTwice_ThenTheTwoElementsAreSelectedAndTheCursorIsAfterThem()
     {
         var editor = Editor("hello");

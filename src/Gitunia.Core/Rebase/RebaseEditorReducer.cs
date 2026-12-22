@@ -1,3 +1,4 @@
+using Gitunia.Core.Editing;
 using Gitunia.Core.Effects;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
@@ -54,6 +55,7 @@ public static class RebaseEditorReducer
         RebaseEditorActionPressed pressed => Press(session, pressed, context),
         RebaseEditorFinished finished => Finished(session, finished),
         RebaseEditorKeyTyped typed => TypeKey(session, typed.Key, context),
+        RebaseEditorTextInput input => TextInput(session, input, context),
         RebaseEditorMessageRead read => MessageRead(session, read),
         RebaseEditorNotStarted notStarted => NotStarted(session, notStarted, context),
         RebaseEditorOpenRequested open => Open(session, open, context),
@@ -250,7 +252,12 @@ public static class RebaseEditorReducer
 
         if (action == ActionIds.RebaseEditorMessageNewLine)
         {
-            return TypeInto(session, state, new KeyEvent(KeyNames.Enter));
+            return Edit(session, state, new TextKeyTyped(new KeyEvent(KeyNames.Enter)));
+        }
+
+        if (EditorActions.CommandOf(action) is { } command)
+        {
+            return Edit(session, state, new TextCommandRun(command));
         }
 
         if (action == ActionIds.Cancel || action == ActionIds.NavigateBack)
@@ -271,12 +278,28 @@ public static class RebaseEditorReducer
             return Done(session);
         }
 
-        return TypeInto(session, state, key);
+        return Edit(session, state, new TextKeyTyped(key));
     }
 
-    private static RebaseEditorUpdate TypeInto(RebaseEditorSession session, RebaseEditorState state, KeyEvent key)
+    private static RebaseEditorUpdate TextInput(
+        RebaseEditorSession session,
+        RebaseEditorTextInput input,
+        RebaseEditorContext context)
     {
-        var edit = state.Edit!.Typed(key, out var effects);
+        if (session.Editor is not { Edit: { } edit } state || !context.IsActive)
+        {
+            return Done(session);
+        }
+
+        return Edit(session, state with { Edit = edit with { Top = input.Top } }, input.Input);
+    }
+
+    private static RebaseEditorUpdate Edit(
+        RebaseEditorSession session,
+        RebaseEditorState state,
+        TextEditorEvent input)
+    {
+        var edit = state.Edit!.Apply(input, out var effects);
 
         return Done(session with { Editor = state with { Edit = edit } }, effects);
     }

@@ -1,3 +1,4 @@
+using Gitunia.Platform.Clipboard;
 using Gitunia.Platform.Terminal;
 
 namespace Gitunia.Platform;
@@ -15,6 +16,8 @@ public sealed class TerminalPlatform(Func<string, string?>? getEnvironmentVariab
     public string ConfigDirectory => Path.Combine(ReadEnvironment("XDG_CONFIG_HOME") ?? Path.Combine(Home, ".config"), PlatformInfo.AppDirectoryName);
 
     public string StateDirectory => Path.Combine(ReadEnvironment("XDG_STATE_HOME") ?? Path.Combine(Home, ".local", "state"), PlatformInfo.AppDirectoryName);
+
+    public ISystemClipboard Clipboard { get; } = new SystemClipboard(getEnvironmentVariable);
 
     public ConsoleCapabilities DetectConsole()
     {

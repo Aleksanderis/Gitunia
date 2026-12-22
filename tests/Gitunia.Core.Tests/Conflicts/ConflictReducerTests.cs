@@ -31,7 +31,7 @@ public class ConflictReducerTests
     private const string LongText = "top\n<<<<<<< HEAD\na\nb\nc\n=======\nx\ny\n>>>>>>> other\nend\n";
     private const string Single = "top\n<<<<<<< HEAD\nA1\n=======\nB1\n>>>>>>> other\nend\n";
 
-    private static readonly ConflictViewports Tall = new(new(10, 6), new(10, 6), new(10, 6), new(10, 6));
+    private static readonly ConflictViewport Tall = new(10, 6);
 
     [Fact]
     public void GivenAConflictedFileUnderTheCursor_WhenOpening_ThenItsReadIsRequestedAndTheTabIsBusy()
@@ -433,23 +433,23 @@ public class ConflictReducerTests
     [Fact]
     public void GivenALongFile_WhenMovingTheCursorDown_ThenThePanesScrollWithTheViewportOfTheMode()
     {
-        var narrow = new ConflictViewports(new(3, 2), new(3, 2), new(3, 2), new(3, 2));
+        var narrow = new ConflictViewport(3, 2);
         var state = Opened(Text);
 
         var update = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListDown, 6, narrow));
 
         Assert.True(update.State.Shell.Conflict.Editor!.TopScroll > 0);
-        Assert.Equal(narrow, update.State.Shell.Conflict.Viewports);
+        Assert.Equal(narrow, update.State.Shell.Conflict.Viewport);
     }
 
     [Fact]
     public void GivenAHalfPageActionWithACount_WhenPressed_ThenTheCursorMovesThatManyHalfPages()
     {
-        var viewports = new ConflictViewports(new(8, 2), new(8, 2), new(8, 2), new(8, 2));
+        var viewport = new ConflictViewport(8, 2);
         var state = Opened(Text);
 
-        var update = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListHalfPageDown, 2, viewports));
-        var expected = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListDown, 8, viewports));
+        var update = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListHalfPageDown, 2, viewport));
+        var expected = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListDown, 8, viewport));
 
         Assert.Equal(expected.State.Shell.Conflict.Editor!.Row, update.State.Shell.Conflict.Editor!.Row);
     }
@@ -457,11 +457,11 @@ public class ConflictReducerTests
     [Fact]
     public void GivenAHalfPageAction_WhenPressed_ThenTheCursorMovesByHalfTheRowsOfTheActivePane()
     {
-        var viewports = new ConflictViewports(new(8, 2), new(8, 2), new(8, 2), new(8, 2));
+        var viewport = new ConflictViewport(8, 2);
         var state = Opened(Text);
 
-        var update = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListHalfPageDown, null, viewports));
-        var expected = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListDown, 4, viewports));
+        var update = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListHalfPageDown, null, viewport));
+        var expected = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListDown, 4, viewport));
 
         Assert.Equal(expected.State.Shell.Conflict.Editor!.Row, update.State.Shell.Conflict.Editor!.Row);
         Assert.NotEqual(state.Shell.Conflict.Editor!.Row, update.State.Shell.Conflict.Editor.Row);
@@ -486,13 +486,14 @@ public class ConflictReducerTests
         var copied = Press(Opened(Text), ActionIds.ConflictEditorYankLine);
 
         var effect = Assert.IsType<CopyToClipboardEffect>(Assert.Single(copied.Effects));
-        Assert.Equal("A1", effect.Text);
+        Assert.Equal("A1\n", effect.Text);
         Assert.Equal("1 line", effect.Description);
 
         var inResult = Press(copied.State, ActionIds.PaneFocusDown).State;
-        var put = Press(inResult, ActionIds.ConflictEditorPutAfter);
+        var asked = Press(inResult, ActionIds.ConflictEditorPutAfter);
+        Assert.IsType<ReadClipboardEffect>(Assert.Single(asked.Effects));
+        var put = AppReducer.Reduce(asked.State, new ConflictPasted(effect.Text, Tall));
 
-        Assert.Empty(put.Effects);
         Assert.Equal(2, put.State.Shell.Conflict.Editor!.ToText().Split('\n').Count(line => line == "A1"));
     }
 
@@ -506,7 +507,7 @@ public class ConflictReducerTests
 
         var effect = Assert.IsType<CopyToClipboardEffect>(
             Assert.Single(copied.Effects, candidate => candidate is CopyToClipboardEffect));
-        Assert.Equal("a\nb", effect.Text);
+        Assert.Equal("a\nb\n", effect.Text);
         Assert.Equal("2 lines", effect.Description);
         Assert.False(copied.State.Shell.Conflict.Editor!.IsVisual);
     }
@@ -524,13 +525,13 @@ public class ConflictReducerTests
     }
 
     [Fact]
-    public void GivenNothingCopied_WhenPutting_ThenItWarnsAndTheResultStaysAsItWas()
+    public void GivenNothingCopied_WhenPutting_ThenItAsksForTheClipboardAndTheResultStaysAsItWas()
     {
         var inResult = Press(Opened(Text), ActionIds.PaneFocusDown).State;
 
         var update = Press(inResult, ActionIds.ConflictEditorPutBefore);
 
-        Assert.Contains(update.Effects, effect => effect is PostStatusEffect { Severity: StatusSeverity.Warning });
+        Assert.IsType<ReadClipboardEffect>(Assert.Single(update.Effects));
         Assert.False(update.State.Shell.Conflict.Editor!.IsModified);
     }
 
@@ -554,8 +555,8 @@ public class ConflictReducerTests
     {
         var typing = Press(Opened(Text), ActionIds.ConflictEditorEdit).State;
 
-        var copy = Press(typing, ActionIds.ConflictEditorCopySelection);
-        var cut = Press(typing, ActionIds.ConflictEditorCutSelection);
+        var copy = Press(typing, ActionIds.EditorCopy);
+        var cut = Press(typing, ActionIds.EditorCut);
 
         Assert.DoesNotContain(copy.Effects, effect => effect is CopyToClipboardEffect);
         Assert.DoesNotContain(cut.Effects, effect => effect is CopyToClipboardEffect);
@@ -573,7 +574,7 @@ public class ConflictReducerTests
             Shell = typing.Shell with { Conflict = typing.Shell.Conflict with { Editor = selected } },
         };
 
-        var cut = Press(withSelection, ActionIds.ConflictEditorCutSelection);
+        var cut = Press(withSelection, ActionIds.EditorCut);
 
         var effect = Assert.IsType<CopyToClipboardEffect>(
             Assert.Single(cut.Effects, candidate => candidate is CopyToClipboardEffect));
@@ -583,7 +584,7 @@ public class ConflictReducerTests
     }
 
     [Fact]
-    public void GivenASelectionCopiedInNormalMode_WhenPuttingAtTheLineEnd_ThenTheTextIsInsertedNotReplaced()
+    public void GivenASelectionCopiedInNormalMode_WhenPuttingAtTheLineEnd_ThenTheTextGoesAfterTheCursorNotOverTheSelection()
     {
         var typing = Press(Opened(Text), ActionIds.ConflictEditorEdit).State;
         var editor = typing.Shell.Conflict.Editor!.EndEdit();
@@ -593,10 +594,11 @@ public class ConflictReducerTests
             Shell = typing.Shell with { Conflict = typing.Shell.Conflict with { Editor = selected } },
         };
 
-        var copied = Press(state, ActionIds.ConflictEditorCopySelection).State;
-        var put = Press(copied, ActionIds.ConflictEditorPutAfter);
+        var copied = Press(state, ActionIds.EditorCopy).State;
+        var asked = Press(copied, ActionIds.ConflictEditorPutAfter).State;
+        var put = AppReducer.Reduce(asked, new ConflictPasted("top", Tall));
 
-        Assert.Equal("toptop", put.State.Shell.Conflict.Editor!.ToText().Split('\n')[0]);
+        Assert.Equal("ttopop", put.State.Shell.Conflict.Editor!.ToText().Split('\n')[0]);
     }
 
     private static AppUpdate Press(AppState state, ActionId action) =>

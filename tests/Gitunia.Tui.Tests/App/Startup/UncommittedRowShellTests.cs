@@ -1,3 +1,4 @@
+using Gitunia.Platform.Clipboard;
 using Gitunia.App;
 using Gitunia.Core.Input;
 using Gitunia.Core.Keymap;
@@ -209,6 +210,8 @@ public sealed class UncommittedRowShellTests : IDisposable
         public string ConfigDirectory => Path.Combine(root, "config");
 
         public string StateDirectory => Path.Combine(root, "state");
+
+        public ISystemClipboard Clipboard { get; } = new NoClipboard();
 
         public ConsoleCapabilities DetectConsole() => capabilities;
 

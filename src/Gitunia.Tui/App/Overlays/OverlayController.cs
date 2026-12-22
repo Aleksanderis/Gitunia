@@ -22,6 +22,9 @@ namespace Gitunia.Tui.App.Overlays;
 /// </summary>
 public sealed class OverlayController : IActionHandler
 {
+    /// <summary>True while a dropdown menu is open.</summary>
+    public bool IsContextMenuOpen => State.Kind == OverlayKind.ContextMenu;
+
     /// <summary>How long a chord stays pending before the which-key popup appears.</summary>
     public static readonly TimeSpan WhichKeyDelay = TimeSpan.FromMilliseconds(250);
 
@@ -233,7 +236,7 @@ public sealed class OverlayController : IActionHandler
             view,
             target.Actions,
             grouped: target.Title is null,
-            Level);
+            target.ListsEveryLevel ? CommandLevel.AdvancedPlus : Level);
         if (target.Labels is { } labels)
         {
             entries =
