@@ -40,7 +40,7 @@ public static class ConflictOfferTexts
             return $"{text}\nYour stashed changes stay in {stash.Name}.";
         }
 
-        return found.IsSquash ? $"{text}\nThe merged commits still hold them." : text;
+        return found.IsSquash ? $"{text}\nThe merged commits still hold the incoming changes." : text;
     }
 
     /// <summary>The warning of the discard dialog, only when no copy is left.</summary>

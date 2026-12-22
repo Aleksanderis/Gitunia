@@ -179,6 +179,25 @@ public class ConflictLeftoversTests
     }
 
     [Fact]
+    public async Task GivenASquashThatConflicts_WhenAskingWhoHoldsIt_ThenOnlyItsOwnIncomingSideCounts()
+    {
+        using var repository = Base();
+        repository.CheckoutNewBranch("other").Commit("theirs", new TestFile(Greeting, "theirs\n"));
+        repository.Checkout("main").Commit("ours", new TestFile(Greeting, "ours\n"));
+        repository.Git(["merge", "--squash", "other"], acceptedExitCodes: [1]);
+        var location = await Discovery.DiscoverAsync(repository.WorkingTreePath, Token);
+
+        var squashed = await Leftovers.IsHeldBySquashAsync(location, [Greeting], Token);
+        repository.Git("restore", "--source=HEAD", "--staged", "--worktree", Greeting);
+        repository.WriteFile(Greeting, "mine\n").Git("stash", "push", "-q");
+        repository.Commit("moved", new TestFile(Greeting, "moved\n"));
+        repository.Git(["stash", "apply", "-q"], acceptedExitCodes: [1]);
+        var later = await Leftovers.IsHeldBySquashAsync(location, [Greeting], Token);
+
+        Assert.Equal((true, false), (squashed, later));
+    }
+
+    [Fact]
     public async Task GivenNoConflicts_WhenLookingForTheStash_ThenThereIsNone()
     {
         using var repository = Base();

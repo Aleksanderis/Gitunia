@@ -15,7 +15,7 @@ public abstract record ConflictOfferCommand : AppCommand
 
 /// <summary>An action ended and left conflicted files with no operation in progress.</summary>
 /// <param name="TabId">The tab.</param>
-/// <param name="Count">The conflicted files.</param>
+/// <param name="Count">The conflicted files that are local changes; 0 opens nothing.</param>
 /// <param name="IsStashKept">A stash still holds the changes.</param>
 public sealed record ConflictsLeft(TabId TabId, int Count, bool IsStashKept) : ConflictOfferCommand(TabId);
 

@@ -15,6 +15,7 @@ public sealed class ConflictLeftovers(GitRunner runner) : IConflictLeftovers
     private const string OursStage = "2";
     private const string TheirsStage = "3";
     private const string SquashMessageFile = "SQUASH_MSG";
+    private const string SquashedCommitPrefix = "commit ";
     private const char NulSeparator = '\0';
     private const char PathSeparator = '\t';
     private const char FieldSeparator = ' ';
@@ -51,8 +52,22 @@ public sealed class ConflictLeftovers(GitRunner runner) : IConflictLeftovers
         return null;
     }
 
-    public bool HasPendingSquash(RepositoryLocation location) =>
-        File.Exists(Path.Combine(location.GitDirectory, SquashMessageFile));
+    public async Task<bool> IsHeldBySquashAsync(
+        RepositoryLocation location,
+        IReadOnlyList<string> paths,
+        CancellationToken cancellationToken)
+    {
+        if (await SquashedTipAsync(location, cancellationToken).ConfigureAwait(false) is not { } tip)
+        {
+            return false;
+        }
+
+        var incoming = await StashedBlobsAsync(location, cancellationToken).ConfigureAwait(false);
+        List<string> wanted = [.. paths];
+        var held = await TreeAsync(location, tip, wanted, cancellationToken).ConfigureAwait(false);
+
+        return wanted.All(path => held.GetValueOrDefault(path) == incoming.GetValueOrDefault(path));
+    }
 
     public async Task<ConflictOurs> ReadOursAsync(
         RepositoryLocation location,
@@ -123,6 +138,24 @@ public sealed class ConflictLeftovers(GitRunner runner) : IConflictLeftovers
 
             return held == stashed.GetValueOrDefault(path) && held != before.GetValueOrDefault(path);
         });
+    }
+
+    // The newest commit of a pending squash merge. SQUASH_MSG outlives a restore of the files, so its presence alone
+    // does not say that a conflict came from the squash.
+    private static async Task<string?> SquashedTipAsync(
+        RepositoryLocation location,
+        CancellationToken cancellationToken)
+    {
+        var file = Path.Combine(location.GitDirectory, SquashMessageFile);
+        if (!File.Exists(file))
+        {
+            return null;
+        }
+
+        var lines = await File.ReadAllLinesAsync(file, cancellationToken).ConfigureAwait(false);
+
+        return lines.FirstOrDefault(line => line.StartsWith(SquashedCommitPrefix, StringComparison.Ordinal))
+            ?[SquashedCommitPrefix.Length..].Trim();
     }
 
     private Task<GitResult> WriteAsync(

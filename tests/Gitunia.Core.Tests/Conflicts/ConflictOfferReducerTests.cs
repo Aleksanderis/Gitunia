@@ -155,7 +155,7 @@ public class ConflictOfferReducerTests
     [Theory]
     [InlineData(false, false, "the incoming changes", true)]
     [InlineData(true, false, "your changes", false)]
-    [InlineData(false, true, "The merged commits still hold them", false)]
+    [InlineData(false, true, "The merged commits still hold the incoming changes", false)]
     public void GivenWhereTheIncomingChangesAreKept_WhenTheDiscardIsChecked_ThenTheDialogWarnsOnlyWithoutACopy(
         bool isStashed,
         bool isSquash,
@@ -189,6 +189,16 @@ public class ConflictOfferReducerTests
         Assert.Equal((file, Stash), (effect.File, effect.Stash));
         Assert.True(update.State.Workspace.FindTab(tab)!.Running.IsRunning(RunningOperationKind.Discard));
         Assert.Null(update.State.Shell.Confirm);
+    }
+
+    [Fact]
+    public void GivenAFilePickedByARange_WhenTheDialogIsAnswered_ThenTheRangeStillEndsWithTheDiscard()
+    {
+        var answer = new ConflictAnswer(new TabId(1), Conflict("c.txt"), null, EndsRange: true);
+
+        var command = answer.Answered(new PromptAnswer(string.Empty, ConflictOfferReducer.Discard));
+
+        Assert.True(Assert.IsType<ConflictOfferAnswered>(command).EndsRange);
     }
 
     [Fact]

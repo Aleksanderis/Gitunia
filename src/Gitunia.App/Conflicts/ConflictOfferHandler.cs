@@ -50,7 +50,8 @@ public sealed class ConflictOfferHandler(
         var stash = await leftovers.FindStashAsync(effect.Location, [effect.File], token).ConfigureAwait(false);
         var ours = await leftovers.ReadOursAsync(effect.Location, effect.File.Path, token).ConfigureAwait(false);
 
-        var squash = leftovers.HasPendingSquash(effect.Location);
+        var squash = await leftovers.IsHeldBySquashAsync(effect.Location, [effect.File.Path], token)
+            .ConfigureAwait(false);
 
         return new ConflictDiscardChecked(effect.TabId, effect.File, stash, ours, effect.EndsRange, squash);
     }
@@ -93,6 +94,16 @@ public sealed class ConflictOfferHandler(
             async inner =>
             {
                 var stash = await leftovers.FindStashAsync(tab.Location, conflicts, inner).ConfigureAwait(false);
+
+                // A squash merge's own conflicts are not local changes: its report says what to do.
+                if (stash is null)
+                {
+                    List<string> paths = [.. conflicts.Select(entry => entry.Path)];
+                    if (await leftovers.IsHeldBySquashAsync(tab.Location, paths, inner).ConfigureAwait(false))
+                    {
+                        return new ConflictsLeft(tabId, 0, false);
+                    }
+                }
 
                 return new ConflictsLeft(tabId, conflicts.Count, stash is not null);
             },

@@ -68,6 +68,21 @@ public class ConflictOfferPipelineTests
         Assert.Equal("resolved\n", File.ReadAllText(Path.Combine(repository.WorkingTreePath, Greeting)));
     }
 
+    [Fact]
+    public async Task GivenASquashMergeThatConflicts_WhenDiscarding_ThenTheDialogSaysTheCommitsKeepTheChanges()
+    {
+        using var repository = TestRepository.Create().Commit("base", new TestFile(Greeting, "hello\n"));
+        repository.CheckoutNewBranch("other").Commit("theirs", new TestFile(Greeting, "theirs\n"));
+        repository.Checkout("main").Commit("ours", new TestFile(Greeting, "ours\n"));
+        repository.Git(["merge", "--squash", "other"], acceptedExitCodes: [1]);
+
+        using var pipeline = await AskToDiscardAsync(repository);
+
+        Assert.Contains("The merged commits still hold the incoming changes.", pipeline.Prompt!.Context,
+            StringComparison.Ordinal);
+        Assert.Null(pipeline.Prompt.Warning);
+    }
+
     // A stash whose pop conflicts with the commit made after it.
     private static TestRepository Stashed()
     {

@@ -39,7 +39,7 @@ public static class ConflictOfferReducer
 
     private static ImmutableArray<AppEffect> Offer(AppState state, RepositoryState tab, ConflictsLeft left)
     {
-        if (!CanAsk(state, tab))
+        if (left.Count == 0 || !CanAsk(state, tab))
         {
             return [];
         }
