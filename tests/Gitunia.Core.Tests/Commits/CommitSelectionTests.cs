@@ -1,3 +1,4 @@
+using Gitunia.Core.Editing;
 using Gitunia.Core.Clipboard;
 using Gitunia.Core.Commits;
 using Gitunia.Core.Keymap;
@@ -128,9 +129,9 @@ public class CommitSelectionTests
         harness.Type("hello");
         harness.Run(ActionIds.WorkingTreeMessageNewLine);
         harness.Type("world");
-        harness.Send(new CommitCursorPlaced(harness.TabId, 0, 2));
+        harness.Send(new CommitTextInput(harness.TabId, new TextClicked(0, 2)));
 
-        harness.Send(new CommitSelectionDragged(harness.TabId, 1, 3));
+        harness.Send(new CommitTextInput(harness.TabId, new TextDragged(1, 3)));
 
         Assert.Equal("llo\nwor", harness.Draft.Editor.SelectedText);
     }
@@ -143,7 +144,7 @@ public class CommitSelectionTests
         harness.Type("hello");
         harness.Mark(RunningOperationKind.Commit);
 
-        harness.Send(new CommitSelectionDragged(harness.TabId, 0, 1));
+        harness.Send(new CommitTextInput(harness.TabId, new TextDragged(0, 1)));
 
         Assert.False(harness.Draft.Editor.HasSelection);
     }
@@ -154,7 +155,7 @@ public class CommitSelectionTests
         var harness = new CommitHarness(StagedModified("a.txt"));
         harness.Run(ActionIds.WorkingTreeWriteMessage);
         harness.Type("hello world");
-        harness.Send(new CommitCursorPlaced(harness.TabId, 0, 8));
+        harness.Send(new CommitTextInput(harness.TabId, new TextClicked(0, 8)));
 
         Assert.True(harness.Run(ActionIds.WorkingTreeMessageSelectWord));
 
@@ -168,7 +169,7 @@ public class CommitSelectionTests
         var harness = new CommitHarness(StagedModified("a.txt"));
         harness.SetText("1\n2\n3\n4\n5\n6\n7");
         harness.Send(new TabCommand(harness.TabId, new FocusPaneCommand(PaneKind.WorkingMessage)));
-        harness.Send(new CommitCursorPlaced(harness.TabId, 0, 0));
+        harness.Send(new CommitTextInput(harness.TabId, new TextClicked(0, 0)));
 
         Assert.True(harness.Run(ActionIds.WorkingTreeMessageScrollDown, DefaultMouseMap.WheelLines));
         Assert.Equal(3, harness.Draft.Editor.CursorRow);
@@ -185,7 +186,7 @@ public class CommitSelectionTests
         var harness = new CommitHarness(StagedModified("a.txt"));
         harness.SetText("1\n2\n3\n4\n5\n6\n7");
         harness.Send(new TabCommand(harness.TabId, new FocusPaneCommand(PaneKind.WorkingMessage)));
-        harness.Send(new CommitCursorPlaced(harness.TabId, 0, 0));
+        harness.Send(new CommitTextInput(harness.TabId, new TextClicked(0, 0)));
 
         Assert.True(harness.Run(ActionIds.WorkingTreeMessageScrollDown));
 
@@ -198,7 +199,7 @@ public class CommitSelectionTests
         var harness = new CommitHarness(StagedModified("a.txt"));
         harness.Run(ActionIds.WorkingTreeWriteMessage);
         harness.Type(text);
-        harness.Send(new CommitCursorPlaced(harness.TabId, 0, from));
+        harness.Send(new CommitTextInput(harness.TabId, new TextClicked(0, from)));
         while (harness.Draft.Editor.CursorColumn < text.Length)
         {
             harness.Press(ShiftRight);

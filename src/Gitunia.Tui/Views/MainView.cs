@@ -1,3 +1,4 @@
+using Gitunia.Tui.Input.Editing;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Mouse;
@@ -131,10 +132,9 @@ public sealed class MainView : IDisposable
     public event Action<string, MouseGesture, int?>? Gestured;
 
     /// <summary>
-    /// Raised before the click gesture on the message box, with the text column and row of the pointer (the box's padding
-    /// removed) and the text width of the box.
+    /// Raised before the click gesture on the message box, with where the pointer is in its text.
     /// </summary>
-    public event Action<int, int, int>? MessageClicked
+    public event Action<MessagePointer>? MessageClicked
     {
         add => _working.MessageClicked += value;
         remove => _working.MessageClicked -= value;
@@ -144,7 +144,7 @@ public sealed class MainView : IDisposable
     /// Raised while the message text is dragged over with the button held, with the same arguments as
     /// <see cref="MessageClicked"/>.
     /// </summary>
-    public event Action<int, int, int>? MessageDragged
+    public event Action<MessagePointer>? MessageDragged
     {
         add => _working.MessageDragged += value;
         remove => _working.MessageDragged -= value;
@@ -161,6 +161,9 @@ public sealed class MainView : IDisposable
 
     /// <summary>Raised with the frame line and the pointer column when the overlay box is clicked.</summary>
     public event Action<int, int>? OverlayLineClicked;
+
+    /// <summary>Raised with the frame line and the pointer column on a Shift-click of the overlay box.</summary>
+    public event Action<int, int>? OverlayLineShiftClicked;
 
     /// <summary>Raised with the frame line and column when a drag begins on the overlay box.</summary>
     public event Action<int, int>? OverlayDragStarted;
@@ -189,6 +192,25 @@ public sealed class MainView : IDisposable
 
     /// <summary>True while panes are shown or hidden: the toolkit moves the focus on its own then, which is not the user's choice.</summary>
     public bool IsChangingVisibility { get; private set; }
+
+    /// <summary>The screen cell of a place in a text editor's surface; null when the surface is not shown.</summary>
+    /// <param name="surface">What the editor is drawn in.</param>
+    /// <param name="column">Column in it.</param>
+    /// <param name="row">Row in it.</param>
+    public System.Drawing.Point? ScreenPointOf(TextSurface surface, int column, int row)
+    {
+        View target = _parts.Panes.WorkingMessage;
+        if (surface == TextSurface.Overlay)
+        {
+            target = _parts.Panes.Overlay;
+        }
+        else
+        {
+            column += ScreenPadding.Columns(target);
+        }
+
+        return target.Visible ? target.ViewportToScreen(new System.Drawing.Point(column, row)) : null;
+    }
 
     /// <summary>Shows the repository picker in place of the graph, or the graph again.</summary>
     public void ShowPicker(bool isOpen)
@@ -344,6 +366,7 @@ public sealed class MainView : IDisposable
         _detailTitle.Clicked += OnDetailTitleClicked;
         _diffTitle.Clicked += OnDiffTitleClicked;
         panes.Overlay.LineClicked += line => OverlayLineClicked?.Invoke(line, panes.Overlay.PointerColumn);
+        panes.Overlay.LineShiftClicked += line => OverlayLineShiftClicked?.Invoke(line, panes.Overlay.PointerColumn);
         panes.Overlay.DragStarted += (line, column) => OverlayDragStarted?.Invoke(line, column);
         panes.Overlay.Dragged += (line, column) => OverlayDragged?.Invoke(line, column);
         panes.Overlay.DragReleased += () => OverlayDragReleased?.Invoke();

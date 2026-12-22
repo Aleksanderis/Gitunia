@@ -69,10 +69,11 @@ public sealed class ShellWiring(ShellComposition shell)
         var view = shell.Screen.View;
         view.Gestured += shell.Keys.GestureRouter.OnGestured;
         view.HintClicked += shell.Keys.GestureRouter.OnHintClicked;
-        view.MessageClicked += shell.Panes.Commits.PlaceCursor;
-        view.MessageDragged += shell.Panes.Commits.DragSelection;
+        view.MessageClicked += shell.Panes.Commits.OnPointer;
+        view.MessageDragged += shell.Panes.Commits.OnPointerDragged;
         view.EdgeDragged += shell.Screen.SizeDragger.OnEdgeDragged;
         view.OverlayLineClicked += shell.Keys.OverlayGestures.OnLineClicked;
+        view.OverlayLineShiftClicked += shell.Keys.OverlayGestures.OnLineShiftClicked;
         view.OverlayMenuClicked += shell.Keys.OverlayGestures.OnMenuClicked;
         view.OverlayLineDoubleClicked += shell.Keys.OverlayGestures.OnLineDoubleClicked;
         view.OverlayLineTripleClicked += shell.Keys.OverlayGestures.OnLineTripleClicked;
@@ -99,6 +100,8 @@ public sealed class ShellWiring(ShellComposition shell)
     private void ConnectTerminal()
     {
         var terminal = shell.Foundation.Terminal;
+        terminal.ShowCaretFrom(new CaretPresenter(shell.Keys.TextEditors, shell.Screen.View));
+        shell.Foundation.Paster.Read += shell.Keys.TextEditors.Paste;
         terminal.KeyDown += OnKeyDown;
         terminal.Pasted += shell.Keys.Input.OnPaste;
         terminal.FocusGained += shell.Effects.Runner.CheckActiveTabNow;

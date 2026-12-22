@@ -34,6 +34,9 @@ public static partial class HintSet
     /// </summary>
     public static IReadOnlyList<KeyHint> ForMessageEditing() => MessageEditing;
 
+    /// <summary>The hints while a text editor has a Normal mode selection.</summary>
+    public static IReadOnlyList<KeyHint> ForTextSelection() => TextSelecting;
+
     /// <summary>The hints while a confirm dialog is open (only its answers act).</summary>
     public static IReadOnlyList<KeyHint> ForConfirm() => Confirm;
 

@@ -277,9 +277,28 @@ public static partial class HintSet
         new("<space>ec", "$EDITOR", [ActionIds.ToolCommitEditor]),
     ];
 
+    // What every text editor says while it is typed in; the host's own keys follow.
+    private static readonly ImmutableArray<KeyHint> TextTyping =
+    [
+        new("Ctrl-c", "copy", [ActionIds.EditorCopy]),
+        new("Ctrl-x", "cut", [ActionIds.EditorCut]),
+        new("Ctrl-v", "paste", [ActionIds.EditorPaste]),
+        new("Ctrl-z", "undo", [ActionIds.EditorUndo]),
+        new("Esc", HintVerb.Done, [ActionIds.Cancel]),
+    ];
+
+    // A Normal mode selection in a text editor.
+    private static readonly ImmutableArray<KeyHint> TextSelecting =
+    [
+        new("y", "copy", [ActionIds.EditorCopy]),
+        new("d", "cut", [ActionIds.EditorCut]),
+        new("p", "paste over", [ActionIds.EditorPaste]),
+        new("Esc", HintVerb.Cancel, [ActionIds.Cancel]),
+    ];
+
     private static readonly ImmutableArray<KeyHint> MessageEditing =
     [
-        new("Esc", HintVerb.Keep, [ActionIds.Cancel]),
+        .. TextTyping,
         new("Ctrl-g", HintVerb.Commit, [ActionIds.WorkingTreeCommit]),
         new("Alt-s/Alt-n/Alt-a", "options", [ActionIds.WorkingTreeToggleSignOff, ActionIds.WorkingTreeToggleNoVerify, ActionIds.WorkingTreeToggleAmend]),
     ];
@@ -404,9 +423,8 @@ public static partial class HintSet
 
     private static readonly ImmutableArray<KeyHint> ConflictEdit =
     [
-        new("Esc", HintVerb.Keep, [ActionIds.Cancel]),
-        new("Ctrl-g", HintVerb.Done, [ActionIds.ConflictEditorEditDone]),
-        new("Enter", HintVerb.NewLine, [ActionIds.ConflictEditorEditNewLine]),
+        .. TextTyping,
+        new("Ctrl-s", HintVerb.Save, [ActionIds.ConflictEditorSave]),
     ];
 
     private static readonly ImmutableArray<KeyHint> RebaseMessage =

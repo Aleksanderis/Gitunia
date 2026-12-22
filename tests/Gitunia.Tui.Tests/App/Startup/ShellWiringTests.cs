@@ -1,3 +1,4 @@
+using Gitunia.Platform.Clipboard;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Gitunia.App;
@@ -257,6 +258,8 @@ public sealed class ShellWiringTests : IDisposable
         public string ConfigDirectory => Path.Combine(root, "config");
 
         public string StateDirectory => Path.Combine(root, "state");
+
+        public ISystemClipboard Clipboard { get; } = new NoClipboard();
 
         public ConsoleCapabilities DetectConsole() => capabilities;
 

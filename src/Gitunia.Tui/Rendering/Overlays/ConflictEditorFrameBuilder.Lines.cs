@@ -116,6 +116,10 @@ public static partial class ConflictEditorFrameBuilder
         {
             builder.Append("  INSERT  typing in the result, Esc keeps the text", SegmentRole.StatusOperation);
         }
+        else if (state.HasResultVisual)
+        {
+            builder.Append("  VISUAL  y copies, d cuts", SegmentRole.StatusMode);
+        }
         else if (isActive)
         {
             builder.Append("  NORMAL  i types", SegmentRole.StatusMode);
@@ -154,7 +158,8 @@ public static partial class ConflictEditorFrameBuilder
             layout.ResultRows,
             showCursor: state.ActivePane == ConflictPane.Result,
             scrollTop: state.ResultScroll,
-            marksSubject: false);
+            marksSubject: false,
+            isBarCaret: state.IsEditing);
         for (var row = 0; row < layout.ResultRows; row++)
         {
             var line = state.ResultScroll + row;

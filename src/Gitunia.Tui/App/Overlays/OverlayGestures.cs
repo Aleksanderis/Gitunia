@@ -39,6 +39,21 @@ public sealed class OverlayGestures(
         }
     }
 
+    /// <summary>A Shift-click extends the selection of the conflict result; elsewhere it is a click.</summary>
+    /// <param name="line">The frame line.</param>
+    /// <param name="column">The frame column.</param>
+    public void OnLineShiftClicked(int line, int column)
+    {
+        if (editors.Conflict.IsOpen && !cover.IsOtherThanConflictEditorOpen())
+        {
+            editors.Conflict.OnShiftClicked(false, line, column);
+
+            return;
+        }
+
+        OnLineClicked(line, column);
+    }
+
     /// <summary>A click on a line of the menu drawn over a full screen overlay.</summary>
     /// <param name="line">The menu's frame line.</param>
     public void OnMenuClicked(int line)
@@ -146,7 +161,7 @@ public sealed class OverlayGestures(
         }
     }
 
-    /// <summary>A triple click on the blame view selects the line text under the pointer; others ignore it.</summary>
+    /// <summary>A triple click selects the line text under the pointer: in the blame view and the conflict result.</summary>
     /// <param name="line">The frame line.</param>
     /// <param name="column">The frame column.</param>
     public void OnLineTripleClicked(int line, int column)
@@ -154,7 +169,11 @@ public sealed class OverlayGestures(
         if (IsBlameOnTop())
         {
             blame.OnTextClicked(line, column, false);
+
+            return;
         }
+
+        editors.Conflict.OnTripleClicked(cover.IsOtherThanConflictEditorOpen(), line, column);
     }
 
     // A drag or a second click must not select lines behind the view's open dropdown.

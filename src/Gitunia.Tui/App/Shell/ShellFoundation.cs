@@ -57,6 +57,7 @@ public sealed class ShellFoundation
         Sessions = new ActiveSessions(Host, Registry);
         SessionFactory = new TerminalTabSessionFactory(Config.Glyphs, new StagingButtonSource(Host));
         Clipboard = CreateClipboard();
+        Paster = new ClipboardPaster(platform.Clipboard, Clipboard, Terminal.Invoker, Statuses);
         Chrome = new PaneChrome();
         Gate = new MouseGate();
         Arrangements = new PaneArrangements(Host, Sessions);
@@ -113,6 +114,9 @@ public sealed class ShellFoundation
 
     /// <summary>Copies text to the clipboard.</summary>
     public ClipboardCopier Clipboard { get; }
+
+    /// <summary>Reads the clipboard for a paste.</summary>
+    public ClipboardPaster Paster { get; }
 
     /// <summary>The window and the two requests the pane controllers make of the screen.</summary>
     public PaneChrome Chrome { get; }

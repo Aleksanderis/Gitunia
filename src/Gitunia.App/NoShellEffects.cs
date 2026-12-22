@@ -26,6 +26,10 @@ public sealed class NoShellEffects : IShellEffects
     {
     }
 
+    public void ReadClipboard()
+    {
+    }
+
     public void OfferTerminalRetry(TabId tabId, string noun, IReadOnlyList<string> arguments)
     {
     }

@@ -1,9 +1,11 @@
 using Gitunia.App;
 using Gitunia.Core.Conflicts;
+using Gitunia.Core.Editing;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Shell;
 using Gitunia.Tui.Input;
+using Gitunia.Tui.Input.Editing;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Overlays;
 using Gitunia.Tui.Rendering.Styling;
@@ -19,7 +21,8 @@ namespace Gitunia.Tui.App.Conflicts;
 /// <param name="host">The dispatcher that holds the state.</param>
 /// <param name="glyphs">The characters the editor is drawn with.</param>
 /// <param name="keys">Where the chips take their key text from; null uses the default keymap.</param>
-public sealed class ConflictEditorInput(Dispatcher host, GraphGlyphSet glyphs, ChipKeys? keys = null) : ITextKeyHandler
+public sealed class ConflictEditorInput(Dispatcher host, GraphGlyphSet glyphs, ChipKeys? keys = null)
+    : ITextKeyHandler, ITextEditorHost
 {
     private const int StatusBarRows = 1;
 
@@ -35,6 +38,33 @@ public sealed class ConflictEditorInput(Dispatcher host, GraphGlyphSet glyphs, C
 
     /// <summary>True while the result is typed in (the keymap is in Insert mode).</summary>
     public bool IsEditing => State is { IsEditing: true };
+
+    /// <inheritdoc />
+    public bool IsTyping => IsEditing;
+
+    /// <inheritdoc />
+    public void Send(TextEditorEvent input)
+    {
+        if (State is { } state && host.Workspace.ActiveTabId == state.TabId)
+        {
+            host.Dispatch(new ConflictTextInput(input, Viewports()));
+        }
+    }
+
+    /// <inheritdoc />
+    public CaretPlace? Caret()
+    {
+        if (State is not { IsEditing: true } state)
+        {
+            return null;
+        }
+
+        var size = EditorArea();
+
+        return ConflictEditorFrameBuilder.CaretAt(state, size.Width, size.Height, keys) is { } cell
+            ? new CaretPlace(TextSurface.Overlay, cell.X, cell.Y)
+            : null;
+    }
 
     /// <summary>True while the cursor is in the result pane.</summary>
     public bool IsResultActive => State is { ActivePane: ConflictPane.Result };
@@ -141,6 +171,15 @@ public sealed class ConflictEditorInput(Dispatcher host, GraphGlyphSet glyphs, C
             return isDoubleClick ? null : target.View;
         }
 
+        if (target.Kind == ConflictTargetKind.ResultLine)
+        {
+            Send(isDoubleClick
+                ? new TextWordSelected(target.Index, target.Column)
+                : new TextClicked(target.Index, target.Column));
+
+            return null;
+        }
+
         host.Dispatch(new ConflictClicked(target, isDoubleClick, Viewports()));
 
         return null;
@@ -169,7 +208,7 @@ public sealed class ConflictEditorInput(Dispatcher host, GraphGlyphSet glyphs, C
         var target = ConflictEditorFrameBuilder.TargetAt(state, frameLine, frameColumn, size.Width, size.Height, keys);
         if (target is { Kind: ConflictTargetKind.ResultLine })
         {
-            host.Dispatch(new ConflictClicked(target, false, Viewports()));
+            Send(new TextClicked(target.Index, target.Column, StartsDrag: true));
             _isResultDragging = true;
 
             return null;
@@ -207,7 +246,7 @@ public sealed class ConflictEditorInput(Dispatcher host, GraphGlyphSet glyphs, C
             if (ConflictEditorFrameBuilder.TargetAt(state, frameLine, frameColumn, size.Width, size.Height, keys)
                 is { Kind: ConflictTargetKind.ResultLine } target)
             {
-                host.Dispatch(new ConflictResultDragged(target.Index, target.Column, Viewports()));
+                Send(new TextDragged(target.Index, target.Column));
             }
 
             return;
@@ -222,23 +261,41 @@ public sealed class ConflictEditorInput(Dispatcher host, GraphGlyphSet glyphs, C
         }
     }
 
-    /// <summary>
-    /// A terminal paste while the cursor is in the result in Normal mode: the text is inserted at the cursor (while
-    /// typing a paste is typed as keys instead, see <see cref="HandleTextKey"/>).
-    /// </summary>
-    /// <param name="text">The pasted text.</param>
-    /// <returns>True when the paste was taken.</returns>
-    public bool TryPaste(string text)
+    /// <summary>A Shift-click on the result: the selection reaches there.</summary>
+    /// <param name="isCovered">True while an overlay other than this editor is open.</param>
+    /// <param name="frameLine">The frame line.</param>
+    /// <param name="frameColumn">The frame column.</param>
+    public void OnShiftClicked(bool isCovered, int frameLine, int frameColumn)
     {
-        if (State is not { IsEditing: false, ActivePane: ConflictPane.Result } state
-            || host.Workspace.ActiveTabId != state.TabId)
+        if (ResultTargetAt(isCovered, frameLine, frameColumn) is { } target)
         {
-            return false;
+            Send(new TextClicked(target.Index, target.Column, Extends: true));
+        }
+    }
+
+    /// <summary>A triple click on the result selects the line.</summary>
+    /// <param name="isCovered">True while an overlay other than this editor is open.</param>
+    /// <param name="frameLine">The frame line.</param>
+    /// <param name="frameColumn">The frame column.</param>
+    public void OnTripleClicked(bool isCovered, int frameLine, int frameColumn)
+    {
+        if (ResultTargetAt(isCovered, frameLine, frameColumn) is not null)
+        {
+            Send(new TextCommandRun(TextCommand.SelectLine));
+        }
+    }
+
+    private ConflictTarget? ResultTargetAt(bool isCovered, int frameLine, int frameColumn)
+    {
+        if (State is not { } state || isCovered)
+        {
+            return null;
         }
 
-        host.Dispatch(new ConflictPasted(text, Viewports()));
+        var size = EditorArea();
+        var target = ConflictEditorFrameBuilder.TargetAt(state, frameLine, frameColumn, size.Width, size.Height, keys);
 
-        return true;
+        return target is { Kind: ConflictTargetKind.ResultLine } ? target : null;
     }
 
     private bool TryOpen(ActionId action, bool isCovered)

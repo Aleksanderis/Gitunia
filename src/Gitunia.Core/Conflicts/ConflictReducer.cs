@@ -1,3 +1,4 @@
+using Gitunia.Core.Editing;
 using Gitunia.Core.Effects;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Overlays;
@@ -43,10 +44,10 @@ public static class ConflictReducer
             ConflictClicked clicked => Click(session, clicked, context),
             ConflictDragged dragged => Drag(session, dragged, context),
             ConflictDragStarted started => StartDrag(session, started, context),
-            ConflictResultDragged dragged => DragResult(session, dragged, context),
-            ConflictPasted pasted => Paste(session, pasted, context),
+            ConflictTextInput text => Text(session, text.Input, context),
+            ConflictPasted pasted => Text(session, new TextPasted(pasted.Text), context),
             ConflictFileRead read => Read(session, read, context),
-            ConflictKeyTyped typed => Type(session, typed),
+            ConflictKeyTyped typed => Type(session, typed, context),
             ConflictOpenRequested open => Open(session, open, context),
             ConflictOperationCancelled => ConflictFlow.Done(session),
             ConflictOperationFailed failed => Failed(session, failed, context),
@@ -223,37 +224,25 @@ public static class ConflictReducer
         return ConflictFlow.Show(session, editor.DragToVersionRow(dragged.Row));
     }
 
-    private static ConflictUpdate DragResult(
-        ConflictSession session,
-        ConflictResultDragged dragged,
-        ConflictContext context)
+    private static ConflictUpdate Type(ConflictSession session, ConflictKeyTyped typed, ConflictContext context) =>
+        session.Editor is { IsEditing: true }
+            ? Text(session, new TextKeyTyped(typed.Key), context)
+            : ConflictFlow.Done(session);
+
+    // The result pane's text takes it: the shared editor, then what is the conflict editor's own.
+    private static ConflictUpdate Text(ConflictSession session, TextEditorEvent input, ConflictContext context)
     {
-        if (session.Editor is not { IsVersionPane: false } editor || context.IsCovered)
+        if (session.Editor is not { } editor || context.IsCovered)
         {
             return ConflictFlow.Done(session);
         }
 
-        return ConflictFlow.Show(session, editor.ExtendResultSelection(dragged.Line, dragged.Column));
-    }
-
-    private static ConflictUpdate Paste(ConflictSession session, ConflictPasted pasted, ConflictContext context)
-    {
-        if (session.Editor is not { IsEditing: false, IsVersionPane: false } editor || context.IsCovered)
+        if (input is TextClicked or TextWordSelected)
         {
-            return ConflictFlow.Done(session);
+            editor = editor.FocusPane(ConflictPane.Result);
         }
 
-        return ConflictFlow.Show(session, editor.Paste(pasted.Text));
-    }
-
-    private static ConflictUpdate Type(ConflictSession session, ConflictKeyTyped typed)
-    {
-        if (session.Editor is not { IsEditing: true } editor)
-        {
-            return ConflictFlow.Done(session);
-        }
-
-        return ConflictFlow.Show(session, editor.TypeKey(typed.Key));
+        return ConflictActions.ApplyText(session, editor, input);
     }
 
     private static ConflictUpdate Save(ConflictSession session, ConflictEditorState editor, ConflictContext context)

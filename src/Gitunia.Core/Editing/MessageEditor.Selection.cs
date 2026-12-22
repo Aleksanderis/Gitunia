@@ -2,10 +2,15 @@ namespace Gitunia.Core.Editing;
 
 public sealed partial class MessageEditor
 {
-    private readonly List<RedoStep> _redo = [];
     private TextPosition? _anchor;
 
-    /// <summary>The selected text, from the anchor to the cursor; null when nothing is selected.</summary>
+    /// <summary>Which Normal mode selection is open; <see cref="TextVisual.None"/> while typing.</summary>
+    public TextVisual Visual { get; private set; }
+
+    /// <summary>
+    /// The selected text; null when nothing is selected. While typing it runs from the anchor to the caret between
+    /// characters; a Normal mode selection includes the character under the block cursor, or whole lines.
+    /// </summary>
     public TextSelection? Selection
     {
         get
@@ -16,19 +21,42 @@ public sealed partial class MessageEditor
             }
 
             var cursor = new TextPosition(CursorRow, CursorColumn);
-            if (anchor == cursor)
+            var isForward = !IsBefore(cursor, anchor);
+            var start = isForward ? anchor : cursor;
+            var end = isForward ? cursor : anchor;
+            if (Visual == TextVisual.Characters)
+            {
+                end = After(end);
+            }
+            else if (Visual == TextVisual.Lines)
+            {
+                start = new TextPosition(start.Row, 0);
+                end = end.Row < _lines.Count - 1
+                    ? new TextPosition(end.Row + 1, 0)
+                    : new TextPosition(end.Row, _lines[end.Row].Length);
+            }
+
+            if (start == end && Visual != TextVisual.Lines)
             {
                 return null;
             }
 
-            return IsBefore(anchor, cursor) ? new TextSelection(anchor, cursor) : new TextSelection(cursor, anchor);
+            return new TextSelection(start, end);
         }
     }
 
     /// <summary>True while some text is selected.</summary>
     public bool HasSelection => Selection is not null;
 
-    /// <summary>The selected text with lines joined by <c>\n</c>; empty when nothing is selected.</summary>
+    /// <summary>
+    /// The first line a change made now could touch: the cursor's line, or the line the selection starts on.
+    /// </summary>
+    public int ChangeStartRow => Math.Min(CursorRow, Selection?.Start.Row ?? CursorRow);
+
+    /// <summary>
+    /// The selected text with lines joined by <c>\n</c>; a selection of whole lines ends with one. Empty when nothing is
+    /// selected.
+    /// </summary>
     public string SelectedText
     {
         get
@@ -38,27 +66,29 @@ public sealed partial class MessageEditor
                 return string.Empty;
             }
 
-            if (selection.Start.Row == selection.End.Row)
-            {
-                var line = _lines[selection.Start.Row];
+            var text = TextBetween(selection.Start, selection.End);
 
-                return line[selection.Start.Column..selection.End.Column];
-            }
-
-            var parts = new List<string> { _lines[selection.Start.Row][selection.Start.Column..] };
-            for (var row = selection.Start.Row + 1; row < selection.End.Row; row++)
-            {
-                parts.Add(_lines[row]);
-            }
-
-            parts.Add(_lines[selection.End.Row][..selection.End.Column]);
-
-            return string.Join(NewLine, parts);
+            return Visual == TextVisual.Lines && !text.EndsWith(NewLine) ? $"{text}{NewLine}" : text;
         }
     }
 
     /// <summary>Drops the selection and leaves the cursor where it is.</summary>
-    public void ClearSelection() => _anchor = null;
+    public void ClearSelection() => EndVisual();
+
+    /// <summary>Starts a Normal mode selection at the cursor, or changes the kind of the open one.</summary>
+    /// <param name="visual">Characters or lines.</param>
+    public void StartVisual(TextVisual visual)
+    {
+        _anchor ??= new TextPosition(CursorRow, CursorColumn);
+        Visual = visual;
+    }
+
+    /// <summary>Ends any selection.</summary>
+    public void EndVisual()
+    {
+        _anchor = null;
+        Visual = TextVisual.None;
+    }
 
     /// <summary>
     /// Deletes the selected text and puts the cursor where it started; false when nothing is selected.
@@ -67,18 +97,52 @@ public sealed partial class MessageEditor
     {
         if (Selection is not { } selection)
         {
-            _anchor = null;
+            EndVisual();
 
             return false;
         }
 
         var start = selection.Start;
         var end = selection.End;
+        if (Visual == TextVisual.Lines)
+        {
+            var last = end.Column == 0 && end.Row > start.Row ? end.Row - 1 : end.Row;
+            EndVisual();
+            _lines.RemoveRange(start.Row, last - start.Row + 1);
+            if (_lines.Count == 0)
+            {
+                _lines.Add(string.Empty);
+            }
+
+            MoveTo(Math.Min(start.Row, _lines.Count - 1), 0);
+
+            return true;
+        }
+
+        EndVisual();
         _lines[start.Row] = $"{_lines[start.Row][..start.Column]}{_lines[end.Row][end.Column..]}";
         _lines.RemoveRange(start.Row + 1, end.Row - start.Row);
         MoveTo(start.Row, start.Column);
 
         return true;
+    }
+
+    /// <summary>Selects the whole text, the caret at its end.</summary>
+    public void SelectAll()
+    {
+        EndVisual();
+        MoveTo(0, 0);
+        ExtendWith(() => MoveTo(_lines.Count - 1, _lines[^1].Length));
+    }
+
+    /// <summary>Selects the cursor's line (a triple click while typing): the line and its break.</summary>
+    public void SelectLineAtCursor()
+    {
+        EndVisual();
+        var row = CursorRow;
+        MoveTo(row, 0);
+        var isLast = row == _lines.Count - 1;
+        ExtendWith(() => MoveTo(isLast ? row : row + 1, isLast ? _lines[row].Length : 0));
     }
 
     /// <summary>
@@ -96,29 +160,6 @@ public sealed partial class MessageEditor
         ExtendWith(() => MoveTo(CursorRow, range.End));
     }
 
-    /// <summary>Returns to the text before the last <see cref="Undo"/>; false when there is nothing to redo.</summary>
-    public bool Redo()
-    {
-        if (_redo.Count == 0)
-        {
-            return false;
-        }
-
-        var step = _redo[^1];
-        _redo.RemoveAt(_redo.Count - 1);
-        if (!step.Expected.Lines.SequenceEqual(_lines))
-        {
-            _redo.Clear();
-
-            return false;
-        }
-
-        _undo.Add(step.Expected);
-        Restore(step.Target);
-
-        return true;
-    }
-
     // Runs a cursor move that keeps or starts the selection at the cursor's old place.
     private void ExtendWith(Action move)
     {
@@ -127,11 +168,42 @@ public sealed partial class MessageEditor
         _anchor = anchor;
     }
 
-    private void Restore(EditorSnapshot snapshot)
+    private void DropAnchorOutsideVisual()
     {
-        _lines.Clear();
-        _lines.AddRange(snapshot.Lines);
-        MoveTo(snapshot.Row, snapshot.Column);
+        if (Visual == TextVisual.None)
+        {
+            _anchor = null;
+        }
+    }
+
+    // The place after the element at a position (the line break counts as one).
+    private TextPosition After(TextPosition position)
+    {
+        var line = _lines[position.Row];
+        if (position.Column < line.Length)
+        {
+            return position with { Column = NextBoundary(line, position.Column) };
+        }
+
+        return position.Row < _lines.Count - 1 ? new TextPosition(position.Row + 1, 0) : position;
+    }
+
+    private string TextBetween(TextPosition start, TextPosition end)
+    {
+        if (start.Row == end.Row)
+        {
+            return _lines[start.Row][start.Column..end.Column];
+        }
+
+        var parts = new List<string> { _lines[start.Row][start.Column..] };
+        for (var row = start.Row + 1; row < end.Row; row++)
+        {
+            parts.Add(_lines[row]);
+        }
+
+        parts.Add(_lines[end.Row][..end.Column]);
+
+        return string.Join(NewLine, parts);
     }
 
     private static bool IsBefore(TextPosition first, TextPosition second) =>

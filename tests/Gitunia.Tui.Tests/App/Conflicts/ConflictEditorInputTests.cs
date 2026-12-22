@@ -1,3 +1,4 @@
+using Gitunia.Core.Editing;
 using Gitunia.App;
 using Gitunia.App.Conflicts;
 using Gitunia.App.Status;
@@ -821,11 +822,11 @@ public class ConflictEditorInputTests
         using var harness = await Harness.CreateAsync(repository);
         await harness.OpenAsync();
 
-        Assert.False(harness.Controller.TryPaste("zz"));
+        harness.Controller.Paste("zz");
 
         harness.Run(ActionIds.PaneFocusDown);
 
-        Assert.True(harness.Controller.TryPaste("zz"));
+        harness.Controller.Paste("zz");
         Assert.Contains("zz", harness.Controller.State!.ToText());
     }
 
@@ -1759,7 +1760,7 @@ public class ConflictEditorInputTests
 
         public void OnDragged(int line, int column = 0) => input.OnDragged(harness.IsOtherOverlayOpen, line, column);
 
-        public bool TryPaste(string text) => input.TryPaste(text);
+        public void Paste(string text) => input.Send(new TextPasted(text));
 
         public void Close() => host.Dispatch(new ConflictTabClosed());
     }

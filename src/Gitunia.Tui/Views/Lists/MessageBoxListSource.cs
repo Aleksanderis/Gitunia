@@ -51,7 +51,15 @@ public sealed class MessageBoxListSource(
         if (item == 0)
         {
             var rect = new PaneRect(0, 0, width, listView.Viewport.Height);
-            _window = MessageBoxRenderer.EditorLines(port.Draft, rect, padding, listView.HasFocus && port.ShowsCursor, glyphs, port.IsCommitting);
+            var isShown = listView.HasFocus && port.ShowsCursor;
+            _window = MessageBoxRenderer.EditorLines(
+                port.Draft,
+                rect,
+                padding,
+                isShown,
+                glyphs,
+                port.IsCommitting,
+                port.IsTyping);
         }
 
         if (item >= 0 && item < _window.Count)

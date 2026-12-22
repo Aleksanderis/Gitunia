@@ -36,13 +36,12 @@ public static class CommitReducer
     {
         CommitActionPressed pressed => Press(pressed.Action, pressed.Count, context),
         CommitAfterStaging after => AfterStaging(after.Request, context),
-        CommitCursorPlaced placed => Place(placed, context),
-        CommitSelectionDragged dragged => Drag(dragged, context),
         CommitDraftRestored restored => Restore(restored.Saved, context),
         CommitFailed failed => Failed(failed, context),
         CommitKeyTyped typed => TypeKey(typed.Key, context),
         CommitStageAllConfirmed confirmed => StageAllConfirmed(confirmed, context),
         CommitSucceeded succeeded => Succeeded(succeeded, context),
+        CommitTextInput text => TextInput(text.Input, context),
         HeadMessageRead read => HeadRead(read, context),
         HeadMessageReadFailed failed => HeadFailed(failed, context),
         MergeMessageRead read => MergeRead(read.Message, context),
@@ -71,6 +70,12 @@ public static class CommitReducer
     internal static CommitUpdate StartEditing(CommitContext context, CommitDraft draft, bool marksUndo = true)
     {
         var tab = context.Tab;
+        // A selection made while typing (Shift-click, double-click) stays: the click that made it gets here too.
+        if (draft.Editor.Visual != TextVisual.None)
+        {
+            draft.Editor.EndVisual();
+        }
+
         if (marksUndo)
         {
             draft.Editor.MarkUndoPoint();
@@ -136,7 +141,8 @@ public static class CommitReducer
     private static CommitUpdate StopEditing(CommitContext context, bool inBox)
     {
         var tab = context.Tab;
-        if (!inBox || !CommitRules.IsEditing(tab, context.IsActive, context.Mode))
+        var isSelecting = tab.Commit.Draft is { Editor.Visual: not TextVisual.None };
+        if (!inBox || (!isSelecting && !CommitRules.IsEditing(tab, context.IsActive, context.Mode)))
         {
             return Same(context);
         }
@@ -163,6 +169,11 @@ public static class CommitReducer
         if (action == ActionIds.WorkingTreeMessageNewLine)
         {
             return NewLine(context);
+        }
+
+        if (EditorActions.CommandOf(action) is { } command)
+        {
+            return TextInput(new TextCommandRun(command), context);
         }
 
         if (CommitRules.IsPointerAction(action))
@@ -214,47 +225,45 @@ public static class CommitReducer
         return Changed(context, draft);
     }
 
-    private static CommitUpdate TypeKey(KeyEvent key, CommitContext context)
-    {
-        if (context.IsCommitting
-            || context.Tab.Commit.Draft is null
-            || !CommitRules.IsEditing(context.Tab, context.IsActive, context.Mode))
-        {
-            return Same(context);
-        }
+    private static CommitUpdate TypeKey(KeyEvent key, CommitContext context) =>
+        CommitRules.IsEditing(context.Tab, context.IsActive, context.Mode)
+            ? TextInput(new TextKeyTyped(key), context)
+            : Same(context);
 
-        var draft = DraftOf(context);
-        var effects = EditorHostKeys.Apply(draft.Editor, key, EditorHosts.CommitBox);
-
-        return Changed(context, draft, effects);
-    }
-
-    private static CommitUpdate Drag(CommitSelectionDragged dragged, CommitContext context)
+    // The shared editor applies the event; the box's own part is the mode, and starting to type on a click.
+    private static CommitUpdate TextInput(TextEditorEvent input, CommitContext context)
     {
         if (context.IsCommitting || context.Tab.Commit.Draft is null)
         {
             return Same(context);
         }
 
+        var isTyping = CommitRules.IsEditing(context.Tab, context.IsActive, context.Mode);
         var draft = DraftOf(context);
-        var line = Math.Clamp(dragged.Row, 0, draft.Editor.Lines.Count - 1);
-        draft.Editor.ExtendTo(line, Math.Max(0, dragged.Column));
-
-        return Changed(context, draft);
-    }
-
-    private static CommitUpdate Place(CommitCursorPlaced placed, CommitContext context)
-    {
-        if (context.IsCommitting || context.Tab.Commit.Draft is null)
+        var result = TextEditing.Apply(draft.Editor, input, isTyping, draft.Rows);
+        AppEffect[] effects = [.. result.Effects];
+        if (isTyping)
         {
-            return Same(context);
+            return Changed(context, draft, effects);
         }
 
-        var draft = DraftOf(context);
-        var line = Math.Clamp(placed.Row, 0, draft.Editor.Lines.Count - 1);
-        draft.Editor.PlaceCursor(line, Math.Max(0, placed.Column));
+        if (input is TextClicked { StartsDrag: false, Extends: false })
+        {
+            var started = StartEditing(context, draft);
 
-        return Changed(context, draft);
+            return started with { Effects = [.. started.Effects, .. effects] };
+        }
+
+        var mode = draft.Editor.Visual == TextVisual.None ? KeyMode.Normal : KeyMode.Visual;
+        ImmutableArray<AppCommand> next = [];
+        if (context.Tab.View.FocusedPane != PaneKind.WorkingMessage)
+        {
+            next = [Focus(context.Tab, PaneKind.WorkingMessage)];
+        }
+
+        var state = context.Tab.Commit with { Draft = draft };
+
+        return new CommitUpdate(state, mode, null, [.. effects], next);
     }
 
     private static CommitUpdate Restore(SessionDraft saved, CommitContext context)

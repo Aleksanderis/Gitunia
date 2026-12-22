@@ -393,6 +393,9 @@ public sealed partial class EffectRunner<TSession> : IDisposable, ITabSessions, 
             case CopyToClipboardEffect copy:
                 _shell.Copy.CopyToClipboard(copy);
                 break;
+            case ReadClipboardEffect:
+                _shell.Copy.ReadClipboard();
+                break;
             case CopyVisualRangeEffect copyRange:
                 _shell.Copy.CopyVisualRange(copyRange);
                 break;

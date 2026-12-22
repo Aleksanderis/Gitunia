@@ -554,8 +554,8 @@ public class ConflictReducerTests
     {
         var typing = Press(Opened(Text), ActionIds.ConflictEditorEdit).State;
 
-        var copy = Press(typing, ActionIds.ConflictEditorCopySelection);
-        var cut = Press(typing, ActionIds.ConflictEditorCutSelection);
+        var copy = Press(typing, ActionIds.EditorCopy);
+        var cut = Press(typing, ActionIds.EditorCut);
 
         Assert.DoesNotContain(copy.Effects, effect => effect is CopyToClipboardEffect);
         Assert.DoesNotContain(cut.Effects, effect => effect is CopyToClipboardEffect);
@@ -573,7 +573,7 @@ public class ConflictReducerTests
             Shell = typing.Shell with { Conflict = typing.Shell.Conflict with { Editor = selected } },
         };
 
-        var cut = Press(withSelection, ActionIds.ConflictEditorCutSelection);
+        var cut = Press(withSelection, ActionIds.EditorCut);
 
         var effect = Assert.IsType<CopyToClipboardEffect>(
             Assert.Single(cut.Effects, candidate => candidate is CopyToClipboardEffect));
@@ -593,7 +593,7 @@ public class ConflictReducerTests
             Shell = typing.Shell with { Conflict = typing.Shell.Conflict with { Editor = selected } },
         };
 
-        var copied = Press(state, ActionIds.ConflictEditorCopySelection).State;
+        var copied = Press(state, ActionIds.EditorCopy).State;
         var put = Press(copied, ActionIds.ConflictEditorPutAfter);
 
         Assert.Equal("toptop", put.State.Shell.Conflict.Editor!.ToText().Split('\n')[0]);

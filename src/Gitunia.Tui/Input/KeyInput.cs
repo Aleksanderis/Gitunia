@@ -1,23 +1,22 @@
-using Gitunia.App;
-using Gitunia.Core.Commits;
-using Gitunia.Core.Keymap;
 using Gitunia.Tui.App.Overlays;
+using Gitunia.Tui.Input.Editing;
 using Terminal.Gui.Input;
 
 namespace Gitunia.Tui.Input;
 
-/// <summary>Takes the key presses and pastes of the terminal: Ctrl-c copies a selection or quits, everything else goes through the keymap.</summary>
-/// <param name="host">Tells whether a message editor is open.</param>
+/// <summary>Takes the key presses and pastes of the terminal: Ctrl-c copies a selection or quits (in a text editor
+/// it is the editor's copy), everything else goes through the keymap.</summary>
 /// <param name="keys">The keymap engine and its mode.</param>
 /// <param name="ctrlC">Copies the selection or quits on Ctrl-c.</param>
 /// <param name="focus">Which view has the keys.</param>
 /// <param name="editors">The editors, which keep line breaks of a paste.</param>
+/// <param name="textEditors">The text editor that has the keys: it takes pastes and Ctrl-c.</param>
 public sealed class KeyInput(
-    Dispatcher host,
     KeyController keys,
     CtrlCHandler ctrlC,
     KeyFocus focus,
-    EditorOverlays editors)
+    EditorOverlays editors,
+    TextEditorInput textEditors)
 {
     /// <summary>Handles a key press; sets <see cref="Key.Handled"/> when the app took it.</summary>
     /// <param name="sender">The terminal.</param>
@@ -37,21 +36,20 @@ public sealed class KeyInput(
             return;
         }
 
-        // Normal mode of the conflict result has no text input to type into: the paste goes in at the cursor.
-        if (focus.ViewName() == DefaultKeymap.ConflictResultView && editors.Conflict.TryPaste(paste.Text))
+        if (textEditors.TryPaste(paste.Text))
         {
             paste.Handled = true;
 
             return;
         }
 
-        var multiLine = CommitRules.IsEditing(host.State) || editors.Rebase.IsEditingMessage || editors.Conflict.IsEditing;
+        var multiLine = editors.Rebase.IsEditingMessage;
         paste.Handled = keys.Paste(paste.Text, multiLine, focus.ViewName);
     }
 
     private bool HandleKey(Key key)
     {
-        if (ForceQuitKey.IsMatch(key))
+        if (ForceQuitKey.IsMatch(key) && !textEditors.TakesCtrlC)
         {
             ctrlC.Press();
 

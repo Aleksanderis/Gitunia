@@ -258,6 +258,37 @@ public static partial class ConflictEditorFrameBuilder
     }
 
     /// <summary>
+    /// The frame cell of the typing caret in the result; null when the screen shows no editor or the cursor's line is
+    /// scrolled out.
+    /// </summary>
+    public static System.Drawing.Point? CaretAt(
+        ConflictEditorState state,
+        int screenWidth,
+        int frameHeight,
+        ChipKeys? keys = null)
+    {
+        if (LayoutFor(state, screenWidth, frameHeight, keys) is not { } layout)
+        {
+            return null;
+        }
+
+        var followed = state.Follow(layout.VersionRows, layout.ResultRows);
+        var row = followed.Result.Editor.CursorRow - followed.ResultScroll;
+        if (row < 0 || row >= layout.ResultRows)
+        {
+            return null;
+        }
+
+        var prefix = ConflictPaneRows.ResultPrefixWidth(state);
+        var column = MessageEditorRenderer.CaretColumn(
+            followed.Result.Editor,
+            OverlayBox.InnerWidth(layout.Width) - prefix);
+
+        // One column of border before the text.
+        return new System.Drawing.Point(1 + prefix + column, layout.ResultStartLine + row);
+    }
+
+    /// <summary>
     /// The aligned row of a version pane under a frame line while a drag goes on: a line above or below the version
     /// panes gives the first or last row shown, so the selection keeps growing; null when the screen shows no editor.
     /// </summary>

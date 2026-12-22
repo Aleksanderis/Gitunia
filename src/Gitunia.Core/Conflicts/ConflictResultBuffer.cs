@@ -10,7 +10,7 @@ namespace Gitunia.Core.Conflicts;
 /// changed and moves the regions after them (a region the change touches becomes <see cref="ConflictPick.Edited"/>).
 /// Mutable, owned by one <see cref="ConflictEditorState"/> chain; undo works on <see cref="Capture"/> snapshots.
 /// </summary>
-public sealed class ConflictResultBuffer
+public sealed class ConflictResultBuffer : IEditorCompanion
 {
     private const string OpeningMarker = "<<<<<<<";
     private const string ClosingMarker = ">>>>>>>";
@@ -23,6 +23,7 @@ public sealed class ConflictResultBuffer
         Editor = editor;
         _regions = regions;
         _shadow = [.. editor.Lines];
+        editor.Companion = this;
     }
 
     /// <summary>The text editor holding the result.</summary>
@@ -160,6 +161,14 @@ public sealed class ConflictResultBuffer
         }
 
         _shadow = [.. lines];
+    }
+
+    object IEditorCompanion.Capture() => _regions;
+
+    void IEditorCompanion.Restore(object captured)
+    {
+        _regions = (IReadOnlyList<ConflictRegion>)captured;
+        _shadow = [.. Editor.Lines];
     }
 
     /// <summary>The state to restore on undo or redo.</summary>

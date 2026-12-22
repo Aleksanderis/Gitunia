@@ -2,6 +2,7 @@ using Gitunia.Core.Operations;
 using Gitunia.App;
 using Gitunia.Core.Commits;
 using Gitunia.Core.Conflicts;
+using Gitunia.Core.Editing;
 using Gitunia.Core.Hints;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Workspaces.Panes;
@@ -68,6 +69,12 @@ public sealed class StatusHints(
             return HintSet.ForMessageEditing();
         }
 
+        if (host.Workspace.ActiveTab is { View.FocusedPane: PaneKind.WorkingMessage } tab
+            && tab.Commit.Draft is { Editor.Visual: not TextVisual.None })
+        {
+            return HintSet.ForTextSelection();
+        }
+
         if (context.Repeat.Active is { } repeating)
         {
             return HintSet.ForRepeat(repeating.Kind);
@@ -85,6 +92,11 @@ public sealed class StatusHints(
         if (editors.Conflict.IsEditing)
         {
             return HintSet.ForConflictEdit();
+        }
+
+        if (editors.Conflict.State is { HasResultVisual: true })
+        {
+            return HintSet.ForTextSelection();
         }
 
         if (editors.Conflict.IsResultActive)

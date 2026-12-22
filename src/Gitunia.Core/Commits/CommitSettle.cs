@@ -24,6 +24,10 @@ public static class CommitSettle
             {
                 current = LeaveInsert(current, tab, active);
             }
+            else if (tab.Commit.Draft is { Editor.Visual: not TextVisual.None })
+            {
+                current = LeaveSelection(current, tab, active);
+            }
         }
 
         if (active is { Commit.PendingFailure: { } lines })
@@ -57,6 +61,29 @@ public static class CommitSettle
         var left = current with { Commit = current.Commit with { Draft = draft, IsInserting = false } };
         var shell = state.Shell;
         if (!isInBox && shell.Mode == KeyMode.Insert)
+        {
+            shell = shell.WithMode(KeyMode.Normal);
+        }
+
+        return new AppState(Replace(state.Workspace, left), shell);
+    }
+
+    // A Normal mode selection lasts while its box keeps the focus and the mode.
+    private static AppState LeaveSelection(AppState state, RepositoryState tab, RepositoryState? active)
+    {
+        var isInBox = active is { View: { Mode: TabViewMode.WorkingTree, FocusedPane: PaneKind.WorkingMessage } }
+            && active.Id == tab.Id;
+        if (isInBox && state.Shell.Mode == KeyMode.Visual)
+        {
+            return state;
+        }
+
+        var current = state.Workspace.FindTab(tab.Id) ?? tab;
+        var draft = current.Commit.Draft!.Clone();
+        draft.Editor.EndVisual();
+        var left = current with { Commit = current.Commit with { Draft = draft } };
+        var shell = state.Shell;
+        if (!isInBox && shell.Mode == KeyMode.Visual && shell.Visual is null)
         {
             shell = shell.WithMode(KeyMode.Normal);
         }

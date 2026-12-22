@@ -1,3 +1,4 @@
+using Gitunia.Core.Editing;
 using Gitunia.Core.Keymap.Models;
 
 namespace Gitunia.Core.Conflicts;
@@ -25,6 +26,10 @@ public sealed partial record ConflictEditorState
             }
         }
 
+        // Typing steps go back to where the session started, never into a pick made before it.
+        Result.Editor.ClearHistory();
+        Result.Editor.EndVisual();
+
         return focused.WithUndoPoint() with { IsEditing = true };
     }
 
@@ -36,6 +41,7 @@ public sealed partial record ConflictEditorState
             return this;
         }
 
+        Result.Editor.EndVisual();
         var undo = UndoStack ?? [];
         if (undo.Count > 0 && Result.Matches(undo[^1].Buffer))
         {
@@ -46,19 +52,8 @@ public sealed partial record ConflictEditorState
     }
 
     /// <summary>Types a key into the result (Insert mode); false in any other mode.</summary>
-    public ConflictEditorState TypeKey(KeyEvent key)
-    {
-        if (!IsEditing)
-        {
-            return this;
-        }
-
-        var row = Result.Editor.CursorRow;
-        Result.Editor.Apply(key);
-        Result.Reconcile(row);
-
-        return (this with { IsDiscardPending = false }).SyncedFromResult();
-    }
+    public ConflictEditorState TypeKey(KeyEvent key) =>
+        IsEditing ? ApplyText(new TextKeyTyped(key)).Editor : this;
 
     /// <summary>
     /// A Normal mode command of the result pane (motions, <c>x</c>, <c>dd</c>, <c>o</c>, <c>a</c> ...).

@@ -16,7 +16,7 @@ internal static class CommitMessageKeys
     /// <param name="context">The tab and the facts around it.</param>
     public static CommitUpdate Run(ActionId action, CommitContext context)
     {
-        if (context.Tab.View.FocusedPane != PaneKind.WorkingMessage || context.Mode != KeyMode.Normal)
+        if (context.Tab.View.FocusedPane != PaneKind.WorkingMessage || context.Mode is not (KeyMode.Normal or KeyMode.Visual))
         {
             return CommitReducer.Same(context);
         }
@@ -59,7 +59,7 @@ internal static class CommitMessageKeys
         return CommitReducer.Changed(context, draft);
     }
 
-    /// <summary>The mouse paths of the box (double-click, wheel), which act in any mode.</summary>
+    /// <summary>The wheel over the box, which acts in any mode.</summary>
     /// <param name="action">One of the pointer actions.</param>
     /// <param name="count">The rows of a wheel notch (the mouse map says how many), null for the keys, which scroll the same.</param>
     /// <param name="context">The tab and the facts around it.</param>
@@ -71,15 +71,8 @@ internal static class CommitMessageKeys
         }
 
         var draft = CommitReducer.DraftOf(context);
-        if (action == ActionIds.WorkingTreeMessageSelectWord)
-        {
-            draft.Editor.SelectWordAtCursor();
-        }
-        else
-        {
-            var lines = count ?? DefaultMouseMap.WheelLines;
-            draft.Editor.MoveLines(action == ActionIds.WorkingTreeMessageScrollDown ? lines : -lines);
-        }
+        var lines = count ?? DefaultMouseMap.WheelLines;
+        draft.Editor.MoveLines(action == ActionIds.WorkingTreeMessageScrollDown ? lines : -lines);
 
         return CommitReducer.Changed(context, draft);
     }

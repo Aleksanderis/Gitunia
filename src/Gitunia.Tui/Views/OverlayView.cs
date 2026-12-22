@@ -29,6 +29,9 @@ public sealed class OverlayView : View
     /// <summary>Raised with the frame line (0 is the top border) when the overlay is clicked.</summary>
     public event Action<int>? LineClicked;
 
+    /// <summary>Raised with the frame line on a click with Shift held.</summary>
+    public event Action<int>? LineShiftClicked;
+
     /// <summary>Raised with the frame line when the overlay is double-clicked (the first click was raised as a click).</summary>
     public event Action<int>? LineDoubleClicked;
 
@@ -109,7 +112,14 @@ public sealed class OverlayView : View
 
         if (gesture == MouseGesture.Click && mouse.Position is { } position)
         {
-            LineClicked?.Invoke(position.Y);
+            if (mouse.Flags.HasFlag(MouseFlags.Shift))
+            {
+                LineShiftClicked?.Invoke(position.Y);
+            }
+            else
+            {
+                LineClicked?.Invoke(position.Y);
+            }
         }
         else if (gesture == MouseGesture.DoubleClick && mouse.Position is { } doublePosition)
         {

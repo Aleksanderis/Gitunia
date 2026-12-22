@@ -100,6 +100,6 @@ internal static class ConflictFlow
             return KeyMode.Insert;
         }
 
-        return editor.IsVisual ? KeyMode.Visual : KeyMode.Normal;
+        return editor.IsVisual || editor.HasResultVisual ? KeyMode.Visual : KeyMode.Normal;
     }
 }

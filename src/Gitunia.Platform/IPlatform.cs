@@ -1,3 +1,4 @@
+using Gitunia.Platform.Clipboard;
 using Gitunia.Platform.Terminal;
 
 namespace Gitunia.Platform;
@@ -42,6 +43,9 @@ public interface IPlatform
 
     /// <summary>Directory for state (session, recents).</summary>
     string StateDirectory { get; }
+
+    /// <summary>The system clipboard, for reading; an unsupported one reads nothing.</summary>
+    ISystemClipboard Clipboard { get; }
 
     ConsoleCapabilities DetectConsole();
 

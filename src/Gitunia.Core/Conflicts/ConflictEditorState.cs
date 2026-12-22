@@ -241,6 +241,7 @@ public sealed partial record ConflictEditorState(
             return this;
         }
 
+        Result.Editor.EndVisual();
         var cleared = this with { Anchor = null, IsDiscardPending = false };
         if (pane == ConflictPane.Result)
         {

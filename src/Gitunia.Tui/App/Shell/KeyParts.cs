@@ -5,6 +5,7 @@ using Gitunia.Tui.App.Overlays.Clicks;
 using Gitunia.Tui.App.Panes;
 using Gitunia.Core.Input;
 using Gitunia.Tui.Input;
+using Gitunia.Tui.Input.Editing;
 using Gitunia.Tui.Views;
 
 namespace Gitunia.Tui.App.Shell;
@@ -60,7 +61,8 @@ public sealed class KeyParts
         // Wires itself to the pointer events of the panes and the blame view.
         _ = new CopyOnSelect(host, panes.Visual, overlays.Blame, foundation.Config);
         var ctrlC = new CtrlCHandler(host, panes.Visual, overlays.Blame, Quit);
-        Input = new KeyInput(host, Keys, ctrlC, overlays.KeyFocus, overlays.Editors);
+        TextEditors = new TextEditorInput(host, overlays.KeyFocus, panes.Commits, overlays.ConflictEditor);
+        Input = new KeyInput(Keys, ctrlC, overlays.KeyFocus, overlays.Editors, TextEditors);
     }
 
     /// <summary>The sticky repeat mode.</summary>
@@ -89,6 +91,9 @@ public sealed class KeyParts
 
     /// <summary>Asks the application to quit.</summary>
     public QuitRequests Quit { get; }
+
+    /// <summary>The text editor that has the keys.</summary>
+    public TextEditorInput TextEditors { get; }
 
     /// <summary>The key presses and pastes of the terminal.</summary>
     public KeyInput Input { get; }

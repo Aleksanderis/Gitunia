@@ -1,3 +1,4 @@
+using Gitunia.Core.Editing;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Running;
 using Gitunia.Core.Status;
@@ -65,11 +66,10 @@ public sealed record ConflictDragStarted(ConflictPane Pane, int Row, ConflictVie
 /// <param name="Viewports">The pane rows.</param>
 public sealed record ConflictDragged(int Row, ConflictViewports? Viewports) : ConflictInputCommand(Viewports);
 
-/// <summary>The pointer of a drag started in the result reached a text position: the selection reaches it.</summary>
-/// <param name="Line">The result line.</param>
-/// <param name="Column">The display column in the line.</param>
+/// <summary>Something happened to the text of the result pane (the mouse).</summary>
+/// <param name="Input">What happened.</param>
 /// <param name="Viewports">The pane rows.</param>
-public sealed record ConflictResultDragged(int Line, int Column, ConflictViewports? Viewports)
+public sealed record ConflictTextInput(TextEditorEvent Input, ConflictViewports? Viewports)
     : ConflictInputCommand(Viewports);
 
 /// <summary>A terminal paste while the result is in Normal mode (while typing, a paste is typed as keys).</summary>

@@ -63,7 +63,12 @@ public sealed class EffectParts : IDisposable
             Cursor = new CursorEffects(host, panes.WorkingDiff, panes.QuickJump, panes.Graph, panes.Detail),
             Stash = new StashEffects(panes.StashView, panes.Rows),
             Tools = new ToolEffects(handlers.Tools, handlers.ConfigEditor, configWriter, statuses, host),
-            Copy = new CopyEffects(foundation.Clipboard, handlers.RangeCopier, handlers.Retry, host),
+            Copy = new CopyEffects(
+                foundation.Clipboard,
+                handlers.RangeCopier,
+                handlers.Retry,
+                host,
+                foundation.Paster),
             Session = new SessionEffects(Persistence, terminal, options),
             Flow = new FlowEffects(handlers.Starters, handlers.Staging, host, statuses, panes.DiffPane),
             Route = handlers.Actions,

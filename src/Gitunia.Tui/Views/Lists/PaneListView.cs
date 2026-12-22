@@ -52,6 +52,9 @@ public sealed class PaneListView : ListView
     /// <summary>Raised for a click, before <see cref="GestureRaised"/>, with the pointer's column and row inside the pane.</summary>
     public event Action<int, int>? ClickPositioned;
 
+    /// <summary>True while <see cref="ClickPositioned"/> is raised for a click with Shift held.</summary>
+    public bool IsShiftClick { get; private set; }
+
     /// <summary>
     /// Raised for a drag in a pane with <see cref="ReportsPointerDrag"/>: first the cell where the button went down
     /// (<c>true</c>), then every cell the pointer reaches (<c>false</c>); the cells are inside the pane or beyond its
@@ -153,6 +156,7 @@ public sealed class PaneListView : ListView
 
         if (gesture == MouseGesture.Click && mouse.Position is { } clicked)
         {
+            IsShiftClick = mouse.Flags.HasFlag(MouseFlags.Shift);
             ClickPositioned?.Invoke(clicked.X, clicked.Y);
         }
 

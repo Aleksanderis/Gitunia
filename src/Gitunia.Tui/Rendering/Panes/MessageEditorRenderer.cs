@@ -1,13 +1,15 @@
 using System.Globalization;
 using Gitunia.Core.Editing;
 using Gitunia.Core.Lists;
+using Gitunia.Core.Text;
 using Gitunia.Tui.Rendering.Styling;
 
 namespace Gitunia.Tui.Rendering.Panes;
 
 /// <summary>
-/// Draws a <see cref="MessageEditor"/> into styled lines of an exact width: the cursor is a
-/// <see cref="SegmentRole.Cursor"/> cell, the part of the subject past <see cref="MessageEditor.SubjectSoftLimit"/>
+/// Draws a <see cref="MessageEditor"/> into styled lines of an exact width: the block cursor of Normal mode is a
+/// <see cref="SegmentRole.Cursor"/> cell (while typing the terminal's own bar cursor is used, see
+/// <see cref="CaretColumn"/>), the part of the subject past <see cref="MessageEditor.SubjectSoftLimit"/>
 /// columns is an <see cref="SegmentRole.Error"/> hint (never enforced). Long lines are cut at the right edge; the
 /// cursor's own line scrolls sideways to keep it visible. Vertical scrolling is stateless: the cursor row is the last
 /// visible row once the text is taller than the box.
@@ -30,6 +32,22 @@ public static class MessageEditorRenderer
         return WidthOf(elements, FirstVisibleElement(elements, editor.CursorColumn, width));
     }
 
+    /// <summary>
+    /// The column in a box of <paramref name="width"/> columns where the typing caret sits: before the element at the
+    /// cursor, on the cursor's line.
+    /// </summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="width">Text columns of the box.</param>
+    public static int CaretColumn(MessageEditor editor, int width)
+    {
+        var line = editor.Lines[editor.CursorRow];
+        var elements = SplitElements(line);
+        var first = FirstVisibleElement(elements, editor.CursorColumn, width);
+        var before = DisplayWidth.Of(line[..editor.CursorColumn]) - WidthOf(elements, first);
+
+        return Math.Clamp(before, 0, Math.Max(0, width));
+    }
+
     /// <summary>The visible rows for a box of <paramref name="width"/> by <paramref name="height"/> cells.</summary>
     /// <param name="editor">The message.</param>
     /// <param name="width">Columns.</param>
@@ -43,7 +61,8 @@ public static class MessageEditorRenderer
         int height,
         bool showCursor,
         int? scrollTop = null,
-        bool marksSubject = true)
+        bool marksSubject = true,
+        bool isBarCaret = false)
     {
         height = Math.Max(0, height);
         width = Math.Max(0, width);
@@ -56,7 +75,8 @@ public static class MessageEditorRenderer
             var cursorColumn = showCursor && row == editor.CursorRow ? editor.CursorColumn : -1;
             var selected = row < editor.Lines.Count ? selection?.InLine(row, text.Length) : null;
             var includesBreak = selection?.IncludesLineBreak(row) == true;
-            lines.Add(RenderLine(text, width, cursorColumn, marksSubject && row == 0, selected, includesBreak));
+            var isSubject = marksSubject && row == 0;
+            lines.Add(RenderLine(text, width, cursorColumn, isBarCaret, isSubject, selected, includesBreak));
         }
 
         return lines;
@@ -66,6 +86,7 @@ public static class MessageEditorRenderer
         string text,
         int width,
         int cursorColumn,
+        bool isBarCaret,
         bool isSubject,
         ColumnRange? selected,
         bool selectsLineBreak)
@@ -80,7 +101,7 @@ public static class MessageEditorRenderer
         for (var index = 0; index < elements.Count; index++)
         {
             var element = elements[index];
-            var isCursor = offset == cursorColumn;
+            var isCursor = !isBarCaret && offset == cursorColumn;
             var offsetBefore = offset;
             offset += element.Length;
             if (index < first)
@@ -111,7 +132,7 @@ public static class MessageEditorRenderer
             used += elementWidth;
         }
 
-        if (offset == cursorColumn && cursorColumn == text.Length && used < width)
+        if (!isBarCaret && offset == cursorColumn && cursorColumn == text.Length && used < width)
         {
             Append(segments, Blank, SegmentRole.Cursor);
             used++;

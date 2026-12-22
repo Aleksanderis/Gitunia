@@ -1,3 +1,4 @@
+using Gitunia.Core.Editing;
 using Gitunia.Core.Conflicts;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Conflicts;
@@ -89,7 +90,7 @@ public class ConflictEditorClipboardTests
         var typing = State(Single).FocusPane(ConflictPane.Result).MoveToTop().BeginEdit();
         var selected = typing.ExtendResultSelection(0, 2);
 
-        var cut = selected.CutSelection();
+        var cut = selected.ApplyText(new TextCommandRun(TextCommand.Cut)).Editor;
 
         Assert.Equal("p\n<<<<<<< HEAD\nA1\n=======\nB1\n>>>>>>> other\nend\n", cut.ToText());
         Assert.True(cut.IsEditing);
@@ -101,21 +102,11 @@ public class ConflictEditorClipboardTests
     {
         var state = State(Single).FocusPane(ConflictPane.Result).MoveToTop();
 
-        var pasted = state.Paste("x\ny");
+        var pasted = state.ApplyText(new TextPasted("x\ny")).Editor;
 
         Assert.Equal("x\nytop\n<<<<<<< HEAD\nA1\n=======\nB1\n>>>>>>> other\nend\n", pasted.ToText());
         Assert.Equal(1, pasted.UnresolvedCount);
         Assert.Equal(Single, pasted.Undo().ToText());
-    }
-
-    [Fact]
-    public void GivenTypingOrAVersionPane_WhenPasting_ThenTheStateIsUnchanged()
-    {
-        var version = State(Single);
-        var typing = version.FocusPane(ConflictPane.Result).BeginEdit();
-
-        Assert.Same(version, version.Paste("x"));
-        Assert.Same(typing, typing.Paste("x"));
     }
 
     private static ConflictEditorState State(string text) =>

@@ -14,5 +14,7 @@ public sealed class StateMessageBoxPort(Dispatcher host) : IMessageBoxPort
 
     public bool ShowsCursor => CommitRules.ShowsCursor(host.State);
 
+    public bool IsTyping => CommitRules.IsEditing(host.State);
+
     public bool IsCommitting => host.Workspace.ActiveTab?.Running.IsRunning(RunningOperationKind.Commit) == true;
 }

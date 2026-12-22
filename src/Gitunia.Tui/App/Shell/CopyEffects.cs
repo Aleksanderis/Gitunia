@@ -12,8 +12,16 @@ namespace Gitunia.Tui.App.Shell;
 /// <param name="ranges">Copies the rows of a Visual range.</param>
 /// <param name="retry">Offers to run a git command in the real terminal.</param>
 /// <param name="host">Takes the outcome of a copy.</param>
-public sealed class CopyEffects(ClipboardCopier clipboard, RangeCopier ranges, TerminalRetry retry, Dispatcher host) : ICopyEffects
+public sealed class CopyEffects(
+    ClipboardCopier clipboard,
+    RangeCopier ranges,
+    TerminalRetry retry,
+    Dispatcher host,
+    ClipboardPaster paster) : ICopyEffects
 {
+    /// <summary>Reads the clipboard; the text goes to the editor that has the keys.</summary>
+    public void ReadClipboard() => paster.Paste();
+
     /// <summary>Copies the text to the clipboard and reports the outcome.</summary>
     /// <param name="effect">The text.</param>
     public void CopyToClipboard(CopyToClipboardEffect effect) => clipboard.Copy(effect.Text, effect.Description);

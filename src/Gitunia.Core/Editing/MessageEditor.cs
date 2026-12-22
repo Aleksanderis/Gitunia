@@ -63,6 +63,10 @@ public sealed partial class MessageEditor
         copy._undo.AddRange(_undo);
         copy._redo.AddRange(_redo);
         copy._anchor = _anchor;
+        copy.Visual = Visual;
+        copy._stepKind = _stepKind;
+        copy._stepEnd = _stepEnd;
+        copy.Companion = Companion;
         copy.CursorRow = CursorRow;
         copy.CursorColumn = CursorColumn;
         copy._desiredWidth = _desiredWidth;
@@ -73,9 +77,8 @@ public sealed partial class MessageEditor
     /// <summary>Replaces the whole text and puts the cursor at its end. The undo history is dropped.</summary>
     public void SetText(string text)
     {
-        _undo.Clear();
-        _redo.Clear();
-        _anchor = null;
+        ClearHistory();
+        EndVisual();
         _lines.Clear();
         _lines.Add(string.Empty);
         CursorRow = 0;
@@ -89,8 +92,8 @@ public sealed partial class MessageEditor
     /// </summary>
     public void LoadLines(IReadOnlyList<string> lines)
     {
-        _undo.Clear();
-        _redo.Clear();
+        ClearHistory();
+        EndVisual();
         _lines.Clear();
         _lines.AddRange(lines);
         if (_lines.Count == 0)
@@ -204,41 +207,6 @@ public sealed partial class MessageEditor
         CursorColumn = _lines[CursorRow].Length;
         _lines[CursorRow] += tail;
         RememberColumn();
-    }
-
-    /// <summary>Remembers the text and cursor so <see cref="Undo"/> can return to them (the start of a change).</summary>
-    public void MarkUndoPoint()
-    {
-        _redo.Clear();
-        _undo.Add(new EditorSnapshot([.. _lines], CursorRow, CursorColumn));
-        if (_undo.Count > MaximumUndo)
-        {
-            _undo.RemoveAt(0);
-        }
-    }
-
-    /// <summary>Forgets the last undo point when the text still equals it (a change that changed nothing, e.g. <c>i</c> then <c>Esc</c>).</summary>
-    public void DropUndoPointIfUnchanged()
-    {
-        if (_undo.Count > 0 && _undo[^1].Lines.SequenceEqual(_lines))
-        {
-            _undo.RemoveAt(_undo.Count - 1);
-        }
-    }
-
-    /// <summary>Returns to the last undo point; false when there is none.</summary>
-    public bool Undo()
-    {
-        if (_undo.Count == 0)
-        {
-            return false;
-        }
-
-        var snapshot = _undo[^1];
-        _undo.RemoveAt(_undo.Count - 1);
-        _redo.Add(new RedoStep(new EditorSnapshot([.. _lines], CursorRow, CursorColumn), snapshot));
-        Restore(snapshot);
-        return true;
     }
 
     /// <summary>Normal mode <c>h</c>: one element left, stopping at the line start.</summary>

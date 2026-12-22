@@ -338,9 +338,23 @@ public static class ActionIds
 
     public static ActionId ConflictEditorPutBefore { get; } = new("conflict-editor.put-before");
 
-    public static ActionId ConflictEditorCopySelection { get; } = new("conflict-editor.copy-selection");
+    public static ActionId EditorCopy { get; } = new("editor.copy");
 
-    public static ActionId ConflictEditorCutSelection { get; } = new("conflict-editor.cut-selection");
+    public static ActionId EditorCut { get; } = new("editor.cut");
+
+    public static ActionId EditorPaste { get; } = new("editor.paste");
+
+    public static ActionId EditorUndo { get; } = new("editor.undo");
+
+    public static ActionId EditorRedo { get; } = new("editor.redo");
+
+    public static ActionId EditorSelectAll { get; } = new("editor.select-all");
+
+    public static ActionId EditorSelect { get; } = new("editor.select");
+
+    public static ActionId EditorSelectLines { get; } = new("editor.select-lines");
+
+    public static ActionId EditorSelectLine { get; } = new("editor.select-line");
 
     public static ActionId ConflictEditorScrollLeft { get; } = new("conflict-editor.scroll-left");
 

@@ -41,6 +41,11 @@ internal static class ConflictActions
             return Escape(session, editor, action);
         }
 
+        if (EditorActions.CommandOf(action) is { } textCommand)
+        {
+            return ApplyText(session, editor, new TextCommandRun(textCommand));
+        }
+
         return Move(session, editor, action, count)
             ?? Pane(session, editor, action)
             ?? Pick(session, editor, action)
@@ -60,37 +65,32 @@ internal static class ConflictActions
             || action == ActionIds.Cancel
             || action == ActionIds.NavigateBack;
 
-        if (action == ActionIds.ConflictEditorCopySelection)
+        if (EditorActions.CommandOf(action) is { } command)
         {
-            return CopySelection(session, editor, isCut: false);
-        }
-
-        if (action == ActionIds.ConflictEditorCutSelection)
-        {
-            return CopySelection(session, editor, isCut: true);
+            return ApplyText(session, editor, new TextCommandRun(command));
         }
 
         return isDone ? ConflictFlow.Show(session, editor.EndEdit()) : null;
     }
 
-    // Copy and cut of the text selected in the result, in Insert and (copy) Normal mode.
-    private static ConflictUpdate CopySelection(ConflictSession session, ConflictEditorState editor, bool isCut)
+    /// <summary>
+    /// A text editor event on the result: the shared editor applies it, and a click on the text starts typing there.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="editor">The conflict editor, its cursor in the result.</param>
+    /// <param name="input">What happened.</param>
+    public static ConflictUpdate ApplyText(ConflictSession session, ConflictEditorState editor, TextEditorEvent input)
     {
-        if (EditorHostKeys.CopySelection(editor.Result.Editor, EditorHosts.ConflictResult) is not { } effect)
+        var update = editor.ApplyText(input, ConflictFlow.PaneRows(session, editor));
+        var next = update.Editor;
+        if (input is TextClicked { StartsDrag: false, Extends: false } && !next.IsVersionPane)
         {
-            return ConflictFlow.Warn(session, ConflictNotices.NothingSelected);
+            next = next.BeginEdit();
         }
 
-        var yank = new ConflictYank(effect.Text, false);
+        AppEffect[] effects = update.Text is { } text ? [.. text.Effects] : [];
 
-        var copied = editor.Yanked(yank);
-        if (!isCut && !editor.IsEditing)
-        {
-            // Outside typing a copy ends the selection, as in vim, so a later put or paste does not replace it.
-            copied.Result.Editor.ClearSelection();
-        }
-
-        return ConflictFlow.Show(session, isCut ? copied.CutSelection() : copied, effect);
+        return ConflictFlow.Show(session, next, effects);
     }
 
     /// <summary>A click on a header or a row.</summary>
@@ -124,6 +124,14 @@ internal static class ConflictActions
 
     private static ConflictUpdate Escape(ConflictSession session, ConflictEditorState editor, ActionId action)
     {
+        // Esc ends a selection of the result first.
+        if (editor.HasResultVisual && action != ActionIds.AppQuit)
+        {
+            editor.Result.Editor.EndVisual();
+
+            return ConflictFlow.Show(session, editor with { IsDiscardPending = false });
+        }
+
         // Esc ends a Visual selection first, then closes (a changed file asks for a second Esc).
         if (editor.IsVisual && action != ActionIds.AppQuit)
         {
@@ -236,7 +244,7 @@ internal static class ConflictActions
         return null;
     }
 
-    // Copy (yy, Visual y, Alt-w) and put (p, P): the text goes to the terminal clipboard and is kept for the puts.
+    // Copy of whole lines (yy, y on rows of a version pane) and put (p, P): the text goes to the terminal clipboard and is kept for the puts.
     private static ConflictUpdate? Clipboard(ConflictSession session, ConflictEditorState editor, ActionId action)
     {
         if (action == ActionIds.VisualCopy)
@@ -247,11 +255,6 @@ internal static class ConflictActions
         if (action == ActionIds.ConflictEditorYankLine)
         {
             return CopyLines(session, editor, editor.YankLine());
-        }
-
-        if (action == ActionIds.ConflictEditorCopySelection)
-        {
-            return CopySelection(session, editor, isCut: false);
         }
 
         if (action == ActionIds.ConflictEditorPutAfter || action == ActionIds.ConflictEditorPutBefore)
@@ -282,9 +285,10 @@ internal static class ConflictActions
             return ConflictFlow.Warn(session, ConflictNotices.PutInResult);
         }
 
+        // Nothing copied in this editor yet: p pastes the clipboard.
         if (editor.Yank is null)
         {
-            return ConflictFlow.Warn(session, ConflictNotices.NothingToPut);
+            return ApplyText(session, editor, new TextCommandRun(TextCommand.Paste));
         }
 
         return ConflictFlow.Show(session, editor.Put(after));

@@ -319,7 +319,12 @@ internal static class ConflictPaneRows
 
         return new StyledLine(
         [
-            .. line.Segments.Select(segment => segment with { Selection = selection, InGroup = isCurrent }),
+            .. line.Segments.Select(segment => segment with
+            {
+                // Selected text of the editor stays selected on the cursor's row too.
+                Selection = segment.Selection == SegmentSelection.Range ? SegmentSelection.Range : selection,
+                InGroup = isCurrent,
+            }),
         ]);
     }
 
