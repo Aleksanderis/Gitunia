@@ -11,7 +11,10 @@ namespace Gitunia.Core.Editing;
 /// <param name="Text">The text.</param>
 /// <param name="Caret">Where the caret is, an index into the text.</param>
 /// <param name="Anchor">The other end of the selection, an index into the text; null without one.</param>
-public sealed record TextField(string Text = "", int Caret = PromptCaret.End, int? Anchor = null)
+/// <param name="First">
+/// Where a text wider than its field is shown from, as the mouse found it; null (after any key) follows the caret.
+/// </param>
+public sealed record TextField(string Text = "", int Caret = PromptCaret.End, int? Anchor = null, int? First = null)
 {
     public static TextField Of(string text) => new(text);
 
@@ -107,7 +110,14 @@ public sealed record TextField(string Text = "", int Caret = PromptCaret.End, in
             }
         }
 
-        return Changed(editor);
+        var first = Math.Min(pointer.First, at);
+        var next = Changed(editor);
+        if (next is null && (First == first || (First is null && first == 0)))
+        {
+            return null;
+        }
+
+        return (next ?? this) with { First = first };
     }
 
     private MessageEditor Editor()

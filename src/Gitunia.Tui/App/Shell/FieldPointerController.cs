@@ -3,7 +3,6 @@ using Gitunia.Core.Editing;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Settings;
-using Gitunia.Tui.App.Overlays;
 using Gitunia.Tui.Input;
 using Terminal.Gui.ViewBase;
 
@@ -16,14 +15,14 @@ namespace Gitunia.Tui.App.Shell;
 /// <param name="host">Takes the commands and holds the key mode.</param>
 /// <param name="keys">Gives the pointer to the typed field.</param>
 /// <param name="mouse">Runs the action that opens a filter.</param>
-/// <param name="overlays">Opens the help filter again.</param>
+/// <param name="resumeHelp">Opens the help filter again.</param>
 /// <param name="sidebar">The pane whose filter is under the sidebar.</param>
 /// <param name="detail">The pane whose filter the status bar shows.</param>
 public sealed class FieldPointerController(
     Dispatcher host,
     KeyController keys,
     MouseController mouse,
-    OverlayController overlays,
+    Action resumeHelp,
     View sidebar,
     View detail)
 {
@@ -56,7 +55,7 @@ public sealed class FieldPointerController(
                 mouse.Run(ActionIds.DetailFilter);
                 break;
             case IdleField.Help:
-                overlays.ResumeHelpFilter();
+                resumeHelp();
                 break;
             case IdleField.Settings:
                 host.Dispatch(new SettingsFilterResumed());

@@ -11,7 +11,6 @@ namespace Gitunia.Tui.Rendering.Styling;
 /// <param name="Shown">What is drawn from there, caret cell included.</param>
 /// <param name="Lead">Columns of <paramref name="Shown"/> before the segment that carries this.</param>
 /// <param name="PrefixWidth">Columns of fixed text before the field that belong to it for a click.</param>
-/// <param name="IsOpenEnded">No text follows, so the rest of the row belongs to the field.</param>
 /// <param name="Idle">Set when the field is not being typed.</param>
 public sealed record FieldSlice(
     string Text,
@@ -19,14 +18,8 @@ public sealed record FieldSlice(
     string Shown,
     int Lead,
     int PrefixWidth,
-    bool IsOpenEnded,
     IdleField? Idle = null)
 {
-    /// <summary>Whether a column counts as a click on the field.</summary>
-    /// <param name="column">The column, counted from the first drawn character.</param>
-    public bool Holds(int column) =>
-        column >= -PrefixWidth && (IsOpenEnded || column <= TextWidth.Of(Shown));
-
     /// <summary>The index into the text under a column.</summary>
     /// <param name="column">The column, counted from the first drawn character; outside it for a drag past the field.</param>
     /// <param name="isDrag">A drag past an end goes one character further, so a long text scrolls.</param>
@@ -56,4 +49,10 @@ public sealed record FieldSlice(
 /// <summary>A field drawn in a line or a view.</summary>
 /// <param name="Column">Column of its first drawn character.</param>
 /// <param name="Slice">What is drawn.</param>
-public readonly record struct FieldPlace(int Column, FieldSlice Slice);
+/// <param name="Room">Columns from <paramref name="Column"/> that are the field's: up to whatever follows it on the row.</param>
+public readonly record struct FieldPlace(int Column, FieldSlice Slice, int Room)
+{
+    /// <summary>Whether a column of the view counts as a click on the field.</summary>
+    /// <param name="column">The column.</param>
+    public bool Holds(int column) => column >= Column - Slice.PrefixWidth && column < Column + Room;
+}

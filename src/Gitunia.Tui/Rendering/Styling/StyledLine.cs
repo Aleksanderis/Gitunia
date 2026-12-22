@@ -18,7 +18,7 @@ public sealed record StyledLine(IReadOnlyList<StyledSegment> Segments, bool IsSe
             {
                 if (segment.Field is { } slice)
                 {
-                    return new FieldPlace(column - slice.Lead, slice);
+                    return new FieldPlace(column - slice.Lead, slice, RoomOf(column - slice.Lead, slice));
                 }
 
                 column += TextWidth.Of(segment.Text);
@@ -26,6 +26,30 @@ public sealed record StyledLine(IReadOnlyList<StyledSegment> Segments, bool IsSe
 
             return null;
         }
+    }
+
+    // A filter that is not typed is only its text (and the cell after it); a typed one also the blank room after it,
+    // up to the next words of the row (a count, a key hint, the border).
+    private int RoomOf(int start, FieldSlice slice)
+    {
+        var shown = TextWidth.Of(slice.Shown);
+        if (slice.Idle is not null)
+        {
+            return shown + 1;
+        }
+
+        var column = 0;
+        foreach (var segment in Segments)
+        {
+            if (column >= start + shown && !string.IsNullOrWhiteSpace(segment.Text))
+            {
+                break;
+            }
+
+            column += TextWidth.Of(segment.Text);
+        }
+
+        return column - start;
     }
 
     /// <summary>The line's text caret, where the terminal cursor goes; null without one.</summary>

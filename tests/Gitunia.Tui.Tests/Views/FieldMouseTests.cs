@@ -1,6 +1,7 @@
 using System.Drawing;
 using Gitunia.Core.Editing;
 using Gitunia.Core.Keymap.Models;
+using Gitunia.Core.Mouse;
 using Gitunia.Tui.Input;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Overlays;
@@ -113,19 +114,97 @@ public sealed class FieldMouseTests
     }
 
     [Fact]
-    public void GivenAnOverlayWithAField_WhenTheStatusBarAlsoPointsAtOne_ThenOnlyTheFieldOnTopIsTaken()
+    public void GivenAFieldWithAKeyHintAfterIt_WhenTheHintIsClicked_ThenTheFieldLeavesTheClickAlone()
     {
-        using var fixture = new MainViewFixture();
+        var glyphs = GraphGlyphSet.Unicode;
+        var line = OverlayBox.Hints(
+            [new HintItem("Esc", "close")],
+            Width,
+            glyphs,
+            field: CaretField.Of("/", "abc"));
+        var place = line.Field!.Value;
+        var hint = line.Text.IndexOf("Esc", StringComparison.Ordinal);
+
+        Assert.True(place.Holds(place.Column + 3));
+        Assert.False(place.Holds(hint));
+    }
+
+    [Fact]
+    public void GivenATextWiderThanTheBox_WhenAWordIsDoubleClicked_ThenTheSameWordStaysUnderThePointer()
+    {
+        using var field = new FieldUnderTest(string.Join(' ', Enumerable.Range(0, 30).Select(n => $"w{n:00}")));
+        var column = field.ColumnOfShown(5);
+        var before = field.Shown;
+
+        field.Click(column);
+        field.Send(MouseFlags.LeftButtonDoubleClicked, column);
+
+        Assert.Equal(before.TrimEnd(), field.Shown.TrimEnd());
+        Assert.Equal(field.Value.Text.Substring(field.Value.Selection!.Value.Start, 3), field.Value.SelectedText);
+        Assert.InRange(field.Value.Selection!.Value.Start, field.FirstShown + 1, field.FirstShown + 6);
+    }
+
+    [Fact]
+    public void GivenATextWiderThanTheBox_WhenADragStaysInside_ThenTheTextDoesNotScrollAndPastTheEdgeItDoesByOne()
+    {
+        using var field = new FieldUnderTest(new string('a', 100));
+        var first = field.FirstShown;
+
+        field.Send(MouseFlags.LeftButtonPressed, field.ColumnOfShown(20));
+        field.Send(MouseFlags.LeftButtonPressed | MouseFlags.PositionReport, field.ColumnOfShown(2));
+        field.Send(MouseFlags.LeftButtonPressed | MouseFlags.PositionReport, field.ColumnOfShown(3));
+
+        Assert.Equal(first, field.FirstShown);
+
+        field.Send(MouseFlags.LeftButtonPressed | MouseFlags.PositionReport, field.ColumnOfShown(0) - 1);
+
+        Assert.Equal(first - 1, field.FirstShown);
+    }
+
+    [Fact]
+    public void GivenATypedFieldInTheStatusBar_WhenAnOverlayHoldsAFieldOnTop_ThenTheStatusBarClickIsNotTaken()
+    {
+        using var fixture = new MainViewFixture(search: PromptLine.Editing("/", "abc"));
+        fixture.Panes.Window.Width = Width * 2;
+        fixture.Panes.Window.Height = 24;
+        fixture.Panes.Window.Layout();
+        var status = fixture.Panes.Window.SubViews.OfType<LineView>().Last();
         var taken = new List<FieldPointed>();
+        var backdrops = 0;
         fixture.View.FieldPointed += taken.Add;
-        var frame = new OverlayFrame(0, 0, [OverlayBox.Input(CaretField.Of("> ", "abc"), Width, GraphGlyphSet.Unicode)]);
+        fixture.View.Gestured += (view, _, _) => backdrops += view == DefaultMouseMap.BackdropView ? 1 : 0;
+        var onField = new Mouse
+        {
+            Flags = MouseFlags.LeftButtonClicked,
+            Position = new Point(fixture.View.FieldOnScreen()!.Value.Caret.X, 0),
+        };
+
+        status.NewMouseEvent(onField);
+        var alone = taken.Count;
+        var frame = new OverlayFrame(0, 0, [OverlayBox.Input(CaretField.Of("> ", "xy"), Width, GraphGlyphSet.Unicode)]);
         fixture.Panes.Overlay.Show(frame);
         fixture.Panes.Overlay.Layout();
-
+        fixture.Gate.Set(true);
+        status.NewMouseEvent(onField);
         fixture.Panes.Overlay.NewMouseEvent(
             new Mouse { Flags = MouseFlags.LeftButtonClicked, Position = new Point(frame.Lines[0].Field!.Value.Column, 0) });
 
-        Assert.Equal(new FieldPointer(FieldPointerKind.Place, 0), Assert.Single(taken).Action);
+        Assert.Equal(1, alone);
+        Assert.Equal(1, backdrops);
+        Assert.Equal(2, taken.Count);
+        Assert.Equal(new FieldPointer(FieldPointerKind.Place, 0), taken[1].Action);
+    }
+
+    [Fact]
+    public void GivenAPressBesideTheField_WhenItIsReleasedOverIt_ThenTheViewKeepsTheReleaseAndClick()
+    {
+        using var field = new FieldUnderTest("abc");
+
+        field.Send(MouseFlags.LeftButtonPressed, field.ColumnOf(1), row: 0);
+        field.Send(MouseFlags.LeftButtonReleased, field.ColumnOf(1));
+        field.Click(field.ColumnOf(1));
+
+        Assert.Empty(field.Pointed);
     }
 
     private sealed class FixedLine(StyledLine line) : ILineSource
@@ -162,6 +241,14 @@ public sealed class FieldMouseTests
 
             return place.Column + TextWidth.Of(Value.Text[place.Slice.Start..index]);
         }
+
+        public int FirstShown => Place.Slice.Start;
+
+        public string Shown => Place.Slice.Shown;
+
+        private FieldPlace Place => _view.Shown!.Lines[1].Field!.Value;
+
+        public int ColumnOfShown(int offset) => Place.Column + offset;
 
         public void Click(int column) => Send(MouseFlags.LeftButtonClicked, column);
 

@@ -18,7 +18,8 @@ public sealed record CaretField(
     int Caret,
     string Suffix = "",
     string Placeholder = "",
-    int? Anchor = null)
+    int? Anchor = null,
+    int? First = null)
 {
     /// <summary>A field around the text and caret of <paramref name="field"/>.</summary>
     /// <param name="prefix">Fixed text before the field.</param>
@@ -26,7 +27,7 @@ public sealed record CaretField(
     /// <param name="suffix">Fixed text after the field.</param>
     /// <param name="placeholder">Hint drawn while the text is empty.</param>
     public static CaretField Of(string prefix, TextField field, string suffix = "", string placeholder = "") =>
-        new(prefix, field.Text, field.Caret, suffix, placeholder, field.Anchor);
+        new(prefix, field.Text, field.Caret, suffix, placeholder, field.Anchor, field.First);
 
     /// <summary>Appends the field to <paramref name="builder"/>: the prefix, the text around the caret cell cut to the remaining columns (the prefix and suffix come first), the suffix.</summary>
     /// <param name="builder">The line.</param>
@@ -35,7 +36,7 @@ public sealed record CaretField(
     {
         builder.Append(Prefix, roles.Prefix);
         var room = Math.Max(1, builder.Remaining - TextWidth.Of(Suffix));
-        var split = PromptCaret.Split(Text, Caret, room);
+        var split = PromptCaret.Split(Text, Caret, room, First);
         var cell = split.Cell.Length == 1 && char.IsControl(split.Cell[0]) ? PromptCaret.EndCell : split.Cell;
         var field = new TextField(Text, Caret, Anchor);
         var selection = field.Selection;
@@ -46,8 +47,7 @@ public sealed record CaretField(
             at - split.Before.Length,
             $"{split.Before}{cell}{split.After}",
             TextWidth.Of(split.Before),
-            TextWidth.Of(Prefix),
-            Suffix.Length == 0);
+            TextWidth.Of(Prefix));
         builder.Append(new StyledSegment(cell, roles.TypedText, Selection: MarkOf(selection, at), IsBarCaret: true, FieldSelection: field.SelectedText, Field: slice));
         var next = PromptCaret.Next(Text, at);
         AppendText(builder, split.After, next, selection, roles);

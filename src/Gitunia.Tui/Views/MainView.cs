@@ -236,18 +236,16 @@ public sealed class MainView : IDisposable
         View[] views = [_parts.Panes.Menu, _parts.Panes.Overlay, _picker, _sidebarFilter, _status];
         foreach (var view in views)
         {
-            ((IFieldCaretView)view).FieldMouse.Pointed += pointed =>
+            var mouse = ((IFieldCaretView)view).FieldMouse;
+            var isOverlayView = view == _parts.Panes.Menu || view == _parts.Panes.Overlay;
+            mouse.Takes = idle =>
             {
-                var top = views.FirstOrDefault(candidate => candidate.Visible && ((IFieldCaretView)candidate).Field() is not null);
-                var isOverlayView = view == _parts.Panes.Menu || view == _parts.Panes.Overlay;
-                var isTaken = pointed.Idle is null
-                    ? top == view
-                    : top is null && (isOverlayView || !_parts.Gate.IsSuppressed);
-                if (isTaken)
-                {
-                    FieldPointed?.Invoke(pointed);
-                }
+                var top = views.FirstOrDefault(candidate =>
+                    candidate.Visible && ((IFieldCaretView)candidate).Field() is not null);
+
+                return idle is null ? top == view : top is null && (isOverlayView || !_parts.Gate.IsSuppressed);
             };
+            mouse.Pointed += pointed => FieldPointed?.Invoke(pointed);
         }
     }
 

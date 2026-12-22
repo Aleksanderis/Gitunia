@@ -45,7 +45,7 @@ public sealed class LineBuilder(int width, string ellipsis)
             return this;
         }
 
-        var slice = new FieldSlice(text, 0, fitted, 0, prefixWidth, true, idle);
+        var slice = new FieldSlice(text, 0, fitted, 0, prefixWidth, idle);
         _segments.Add(new StyledSegment(fitted, role, Field: slice));
         _used += TextWidth.Of(fitted);
 

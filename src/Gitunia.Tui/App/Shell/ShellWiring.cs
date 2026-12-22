@@ -76,7 +76,7 @@ public sealed class ShellWiring(ShellComposition shell)
             shell.Foundation.Host,
             shell.Keys.Keys,
             shell.Keys.Mouse,
-            shell.Keys.Overlays,
+            shell.Keys.Overlays.ResumeHelpFilter,
             shell.Foundation.Panes.Sidebar,
             shell.Foundation.Panes.Detail);
         view.FieldPointed += pointed =>

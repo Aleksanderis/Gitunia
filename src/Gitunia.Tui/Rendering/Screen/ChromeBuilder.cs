@@ -143,7 +143,7 @@ public static class ChromeBuilder
             return;
         }
 
-        new CaretField(search.Prefix, search.Text, caret, search.Suffix, Anchor: search.Anchor).AppendTo(builder, FieldRoles.Bar);
+        new CaretField(search.Prefix, search.Text, caret, search.Suffix, Anchor: search.Anchor, First: search.First).AppendTo(builder, FieldRoles.Bar);
         builder.Append(" ", SegmentRole.Status);
     }
 

@@ -1,5 +1,6 @@
 using Gitunia.Core.Editing;
 using Gitunia.Core.Keymap.Models;
+using Gitunia.Core.Overlays;
 using Xunit;
 
 namespace Gitunia.Core.Tests.Editing;
@@ -39,6 +40,28 @@ public sealed class TextFieldPointerTests
         var field = Point(new TextField("fix the graph"), FieldPointerKind.Word, 5);
 
         Assert.Equal("the", field.SelectedText);
+    }
+
+    [Fact]
+    public void GivenAPointerInAScrolledField_WhenAKeyFollows_ThenTheViewFollowsTheCaretAgain()
+    {
+        var clicked = new TextField("abcdef").Apply(KeyEvent.Of(new FieldPointer(FieldPointerKind.Place, 4, 2)))!;
+
+        var typed = clicked.Apply(new KeyEvent("x"))!;
+
+        Assert.Equal(2, clicked.First);
+        Assert.Null(typed.First);
+    }
+
+    [Fact]
+    public void GivenAHelpFilterNotBeingTyped_WhenItIsResumed_ThenItTakesTextWithWhatItHolds()
+    {
+        var accepted = OverlayState.OpenHelp("Graph", KeyMode.Normal).OpenHelpFilter().EditHelpFilter(new KeyEvent("q")).AcceptHelpFilter();
+
+        var resumed = accepted.ResumeHelpFilter();
+
+        Assert.True(resumed.IsEditingHelpFilter);
+        Assert.Equal("q", resumed.HelpFilter);
     }
 
     [Fact]

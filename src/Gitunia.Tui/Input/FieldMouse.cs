@@ -21,9 +21,16 @@ public sealed class FieldMouse(Func<int, FieldPlace?> fieldOn)
 {
     private readonly DragTracker _drag = new();
     private int? _pressedRow;
+    private bool _isPressedOff;
 
     /// <summary>Raised for each pointer action on the field.</summary>
     public event Action<FieldPointed>? Pointed;
+
+    /// <summary>
+    /// Whether the field would get the pointer (with the filter it is when not typed): a field behind another one or
+    /// behind an overlay would not, and its view then handles the mouse as anywhere else.
+    /// </summary>
+    public Func<IdleField?, bool> Takes { get; set; } = static _ => true;
 
     /// <summary>Handles a mouse event of <paramref name="view"/>; true when it was on the field.</summary>
     public bool Handle(View view, Mouse mouse)
@@ -34,10 +41,16 @@ public sealed class FieldMouse(Func<int, FieldPlace?> fieldOn)
         }
 
         var phase = _drag.Feed(mouse.Flags, position.X, position.Y);
-        var isOnField = At(position.X, position.Y) is not null;
         if (phase == DragPhase.Press)
         {
-            _pressedRow = isOnField ? position.Y : null;
+            _pressedRow = At(position.X, position.Y) is null ? null : position.Y;
+            _isPressedOff = _pressedRow is null;
+        }
+
+        // A press beside the field is the view's, up to its release and click.
+        if (_isPressedOff)
+        {
+            return false;
         }
 
         if (_pressedRow is not null)
@@ -48,35 +61,22 @@ public sealed class FieldMouse(Func<int, FieldPlace?> fieldOn)
         switch (phase)
         {
             case DragPhase.Press:
-                return isOnField;
+                return true;
             case DragPhase.Start or DragPhase.Move when _pressedRow is { } row:
-                if (fieldOn(row) is { } dragged)
-                {
-                    if (phase == DragPhase.Start)
-                    {
-                        Raise(dragged, FieldPointerKind.Place, _drag.Origin.X, isDrag: false);
-                        dragged = fieldOn(row) ?? dragged;
-                    }
-
-                    Raise(dragged, FieldPointerKind.Extend, position.X, isDrag: true);
-                }
+                Drag(row, phase, position.X);
 
                 return true;
             case DragPhase.End or DragPhase.SwallowClick when _pressedRow is not null:
                 return true;
         }
 
-        if (At(position.X, position.Y) is not { } place)
-        {
-            return false;
-        }
-
         if (!MouseFlagTranslator.TryTranslate(mouse.Flags, out var gesture))
         {
-            return mouse.Flags.HasFlag(MouseFlags.LeftButtonReleased);
+            return _pressedRow is not null && mouse.Flags.HasFlag(MouseFlags.LeftButtonReleased);
         }
 
-        if (gesture is not (MouseGesture.Click or MouseGesture.DoubleClick or MouseGesture.TripleClick))
+        if (gesture is not (MouseGesture.Click or MouseGesture.DoubleClick or MouseGesture.TripleClick)
+            || At(position.X, position.Y) is not { } place)
         {
             return false;
         }
@@ -95,12 +95,29 @@ public sealed class FieldMouse(Func<int, FieldPlace?> fieldOn)
         return true;
     }
 
+    private void Drag(int row, DragPhase phase, int column)
+    {
+        if (fieldOn(row) is not { } dragged)
+        {
+            return;
+        }
+
+        if (phase == DragPhase.Start)
+        {
+            Raise(dragged, FieldPointerKind.Place, _drag.Origin.X, isDrag: false);
+            dragged = fieldOn(row) ?? dragged;
+        }
+
+        Raise(dragged, FieldPointerKind.Extend, column, isDrag: true);
+    }
+
     private FieldPlace? At(int column, int row) =>
-        fieldOn(row) is { } place && place.Slice.Holds(column - place.Column) ? place : null;
+        fieldOn(row) is { } place && place.Holds(column) && Takes(place.Slice.Idle) ? place : null;
 
     private void Raise(FieldPlace place, FieldPointerKind kind, int column, bool isDrag)
     {
         var index = place.Slice.IndexAt(column - place.Column, isDrag);
-        Pointed?.Invoke(new FieldPointed(new FieldPointer(kind, index), place.Slice.Idle));
+        var action = new FieldPointer(kind, index, place.Slice.Start);
+        Pointed?.Invoke(new FieldPointed(action, place.Slice.Idle));
     }
 }
