@@ -17,6 +17,7 @@ using static Gitunia.Core.Tests.Branches.BranchTestData;
 namespace Gitunia.Core.Tests.Branches;
 
 // The branch commands through the root reducer: the running mark, the tab that goes away, the cursor that follows.
+[Trait("Os", "Independent")]
 public class BranchAppReducerTests
 {
     private static readonly DateTimeOffset Start = new(2026, 10, 18, 12, 0, 0, TimeSpan.Zero);

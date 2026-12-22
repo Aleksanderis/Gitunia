@@ -2,6 +2,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests;
 
+[Trait("Os", "Independent")]
 public sealed class StackReportCompactorTests
 {
     [Fact]

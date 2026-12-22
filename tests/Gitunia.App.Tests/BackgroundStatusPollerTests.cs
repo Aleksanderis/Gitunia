@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests;
 
+[Trait("Os", "Independent")]
 public class BackgroundStatusPollerTests
 {
     [Fact]

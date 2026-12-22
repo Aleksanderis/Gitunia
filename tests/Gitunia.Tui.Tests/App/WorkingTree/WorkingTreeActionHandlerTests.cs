@@ -20,6 +20,7 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 
 namespace Gitunia.Tui.Tests.App.WorkingTree;
 
+[Trait("Os", "Independent")]
 public class WorkingTreeActionHandlerTests
 {
     private const int PageHeight = 10;

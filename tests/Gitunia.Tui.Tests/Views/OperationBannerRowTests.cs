@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Views;
 
+[Trait("Os", "Independent")]
 public sealed class OperationBannerRowTests
 {
     private static readonly OperationBanner Merge = new(

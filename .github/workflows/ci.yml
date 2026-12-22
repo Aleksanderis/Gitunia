@@ -36,8 +36,12 @@ permissions:
 # Legs: linux-x64 and windows-x64 run in `all`. macos-arm64 (#455) runs only when chosen in a dispatch (10x minutes);
 # macos-15 is pinned because it is Apple silicon (macos-14 was retired, #1273). The arm64 legs (#1247, linux-arm64 and
 # windows-arm64) build on native arm64 runners (AOT cannot cross-compile) and run on `platform=arm64` dispatches, never
-# in `all`. release.yml builds and tests those legs itself on a tag. A green full dispatch run (jobs `linux-x64` and
-# `windows-x64`, names are matched by release.yml) is what lets a release skip build and test for the x64 legs.
+# in `all`. release.yml builds and tests those legs itself on a tag. A green full run on the released commit (a push to
+# main or an `all` dispatch) is what lets a release skip build and test for the x64 legs; release.yml matches the job
+# names `linux-x64` and `windows-x64` and the step name "AOT publish (any IL* warning fails)".
+#
+# Linux runs every test. Windows and macOS run only the classes marked [Trait("Os", "Platform")] (#637, #1607): the
+# filter drops `Os=Independent`, and every test class carries one of the two marks.
 
 concurrency:
   group: ci-${{ github.ref }}-${{ inputs.platform }}-${{ inputs.loop_project }}-${{ inputs.loop_runner }}-${{ inputs.loop_filter }}
@@ -81,7 +85,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          # Always on schedule/manual runs; on PRs only when projects, props or tooling changed.
+          # Always outside PRs (push to main, dispatch: release.yml relies on it); on PRs only when projects, props or tooling changed.
           if [ "${{ github.event_name }}" != "pull_request" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           changed="$(git diff --name-only "$BASE" HEAD)"
           if grep -E '(\.csproj$|\.props$|\.targets$|(^|/)Directory\.|^global\.json$|^dotnet-tools\.json$|^\.github/workflows/|^scripts/check-cpu-level\.sh$)' <<<"$changed"; then
@@ -165,8 +169,8 @@ jobs:
         # project so a broken run does not burn the Tui.Tests minutes. A hung test is named and its host killed after 4 min
         # (#1290: the one failed run took 18 min where a pass takes 9, which fits a hang that only the old 10 min limit
         # ended; its log was lost), and the step's `timeout-minutes` covers a host that died with no test running.
-        # Only OS-sensitive tests run here (#637): classes marked [Trait("Os", "Independent")] are proven by Linux
-        # and skipped; an unmarked test still runs, so a forgotten mark costs time, never coverage.
+        # Only platform tests run here (#637, #1607): classes marked [Trait("Os", "Independent")] are proven by Linux
+        # and skipped. An unmarked class still runs, and fails the run (OsTraitMarkTests).
         run: |
           for project in Core Platform Git App Tui; do
             dotnet test "tests/Gitunia.$project.Tests" -c Release --no-build --filter "Os!=Independent" \
@@ -216,7 +220,7 @@ jobs:
       - name: Build (warnings, including IL*, are errors)
         run: dotnet build -c Release
       - name: Test (one project at a time)
-        # Same shape as the Windows leg: only OS-sensitive tests (#637), projects in sequence, hung host killed. Unlike
+        # Same shape as the Windows leg: only platform tests (#637, #1607), projects in sequence, hung host killed. Unlike
         # Windows it runs every project even after a failure (this leg is rarely run, so one run should show all), and
         # scripts/ci-hang-watch.sh prints the process tree and stack samples when no test finishes for 45 s (#959: one
         # run 41260491071 stalled for 10 minutes with every test thread stuck; it did not recur in the 4 Git.Tests runs
@@ -325,7 +329,7 @@ jobs:
         run: |
           dotnet tool install dotnet-stack --version 10.0.731102 --tool-path "$RUNNER_TEMP/tools"
           echo "GITUNIA_STACK_TOOL=$(cygpath -w "$RUNNER_TEMP/tools/dotnet-stack.exe")" >> "$GITHUB_ENV"
-      - name: Test (one project at a time, OS-sensitive tests only)
+      - name: Test (one project at a time, platform tests only)
         timeout-minutes: 20
         run: |
           for project in Core Platform Git App Tui; do

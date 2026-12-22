@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Operations;
 
+[Trait("Os", "Independent")]
 public class OperationInfoReaderTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

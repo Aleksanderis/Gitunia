@@ -13,6 +13,7 @@ using static Gitunia.Core.Tests.Branches.BranchTestData;
 namespace Gitunia.Core.Tests.Branches;
 
 // Create, detach, rename and the results; switch, delete and upstream have their own files.
+[Trait("Os", "Independent")]
 public class BranchReducerTests
 {
     public static TheoryData<RepositoryOperation, string> Operations =>

@@ -24,6 +24,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Startup;
 
 /// <summary>A composed and wired shell on a headless driver reacting to a state change; the order of the state subscribers ShellWiring adds is pinned too.</summary>
+[Trait("Os", "Platform")]
 public sealed class ShellWiringTests : IDisposable
 {
     private const int ScreenWidth = 120;

@@ -14,6 +14,7 @@ namespace Gitunia.Tui.Tests.App.Startup;
 
 /// <summary>A shell with no config file, so <c>theme = auto</c>, on a terminal that answers the colour queries or not.</summary>
 [Collection(PaletteScheme.Name)]
+[Trait("Os", "Platform")]
 public sealed class TerminalThemeStartupTests : IDisposable
 {
     private static readonly StyledSegment Heading = new("x", SegmentRole.Heading);

@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Platform.Tests.Terminal;
 
+[Trait("Os", "Platform")]
 public class TerminalModesTests
 {
     private const int BufferSize = 256;

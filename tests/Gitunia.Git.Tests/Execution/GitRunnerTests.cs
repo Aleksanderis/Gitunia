@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Execution;
 
+[Trait("Os", "Platform")]
 public class GitRunnerTests
 {
     private const int GitFatalExitCode = 128;

@@ -20,6 +20,7 @@ namespace Gitunia.App.Tests;
 
 // The restored-tab case runs on fakes: it is about which tabs load. The other cases are end-to-end checks of the wiring (real file system
 // watchers reacting to real git commands, and a manual refresh through the real refresher), so they keep real temporary repositories.
+[Trait("Os", "Independent")]
 public class EffectRunnerTests
 {
     [Fact]

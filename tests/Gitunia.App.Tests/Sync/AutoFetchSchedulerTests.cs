@@ -10,6 +10,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Sync;
 
 // The background fetch end to end: timer decision -> SyncRequested(AutoFetch) -> reducer -> handler -> fake writer -> result.
+[Trait("Os", "Independent")]
 public sealed class AutoFetchSchedulerTests : IDisposable
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);

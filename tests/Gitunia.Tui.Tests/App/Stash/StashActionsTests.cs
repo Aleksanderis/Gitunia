@@ -18,6 +18,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Stash;
 
 // The actions only translate keys into commands that carry what the user sees; the decisions are in StashReducerTests.
+[Trait("Os", "Independent")]
 public class StashActionsTests
 {
     private static readonly StashEntry Entry = new(0, "stash@{0}", "abc123", "wip");

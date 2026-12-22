@@ -8,6 +8,7 @@ namespace Gitunia.Core.Tests.Conventions;
 /// Source-scanning guards for the filter list (docs/internal/ui-consistency.md, sections b, c3 and e): one fuzzy and one
 /// contains matcher, and the move keys of a picker live in the keymap, not in a reducer or a controller.
 /// </summary>
+[Trait("Os", "Independent")]
 public sealed partial class FilterListLintTests
 {
     private static readonly string[] SourceProjects = ["Gitunia.Core", "Gitunia.App", "Gitunia.Tui"];

@@ -27,6 +27,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Startup;
 
 /// <summary>The editors' keys in a composed and wired shell (#1593).</summary>
+[Trait("Os", "Platform")]
 public sealed class EditorShellTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("gitunia-editor-").FullName;

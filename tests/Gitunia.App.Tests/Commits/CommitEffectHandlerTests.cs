@@ -15,6 +15,7 @@ namespace Gitunia.App.Tests.Commits;
 
 // The handler is the only place that runs the commit and reads the messages: real git where git matters, a fake for the
 // failures and the cancel.
+[Trait("Os", "Independent")]
 public class CommitEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

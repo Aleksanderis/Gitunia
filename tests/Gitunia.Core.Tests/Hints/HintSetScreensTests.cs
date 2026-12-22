@@ -15,6 +15,7 @@ namespace Gitunia.Core.Tests.Hints;
 
 // The hint sets that depend on the state of their screen are one declaration for the status bar and the footer: each key
 // of each variant is bound to the action the hint names, in the mode and view the screen has at that moment.
+[Trait("Os", "Independent")]
 public class HintSetScreensTests
 {
     private static readonly TabId Tab = new(1);

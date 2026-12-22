@@ -16,6 +16,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Worktrees;
 
 // The class only turns keys into commands; the decisions are in the Core worktree reducer tests.
+[Trait("Os", "Independent")]
 public class WorktreeActionsTests
 {
     private const string Commit = "1111111111111111111111111111111111111111";

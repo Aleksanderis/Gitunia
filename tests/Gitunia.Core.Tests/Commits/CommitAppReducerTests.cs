@@ -16,6 +16,7 @@ namespace Gitunia.Core.Tests.Commits;
 
 // The commit inside the root reducer: the stage-all question, exclusion of the other index writers, the running mark
 // and a draft that moves to another tab.
+[Trait("Os", "Independent")]
 public class CommitAppReducerTests
 {
     [Fact]

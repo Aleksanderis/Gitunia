@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Repositories;
 
+[Trait("Os", "Platform")]
 public class RepositoryOperationDetectorTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

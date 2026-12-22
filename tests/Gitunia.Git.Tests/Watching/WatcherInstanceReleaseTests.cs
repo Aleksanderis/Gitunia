@@ -10,6 +10,7 @@ using Xunit;
 namespace Gitunia.Git.Tests.Watching;
 
 [Collection(RealFileWatchersGroup.Name)]
+[Trait("Os", "Platform")]
 public class WatcherInstanceReleaseTests
 {
     private const int Rounds = 20;

@@ -14,6 +14,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Blame;
 
 // Real git on temporary repositories: the handler fills the store and posts the results in order.
+[Trait("Os", "Independent")]
 public class BlameEffectHandlerTests
 {
     private const int BigFileLines = 50_000;

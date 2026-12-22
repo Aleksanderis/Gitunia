@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Repositories;
 
+[Trait("Os", "Platform")]
 public class RepositoryCreatorTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

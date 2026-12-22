@@ -14,6 +14,7 @@ namespace Gitunia.App.Tests.Sync;
 
 // The handler is the only place that runs fetch, pull, push and the remote delete: real git on temporary repositories
 // for what git does, a fake writer for what cannot be provoked (credentials, progress, a cancel mid-run).
+[Trait("Os", "Independent")]
 public class SyncEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

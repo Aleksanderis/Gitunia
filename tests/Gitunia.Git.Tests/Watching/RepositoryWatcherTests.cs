@@ -10,6 +10,7 @@ using Xunit;
 namespace Gitunia.Git.Tests.Watching;
 
 [Collection(RealFileWatchersGroup.Name)]
+[Trait("Os", "Platform")]
 public class RepositoryWatcherTests
 {
     private const int MaximumLateEvents = 10;

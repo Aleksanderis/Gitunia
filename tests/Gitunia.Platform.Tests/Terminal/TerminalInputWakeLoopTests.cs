@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Platform.Tests.Terminal;
 
+[Trait("Os", "Platform")]
 public sealed class TerminalInputWakeLoopTests
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);

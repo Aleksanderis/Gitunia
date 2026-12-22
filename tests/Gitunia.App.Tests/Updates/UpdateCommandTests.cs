@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Updates;
 
+[Trait("Os", "Platform")]
 public sealed class UpdateCommandTests : IDisposable
 {
     private const string OldBinaryText = "old binary";

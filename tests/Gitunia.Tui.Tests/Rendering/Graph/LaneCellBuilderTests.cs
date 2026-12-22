@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Graph;
 
+[Trait("Os", "Independent")]
 public class LaneCellBuilderTests
 {
     private static string Draw(GraphGlyphSet glyphs, int laneColumns, int nodeLane, params GraphEdge[] edges)

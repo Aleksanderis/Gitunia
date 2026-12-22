@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Input;
 
+[Trait("Os", "Independent")]
 public class TextDragScrollTests
 {
     private readonly ManualDelay _delay = new();

@@ -11,6 +11,7 @@ using Xunit;
 namespace Gitunia.Core.Tests.Picker;
 
 // The picker session end to end through the root reducer: (state, command) -> (state, effects), no terminal, no disk.
+[Trait("Os", "Independent")]
 public class PickerSessionReducerTests
 {
     private static readonly DateTimeOffset Start = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);

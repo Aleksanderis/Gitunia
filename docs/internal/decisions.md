@@ -382,3 +382,7 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 **UI:** Discarding a conflicted file is one dialog with `Enter resolve`, `d discard my changes`, `Esc cancel` (#1592, owner). It deviates from "destructive actions go through Confirm mode (`y`/`n`)" and from #1480's "no restore note": the same key press asks to resolve or discard, so `Enter` must stay the safe choice, and the dialog says whether a stash still holds the changes because that decides whether anything is lost. No second Confirm. With an operation in progress discard is not offered; abort is the way out.
 
 **UI:** While a dialog is open the status bar shows the Confirm badge and no key hints (#1592, owner: keys only in the dialog).
+
+**Testing:** Every test class is marked logic (`Os=Independent`, Linux only) or platform (`Os=Platform`, every system), and an unmarked class fails its project (#1607, owner). Real git that only feeds our logic is logic. Supersedes the "unmarked means it runs on Windows" default of #637.
+
+**Process:** `release.yml` also reuses a green `push` run of `ci.yml` on `main` (#1607, owner): such a run does everything an `all` dispatch does, and the `check` job requires the AOT publish step of both x64 legs to have run. Supersedes the dispatch-only part of the #1295 entry.

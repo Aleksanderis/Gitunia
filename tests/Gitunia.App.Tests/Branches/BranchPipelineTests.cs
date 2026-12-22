@@ -21,6 +21,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Branches;
 
 // The branch feature end to end: command -> reducer -> effect -> runner -> handler -> real git -> result -> refresh.
+[Trait("Os", "Independent")]
 public class BranchPipelineTests
 {
     [Fact]

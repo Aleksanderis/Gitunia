@@ -11,6 +11,7 @@ using Xunit;
 namespace Gitunia.Git.Tests.Conflicts;
 
 // The conflicts that stay when no operation is in progress: which stash still holds them, and dropping one file.
+[Trait("Os", "Platform")]
 public class ConflictLeftoversTests
 {
     private const string Greeting = "greeting.txt";

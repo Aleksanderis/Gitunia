@@ -6,6 +6,7 @@ namespace Gitunia.Core.Tests.Keymap;
 
 // Vim's rule (#1531): in a viewer or editor of file contents h and l scroll sideways and 0 returns to the first
 // column; where h and l mean something else the view is not a content view.
+[Trait("Os", "Independent")]
 public sealed class SidewaysScrollKeysTests
 {
     private static KeyFeeder Feeder(string view) => new(new KeymapEngine(DefaultKeymap.Create()), view);

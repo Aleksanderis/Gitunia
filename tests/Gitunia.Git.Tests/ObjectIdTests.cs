@@ -2,6 +2,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests;
 
+[Trait("Os", "Independent")]
 public class ObjectIdTests
 {
     private const string Sha1 = "0123456789abcdef0123456789abcdef01234567";

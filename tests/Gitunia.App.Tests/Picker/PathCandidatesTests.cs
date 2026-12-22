@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Picker;
 
+[Trait("Os", "Platform")]
 public class PathCandidatesTests
 {
     private static FakeDirectories Context() => new(

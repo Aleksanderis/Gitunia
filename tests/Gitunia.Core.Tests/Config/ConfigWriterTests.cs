@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Config;
 
+[Trait("Os", "Platform")]
 public sealed class ConfigWriterTests : IDisposable
 {
     private const UnixFileMode FullAccess = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;

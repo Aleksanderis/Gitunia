@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Updates;
 
+[Trait("Os", "Platform")]
 public sealed class ReleaseArchiveTests : IDisposable
 {
     private readonly string _directory = Directory.CreateTempSubdirectory("gitunia-archive-test-").FullName;

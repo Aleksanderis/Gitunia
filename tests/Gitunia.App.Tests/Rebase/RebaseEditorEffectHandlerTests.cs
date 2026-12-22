@@ -17,6 +17,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Rebase;
 
 // Real git on temporary repositories: the handler is the only place that reads the range and runs the todo.
+[Trait("Os", "Independent")]
 public class RebaseEditorEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Background;
 
+[Trait("Os", "Independent")]
 public class BackgroundWorkTests
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);

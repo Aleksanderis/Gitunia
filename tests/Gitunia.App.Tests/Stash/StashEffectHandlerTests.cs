@@ -14,6 +14,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Stash;
 
 // Real git on temporary repositories: the handler is the only place that runs the stash commands.
+[Trait("Os", "Independent")]
 public class StashEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

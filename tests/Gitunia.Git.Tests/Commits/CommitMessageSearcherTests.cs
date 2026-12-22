@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Commits;
 
+[Trait("Os", "Independent")]
 public class CommitMessageSearcherTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

@@ -23,6 +23,7 @@ namespace Gitunia.Tui.Tests.App.Startup;
 /// <summary>
 /// The status bar repeats no key of an open popup, screen or dialog, in a composed and wired shell (#1599).
 /// </summary>
+[Trait("Os", "Platform")]
 public sealed class PopupHintShellTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("gitunia-popup-hints-").FullName;

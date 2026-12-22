@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Platform.Tests.ExternalTools;
 
+[Trait("Os", "Platform")]
 public class EditorCommandTests
 {
     private const string Cwd = "work";

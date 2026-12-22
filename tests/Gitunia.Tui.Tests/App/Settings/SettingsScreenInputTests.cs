@@ -21,6 +21,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Settings;
 
+[Trait("Os", "Platform")]
 public sealed class SettingsScreenInputTests : IDisposable
 {
     private readonly Harness _harness = new();

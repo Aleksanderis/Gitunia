@@ -24,6 +24,7 @@ namespace Gitunia.App.Tests.Tabs;
 // The cases about the watcher (changes arriving from the file system, background tabs, the baseline racing a change) and the graph
 // topology the incremental reload reads keep real temporary repositories. The manual refresh, its failure reporting and applying the
 // sections of a result run on fakes of the readers and the refresher.
+[Trait("Os", "Platform")]
 public class TabRefresherTests
 {
     private static readonly RepositoryWatcherOptions FastOptions = new(

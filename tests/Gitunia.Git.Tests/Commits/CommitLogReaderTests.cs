@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Commits;
 
+[Trait("Os", "Platform")]
 public class CommitLogReaderTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

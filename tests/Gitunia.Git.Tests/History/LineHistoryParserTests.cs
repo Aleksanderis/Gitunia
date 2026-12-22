@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.History;
 
+[Trait("Os", "Independent")]
 public class LineHistoryParserTests
 {
     private static readonly string Header = HeaderOf('1', "add lines") + "\0\n\n";

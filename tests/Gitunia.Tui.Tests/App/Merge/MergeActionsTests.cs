@@ -18,6 +18,7 @@ namespace Gitunia.Tui.Tests.App.Merge;
 
 // The actions only turn the keys into a command that carries what is selected; the decisions are in
 // MergeReducerTests and the work on the repository in the App tests.
+[Trait("Os", "Independent")]
 public class MergeActionsTests
 {
     private const string Commit = "2222222222222222222222222222222222222222";

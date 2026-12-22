@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Blame;
 
+[Trait("Os", "Independent")]
 public class BlameParserTests
 {
     private const string FirstId = "1111111111111111111111111111111111111111";

@@ -14,6 +14,7 @@ namespace Gitunia.Tui.Tests.App.Operations;
 
 // The actions only turn the keys into a request for the active tab; the decisions are in OperationReducerTests and
 // the work on the repository in the App tests.
+[Trait("Os", "Independent")]
 public class OperationActionsTests
 {
     private readonly List<AppEffect> _effects = [];

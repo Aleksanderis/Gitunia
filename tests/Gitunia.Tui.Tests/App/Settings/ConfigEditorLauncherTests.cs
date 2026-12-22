@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Settings;
 
+[Trait("Os", "Platform")]
 public sealed class ConfigEditorLauncherTests : IDisposable
 {
     private readonly List<string> _events = [];

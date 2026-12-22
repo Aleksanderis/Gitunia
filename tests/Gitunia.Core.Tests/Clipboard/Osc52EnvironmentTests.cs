@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Clipboard;
 
+[Trait("Os", "Platform")]
 public class Osc52EnvironmentTests
 {
     [Theory]

@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Status;
 
+[Trait("Os", "Independent")]
 public class StatusLogTests
 {
     private static readonly DateTimeOffset Start = new(2026, 10, 18, 12, 0, 0, TimeSpan.Zero);

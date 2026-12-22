@@ -9,6 +9,7 @@ using static Gitunia.Core.Tests.Sidebar.SidebarFixtures;
 
 namespace Gitunia.Core.Tests.Sidebar;
 
+[Trait("Os", "Independent")]
 public class SidebarBuilderTests
 {
     private static string[] Labels(IEnumerable<SidebarRow> rows) => [.. rows.Select(row => row.Label)];

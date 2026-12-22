@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Platform.Tests.ExternalTools;
 
+[Trait("Os", "Platform")]
 public class ExternalToolLauncherTests
 {
     private readonly ExternalToolLauncher _launcher = new();

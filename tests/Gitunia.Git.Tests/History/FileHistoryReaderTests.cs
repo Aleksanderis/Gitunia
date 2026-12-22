@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.History;
 
+[Trait("Os", "Independent")]
 public class FileHistoryReaderTests
 {
     private const string Head = "HEAD";
@@ -77,33 +78,6 @@ public class FileHistoryReaderTests
         Assert.Equal(
             [FileChangeKind.Added, FileChangeKind.Deleted, FileChangeKind.Added],
             entries.Select(entry => entry.Kind));
-    }
-
-    [Fact]
-    public async Task GivenAPathWithSpacesAndNonAsciiLetters_WhenReadingItsHistory_ThenItIsFound()
-    {
-        using var repository = TestRepository.Create()
-            .Commit("add", new TestFile("dir with space/日本 ü.txt", "x\n"))
-            .Commit("edit", new TestFile("dir with space/日本 ü.txt", "y\n"));
-
-        var entries = await ReadAsync(repository, "dir with space/日本 ü.txt");
-
-        Assert.Equal(["edit", "add"], entries.Select(entry => entry.Subject));
-        Assert.All(entries, entry => Assert.Equal("dir with space/日本 ü.txt", entry.Path));
-    }
-
-    [Fact]
-    public async Task GivenAGlobCharacterInThePath_WhenReadingItsHistory_ThenOnlyThatFileIsMatched()
-    {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows file names cannot contain an asterisk.");
-
-        using var repository = TestRepository.Create()
-            .Commit("add star", new TestFile("a*.txt", "x\n"))
-            .Commit("add other", new TestFile("ab.txt", "y\n"));
-
-        var entries = await ReadAsync(repository, "a*.txt");
-
-        Assert.Equal(["add star"], entries.Select(entry => entry.Subject));
     }
 
     [Fact]
@@ -420,7 +394,7 @@ public class FileHistoryReaderTests
         return result.Items;
     }
 
-    private static async Task<IReadOnlyList<FileHistoryEntry>> ReadAsync(
+    internal static async Task<IReadOnlyList<FileHistoryEntry>> ReadAsync(
         TestRepository repository,
         string path,
         string revision = Head,

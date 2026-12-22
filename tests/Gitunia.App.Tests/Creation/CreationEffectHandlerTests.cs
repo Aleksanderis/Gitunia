@@ -13,6 +13,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Creation;
 
 // Clone and init from the picker through the real runner and the real creator on temporary repositories.
+[Trait("Os", "Platform")]
 public sealed class CreationEffectHandlerTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("gitunia-create-").FullName;

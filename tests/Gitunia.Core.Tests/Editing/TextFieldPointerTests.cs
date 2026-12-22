@@ -6,6 +6,7 @@ using Xunit;
 namespace Gitunia.Core.Tests.Editing;
 
 // ux-mouse.md: a click places the caret, a drag selects, a double-click selects a word in every one-line field.
+[Trait("Os", "Independent")]
 public sealed class TextFieldPointerTests
 {
     private static TextField Point(TextField field, FieldPointerKind kind, int index) =>

@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Clipboard;
 
+[Trait("Os", "Platform")]
 public class Osc52EncoderTests
 {
     private static readonly Osc52Options Direct = new(Osc52Mode.Direct, 100_000);

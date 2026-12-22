@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Rebase;
 
+[Trait("Os", "Platform")]
 public class InteractiveRebaseWriterTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

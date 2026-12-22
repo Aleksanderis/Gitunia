@@ -20,6 +20,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.Search;
 
 /// <summary>The quick jump prompt on lists other than the graph: it only knows the target it is given.</summary>
+[Trait("Os", "Independent")]
 public sealed class QuickJumpTargetTests : IDisposable
 {
     private readonly TerminalTabSession _session;

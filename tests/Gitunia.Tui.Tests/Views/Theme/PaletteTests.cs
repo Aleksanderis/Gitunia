@@ -9,6 +9,7 @@ using StyledSegment = Gitunia.Tui.Rendering.Styling.StyledSegment;
 
 namespace Gitunia.Tui.Tests.Views.Theme;
 
+[Trait("Os", "Independent")]
 public class PaletteTests
 {
     private static readonly ThemeCatalog Themes = new(

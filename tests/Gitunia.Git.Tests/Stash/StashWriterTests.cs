@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Stash;
 
+[Trait("Os", "Platform")]
 public class StashWriterTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

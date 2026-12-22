@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Details;
 
+[Trait("Os", "Independent")]
 public class FileTreeRowRenderingTests
 {
     private const string LongName = "a-very-long-component-name-that-keeps-going-test.cs";

@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Loading.Trees;
 
+[Trait("Os", "Independent")]
 public class CommitTreeStoreTests
 {
     private static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(1);

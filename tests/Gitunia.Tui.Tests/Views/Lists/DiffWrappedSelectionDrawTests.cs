@@ -26,6 +26,7 @@ namespace Gitunia.Tui.Tests.Views.Lists;
 /// Which cells carry the selection tint when the selected rows wrap, sit side by side or are the lines of the Details
 /// tab (#1167).
 /// </summary>
+[Trait("Os", "Independent")]
 public class DiffWrappedSelectionDrawTests
 {
     private const int Columns = 90;

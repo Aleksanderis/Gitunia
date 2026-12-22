@@ -20,6 +20,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Rebase;
 
 // The view side of the editor over the real dispatcher: it turns keys and clicks into commands and draws the session.
+[Trait("Os", "Independent")]
 public class RebaseEditorInputTests
 {
     private const string Tip = "1111111111111111111111111111111111111111";

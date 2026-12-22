@@ -17,6 +17,7 @@ namespace Gitunia.App.Tests.Commits;
 
 // The commit cycle end to end on a real temporary repository, driven the way the keys drive it: action, reducer, effect,
 // runner, handler, real git, result command, status read.
+[Trait("Os", "Platform")]
 public class CommitPipelineTests
 {
     [Fact]

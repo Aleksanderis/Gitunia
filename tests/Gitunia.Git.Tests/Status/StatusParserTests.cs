@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Status;
 
+[Trait("Os", "Independent")]
 public class StatusParserTests
 {
     private const string Hash = "1111111111111111111111111111111111111111";

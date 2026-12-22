@@ -8,6 +8,7 @@ using static Gitunia.Core.Tests.Integration.IntegrationFixtures;
 
 namespace Gitunia.Core.Tests.Integration;
 
+[Trait("Os", "Independent")]
 public class MergeReducerTests
 {
     private static readonly MergeTarget Topic = new("refs/heads/topic", "topic");

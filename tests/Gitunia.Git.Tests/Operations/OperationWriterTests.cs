@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Operations;
 
+[Trait("Os", "Platform")]
 public class OperationWriterTests
 {
     private const string ConflictFile = "conflict.txt";

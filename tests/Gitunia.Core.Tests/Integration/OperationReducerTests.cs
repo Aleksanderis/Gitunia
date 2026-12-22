@@ -6,6 +6,7 @@ using static Gitunia.Core.Tests.Integration.IntegrationFixtures;
 
 namespace Gitunia.Core.Tests.Integration;
 
+[Trait("Os", "Independent")]
 public class OperationReducerTests
 {
     private const string Commit = "3333333333333333333333333333333333333333";

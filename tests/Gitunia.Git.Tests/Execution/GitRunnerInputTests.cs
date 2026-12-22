@@ -13,6 +13,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Execution;
 
+[Trait("Os", "Platform")]
 public class GitRunnerInputTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

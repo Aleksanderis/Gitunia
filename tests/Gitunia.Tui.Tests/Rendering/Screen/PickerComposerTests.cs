@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Screen;
 
+[Trait("Os", "Platform")]
 public class PickerComposerTests
 {
     private const int TitleLine = 0;

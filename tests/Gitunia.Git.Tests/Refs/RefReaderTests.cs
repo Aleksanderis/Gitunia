@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Refs;
 
+[Trait("Os", "Independent")]
 public class RefReaderTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

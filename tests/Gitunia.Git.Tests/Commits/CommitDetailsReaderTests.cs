@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Commits;
 
+[Trait("Os", "Independent")]
 public class CommitDetailsReaderTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Ignore;
 
+[Trait("Os", "Platform")]
 public class IgnoreWriterTests
 {
     private static readonly IgnoreWriter Writer = new();

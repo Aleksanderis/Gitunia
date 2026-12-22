@@ -11,6 +11,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Sync;
 
+[Trait("Os", "Independent")]
 public class SyncReducerTests
 {
     private const string Tip = "1111111111111111111111111111111111111111";

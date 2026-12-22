@@ -13,6 +13,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Reflog;
 
 // Real git on temporary repositories: the handler is the only place that reads the reflog.
+[Trait("Os", "Independent")]
 public class ReflogEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

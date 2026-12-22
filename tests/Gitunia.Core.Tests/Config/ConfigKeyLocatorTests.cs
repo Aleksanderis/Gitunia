@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Config;
 
+[Trait("Os", "Independent")]
 public class ConfigKeyLocatorTests
 {
     private const string Text = """

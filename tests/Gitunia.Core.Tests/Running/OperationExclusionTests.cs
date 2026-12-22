@@ -22,6 +22,7 @@ using static Gitunia.Core.Tests.Rebase.RebaseTestData;
 namespace Gitunia.Core.Tests.Running;
 
 // The exclusion table, and the root reducer asking it for stash, sync, the rebase editor, remotes and tags.
+[Trait("Os", "Independent")]
 public class OperationExclusionTests
 {
     private static readonly StashEntry Entry = new(0, "stash@{0}", "abc123", "wip");

@@ -7,6 +7,7 @@ using StyledSegment = Gitunia.Tui.Rendering.Styling.StyledSegment;
 
 namespace Gitunia.Tui.Tests.Views;
 
+[Trait("Os", "Platform")]
 public class AnsiFrameWriterTests
 {
     [Fact]

@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Picker;
 
+[Trait("Os", "Platform")]
 public class PathDisplayTests
 {
     private static readonly string _home = Path.Combine(Path.GetTempPath(), "gitunia-home");

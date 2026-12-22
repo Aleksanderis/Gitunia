@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.History;
 
+[Trait("Os", "Independent")]
 public class FileHistoryParserTests
 {
     private const string Unit = "\u001f";

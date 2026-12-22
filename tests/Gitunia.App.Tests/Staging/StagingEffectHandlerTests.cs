@@ -16,6 +16,7 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 namespace Gitunia.App.Tests.Staging;
 
 // The handler is the only place that changes the index. Fake writers show what git is asked; real git shows it works.
+[Trait("Os", "Independent")]
 public class StagingEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

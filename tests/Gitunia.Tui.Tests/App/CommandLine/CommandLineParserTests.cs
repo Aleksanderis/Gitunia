@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.CommandLine;
 
+[Trait("Os", "Independent")]
 public class CommandLineParserTests
 {
     [Fact]

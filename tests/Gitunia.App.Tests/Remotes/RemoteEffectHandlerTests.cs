@@ -10,6 +10,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Remotes;
 
 // Real git on temporary repositories: the handler is the only place that runs the remote commands.
+[Trait("Os", "Independent")]
 public class RemoteEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

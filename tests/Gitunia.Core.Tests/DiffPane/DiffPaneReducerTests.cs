@@ -17,6 +17,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.DiffPane;
 
+[Trait("Os", "Independent")]
 public class DiffPaneReducerTests
 {
     private const int WideWidth = 100;

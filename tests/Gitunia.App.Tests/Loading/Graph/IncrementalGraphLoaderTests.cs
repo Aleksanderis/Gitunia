@@ -11,6 +11,7 @@ namespace Gitunia.App.Tests.Loading.Graph;
 // The cases about reusing rows and the count guard run on a fake commit log. The cases below that compare a reload with a full read of real
 // topology (merges, deleted branches, amended commits, ref changes on old commits) keep real temporary repositories: the topology and the
 // decorations the real log reports are what they test.
+[Trait("Os", "Independent")]
 public class IncrementalGraphLoaderTests
 {
     [Fact]

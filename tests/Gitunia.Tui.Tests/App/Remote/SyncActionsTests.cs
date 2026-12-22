@@ -17,6 +17,7 @@ namespace Gitunia.Tui.Tests.App.Remote;
 
 // The handler only turns keys into commands; the decisions are in the Core SyncReducer tests and the git work in the
 // App SyncEffectHandler tests.
+[Trait("Os", "Independent")]
 public class SyncActionsTests
 {
     private const string Commit = "1111111111111111111111111111111111111111";

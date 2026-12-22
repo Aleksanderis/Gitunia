@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Loading.Trees;
 
+[Trait("Os", "Independent")]
 public class FileContentStoreTests
 {
     private static readonly ObjectId Commit = FakeObjectIds.Of(1);

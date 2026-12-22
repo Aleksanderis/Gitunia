@@ -13,6 +13,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Conflicts;
 
 // The offer and the discard of a conflicted file end to end, over a real repository.
+[Trait("Os", "Independent")]
 public class ConflictOfferPipelineTests
 {
     private const string Greeting = "greeting.txt";

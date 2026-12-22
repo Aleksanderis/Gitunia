@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Picker;
 
+[Trait("Os", "Platform")]
 public class RepositoryScannerTests
 {
     private static string MakeRepository(string root, params string[] segments)

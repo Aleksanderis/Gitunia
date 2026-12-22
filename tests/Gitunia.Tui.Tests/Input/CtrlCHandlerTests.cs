@@ -23,6 +23,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.Input;
 
 /// <summary>Ctrl-c copies an active selection first and only a second press within the window quits.</summary>
+[Trait("Os", "Platform")]
 public sealed class CtrlCHandlerTests : IDisposable
 {
     private readonly ManualTimeProvider _clock = new();

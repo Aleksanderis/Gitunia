@@ -26,6 +26,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Running;
 
+[Trait("Os", "Independent")]
 public class RunningOperationsTests
 {
     private static readonly TabId Tab = new(1);

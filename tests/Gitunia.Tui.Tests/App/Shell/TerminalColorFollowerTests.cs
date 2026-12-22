@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Shell;
 
+[Trait("Os", "Platform")]
 public sealed class TerminalColorFollowerTests
 {
     private const string Report = "\u001b[?997;1n";

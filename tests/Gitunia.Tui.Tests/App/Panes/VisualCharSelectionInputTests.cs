@@ -21,6 +21,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Panes;
 
 /// <summary>The terminal side of character-wise selection in the diff: keys, motions and the pointer (#1161).</summary>
+[Trait("Os", "Independent")]
 public sealed class VisualCharSelectionInputTests : IDisposable
 {
     private readonly DiffListSource _source = new(GraphGlyphSet.Unicode);

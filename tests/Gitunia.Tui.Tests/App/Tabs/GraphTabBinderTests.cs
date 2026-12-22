@@ -19,6 +19,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Tabs;
 
+[Trait("Os", "Independent")]
 public class GraphTabBinderTests
 {
     [Fact]

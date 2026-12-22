@@ -21,6 +21,7 @@ using static Gitunia.Core.Tests.Rebase.RebaseTestData;
 namespace Gitunia.Core.Tests.Rebase;
 
 // The rebase commands through the root reducer: the running mark, the dialog and prompt chain, the tab that goes away.
+[Trait("Os", "Independent")]
 public class RebaseAppReducerTests
 {
     private static readonly DateTimeOffset Start = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);

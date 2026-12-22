@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Clipboard;
 
+[Trait("Os", "Platform")]
 public class ClipboardPasterTests
 {
     private readonly FakeClipboard _system = new();

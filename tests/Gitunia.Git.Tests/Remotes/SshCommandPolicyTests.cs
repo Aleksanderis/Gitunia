@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Remotes;
 
+[Trait("Os", "Platform")]
 public class SshCommandPolicyTests
 {
     [Fact]

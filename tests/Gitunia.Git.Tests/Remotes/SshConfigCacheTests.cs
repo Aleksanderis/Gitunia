@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Remotes;
 
+[Trait("Os", "Platform")]
 public sealed class SshConfigCacheTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"gitunia-sshcache-{Guid.NewGuid():N}");

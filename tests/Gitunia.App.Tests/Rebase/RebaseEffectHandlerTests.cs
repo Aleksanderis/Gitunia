@@ -14,6 +14,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Rebase;
 
 // Real git on temporary repositories: the handler is the only place that runs the rebase commands.
+[Trait("Os", "Independent")]
 public class RebaseEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

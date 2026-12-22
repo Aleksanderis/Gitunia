@@ -11,6 +11,7 @@ namespace Gitunia.App.Tests.Loading.Graph;
 
 // The merged-history case keeps a real repository: the lanes and the decorations come from real topology and real refs. The batching,
 // limit, cancellation and failure cases only need a stream of commits and run on a fake commit log.
+[Trait("Os", "Independent")]
 public class GraphLoaderTests
 {
     [Fact]

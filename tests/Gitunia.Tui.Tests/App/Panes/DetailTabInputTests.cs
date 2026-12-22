@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Panes;
 
+[Trait("Os", "Independent")]
 public class DetailTabInputTests
 {
     [Theory]

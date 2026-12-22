@@ -14,6 +14,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App;
 
+[Trait("Os", "Independent")]
 public sealed class RefreshActionsTests : IDisposable
 {
     private readonly Dispatcher _host = new(AppState.Empty);

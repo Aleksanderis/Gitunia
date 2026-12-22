@@ -16,6 +16,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Details;
 
+[Trait("Os", "Independent")]
 public class DetailContentBuilderTests
 {
     private static GraphEntry Entry(params CommitDecoration[] decorations)

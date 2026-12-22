@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Details;
 
+[Trait("Os", "Independent")]
 public class DetailReducerTests
 {
     private static readonly FileTreeRow ClosedDirectory = Row(FileTreeRowKind.Directory, "src", false);

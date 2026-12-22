@@ -15,6 +15,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.DiffPane;
 
+[Trait("Os", "Independent")]
 public class DiffPaneEffectHandlerTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

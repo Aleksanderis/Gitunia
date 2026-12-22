@@ -17,6 +17,7 @@ namespace Gitunia.Tui.Tests.App.Pick;
 
 // The handler only translates keys into commands and shows the question from state; the decisions are in
 // PickReducerTests and PickAppReducerTests.
+[Trait("Os", "Independent")]
 public class PickActionsTests
 {
     private const string First = "1111111111111111111111111111111111111111";

@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Loading.Graph;
 
+[Trait("Os", "Independent")]
 public class GraphRefCheckTests
 {
     [Fact]

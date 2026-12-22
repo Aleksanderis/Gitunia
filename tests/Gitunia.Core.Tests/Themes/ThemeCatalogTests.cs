@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Themes;
 
+[Trait("Os", "Platform")]
 public sealed class ThemeCatalogTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"gitunia-themes-{Guid.NewGuid():N}");

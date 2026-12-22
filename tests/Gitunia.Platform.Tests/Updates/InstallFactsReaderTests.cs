@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Platform.Tests.Updates;
 
+[Trait("Os", "Platform")]
 public sealed class InstallFactsReaderTests : IDisposable
 {
     private readonly string _directory = Directory.CreateTempSubdirectory("gitunia-facts-").FullName;

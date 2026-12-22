@@ -14,6 +14,7 @@ using static Gitunia.Core.Tests.Rebase.RebaseTestData;
 
 namespace Gitunia.Core.Tests.Rebase;
 
+[Trait("Os", "Independent")]
 public class QuickRebaseReducerTests
 {
     [Theory]

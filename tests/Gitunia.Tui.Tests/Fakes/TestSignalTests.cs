@@ -2,6 +2,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Fakes;
 
+[Trait("Os", "Independent")]
 public sealed class TestSignalTests
 {
     [Fact]

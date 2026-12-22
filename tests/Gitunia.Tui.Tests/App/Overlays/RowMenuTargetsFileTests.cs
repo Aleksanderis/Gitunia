@@ -9,6 +9,7 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 
 namespace Gitunia.Tui.Tests.App.Overlays;
 
+[Trait("Os", "Independent")]
 public class RowMenuTargetsFileTests
 {
     [Fact]

@@ -18,6 +18,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Panes;
 
 /// <summary>The terminal side of Visual mode: keys to commands, the cursor to the range, the range to the list source.</summary>
+[Trait("Os", "Independent")]
 public sealed class VisualRangeInputTests : IDisposable
 {
     private readonly RangeSource _source = new(20);

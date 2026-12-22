@@ -15,6 +15,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Integration;
 
 // Real git on temporary repositories: the handler is the only place that runs the reset, merge and operation calls.
+[Trait("Os", "Independent")]
 public class IntegrationEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

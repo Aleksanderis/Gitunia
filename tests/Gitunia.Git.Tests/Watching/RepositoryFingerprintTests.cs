@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Watching;
 
+[Trait("Os", "Platform")]
 public class RepositoryFingerprintTests
 {
     private static readonly RepositoryDiscovery Discovery = new(IsolatedGit.CreateRunner());

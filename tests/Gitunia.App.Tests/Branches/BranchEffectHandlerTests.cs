@@ -10,6 +10,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Branches;
 
 // Real git on temporary repositories: the handler is the only place that runs the branch commands.
+[Trait("Os", "Independent")]
 public class BranchEffectHandlerTests
 {
     private static readonly TabId Tab = new(1);

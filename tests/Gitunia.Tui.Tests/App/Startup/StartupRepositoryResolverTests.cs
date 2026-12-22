@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Startup;
 
+[Trait("Os", "Platform")]
 public sealed class StartupRepositoryResolverTests : IDisposable
 {
     private const string OpensCurrentDirectory = """{ "openCurrentDirectory": true }""";

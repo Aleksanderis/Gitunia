@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Screen;
 
+[Trait("Os", "Independent")]
 public class BannerRendererTests
 {
     private static readonly OperationBanner Rebase = new(

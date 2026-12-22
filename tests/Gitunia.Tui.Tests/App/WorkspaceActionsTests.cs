@@ -15,6 +15,7 @@ namespace Gitunia.Tui.Tests.App;
 
 // The view side of the tab and picker actions: it asks the reducer who owns an action and dispatches the rest; the
 // decisions themselves are tested in Gitunia.Core.Tests (WorkspaceActionReducerTests).
+[Trait("Os", "Independent")]
 public class WorkspaceActionsTests
 {
     [Fact]

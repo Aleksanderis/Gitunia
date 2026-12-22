@@ -18,6 +18,7 @@ using static Gitunia.Core.Tests.Rebase.RebaseTestData;
 namespace Gitunia.Core.Tests.Rebase;
 
 // The editor commands through the root reducer: the running mark, the session in the shell state, the tab that goes away.
+[Trait("Os", "Independent")]
 public class RebaseEditorAppReducerTests
 {
     private const string First = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

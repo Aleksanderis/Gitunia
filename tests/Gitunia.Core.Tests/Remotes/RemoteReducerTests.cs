@@ -13,6 +13,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Remotes;
 
+[Trait("Os", "Independent")]
 public class RemoteReducerTests
 {
     private static readonly TabId Tab = new(1);

@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Execution;
 
+[Trait("Os", "Platform")]
 public class GitVersionDetectorTests
 {
     [Fact]

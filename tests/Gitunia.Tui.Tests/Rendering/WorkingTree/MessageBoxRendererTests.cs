@@ -11,6 +11,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.WorkingTree;
 
+[Trait("Os", "Independent")]
 public class MessageBoxRendererTests
 {
     private const int Padding = 1;

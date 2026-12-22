@@ -19,6 +19,7 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 namespace Gitunia.Core.Tests.Commits;
 
 // The message box of the Changes view and the commit, through the root reducer: keys in, state and effects out.
+[Trait("Os", "Independent")]
 public class CommitReducerTests
 {
     [Fact]

@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Workspaces.Panes;
 
+[Trait("Os", "Independent")]
 public class PaneSizeReducerTests
 {
     private static readonly PaneLayoutFacts Normal = new(false, null, false, false);

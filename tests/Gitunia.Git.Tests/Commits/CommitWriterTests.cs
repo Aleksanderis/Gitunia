@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Commits;
 
+[Trait("Os", "Platform")]
 public class CommitWriterTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

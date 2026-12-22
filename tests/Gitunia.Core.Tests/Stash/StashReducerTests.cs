@@ -14,6 +14,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Stash;
 
+[Trait("Os", "Independent")]
 public class StashReducerTests
 {
     private static readonly TabId Tab = new(1);

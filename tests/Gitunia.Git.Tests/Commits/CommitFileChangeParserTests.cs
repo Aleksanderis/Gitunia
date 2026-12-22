@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Commits;
 
+[Trait("Os", "Independent")]
 public class CommitFileChangeParserTests
 {
     private const string Hash = "0000000000000000000000000000000000000000";

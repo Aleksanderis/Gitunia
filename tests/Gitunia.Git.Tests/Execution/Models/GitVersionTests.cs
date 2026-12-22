@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Execution.Models;
 
+[Trait("Os", "Platform")]
 public class GitVersionTests
 {
     [Theory]

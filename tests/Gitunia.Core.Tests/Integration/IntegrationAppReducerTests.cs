@@ -20,6 +20,7 @@ namespace Gitunia.Core.Tests.Integration;
 
 // The reset, merge and operation reducers inside the root reducer: running marks, dropped late commands and the
 // dialogs and prompt that outlive the tab.
+[Trait("Os", "Independent")]
 public class IntegrationAppReducerTests
 {
     private const string Target = "2222222222222222222222222222222222222222";

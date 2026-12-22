@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Remote;
 
+[Trait("Os", "Platform")]
 public class TerminalRetryTests
 {
     private static readonly string[] FetchArguments = ["fetch", "--prune"];

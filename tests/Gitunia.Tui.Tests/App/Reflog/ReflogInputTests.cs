@@ -34,6 +34,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Reflog;
 
+[Trait("Os", "Independent")]
 public class ReflogInputTests
 {
     [Fact]

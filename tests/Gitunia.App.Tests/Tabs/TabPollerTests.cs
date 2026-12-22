@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Tabs;
 
+[Trait("Os", "Independent")]
 public class TabPollerTests
 {
     private const RepositoryChangeKinds StatusOnly = RepositoryChangeKinds.Index | RepositoryChangeKinds.WorkingTree;

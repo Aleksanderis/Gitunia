@@ -23,6 +23,7 @@ using Xunit;
 namespace Gitunia.Core.Tests.Conflicts;
 
 // The conflict editor through the root reducer: state plus command gives state plus effects, nothing else.
+[Trait("Os", "Independent")]
 public class ConflictReducerTests
 {
     private const string Path = "file.txt";

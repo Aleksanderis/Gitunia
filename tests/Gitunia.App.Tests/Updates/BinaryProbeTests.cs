@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Updates;
 
+[Trait("Os", "Platform")]
 public sealed class BinaryProbeTests : IDisposable
 {
     private readonly string _directory = Directory.CreateTempSubdirectory("gitunia-probe-test-").FullName;
@@ -23,7 +24,9 @@ public sealed class BinaryProbeTests : IDisposable
 
         try
         {
-            for (var attempt = 0; attempt < 200; attempt++)
+            // "Text file busy" is the Linux race; elsewhere a spawn is slow (200 rounds took 106 s on macOS CI, #1607).
+            var attempts = OperatingSystem.IsLinux() ? 200 : 20;
+            for (var attempt = 0; attempt < attempts; attempt++)
             {
                 var binary = Path.Combine(_directory, $"gitunia-{attempt}");
                 ReleaseArchive.ExtractBinary(archivePath, "gitunia", binary);

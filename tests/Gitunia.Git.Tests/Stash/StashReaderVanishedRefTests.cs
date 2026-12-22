@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Stash;
 
+[Trait("Os", "Platform")]
 public class StashReaderVanishedRefTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

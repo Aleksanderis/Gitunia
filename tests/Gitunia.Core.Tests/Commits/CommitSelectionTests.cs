@@ -13,6 +13,7 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 
 namespace Gitunia.Core.Tests.Commits;
 
+[Trait("Os", "Independent")]
 public class CommitSelectionTests
 {
     private static readonly KeyEvent ShiftRight = new(KeyNames.Right, KeyModifiers.Shift);

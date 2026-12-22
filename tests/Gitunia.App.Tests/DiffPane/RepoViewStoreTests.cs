@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.DiffPane;
 
+[Trait("Os", "Platform")]
 public sealed class RepoViewStoreTests : IDisposable
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);

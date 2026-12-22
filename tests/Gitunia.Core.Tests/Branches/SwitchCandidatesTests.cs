@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Branches;
 
+[Trait("Os", "Independent")]
 public class SwitchCandidatesTests
 {
     private const string Hash = "0123456789abcdef0123456789abcdef01234567";

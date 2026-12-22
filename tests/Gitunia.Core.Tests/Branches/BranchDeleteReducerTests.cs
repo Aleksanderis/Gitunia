@@ -6,6 +6,7 @@ using static Gitunia.Core.Tests.Branches.BranchTestData;
 
 namespace Gitunia.Core.Tests.Branches;
 
+[Trait("Os", "Independent")]
 public class BranchDeleteReducerTests
 {
     [Fact]

@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Screen;
 
+[Trait("Os", "Independent")]
 public class SearchHighlightTests
 {
     private static ScreenModel Model(string searchLine = "") =>

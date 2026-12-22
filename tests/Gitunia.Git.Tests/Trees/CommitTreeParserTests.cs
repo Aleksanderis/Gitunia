@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Trees;
 
+[Trait("Os", "Independent")]
 public class CommitTreeParserTests
 {
     private const string Blob = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";

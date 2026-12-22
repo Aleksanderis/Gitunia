@@ -10,6 +10,7 @@ using static Gitunia.Core.Tests.Worktrees.WorktreeTestData;
 namespace Gitunia.Core.Tests.Worktrees;
 
 // Add, lock, unlock, prune and the results: (command, context) -> effects, with no terminal and no git.
+[Trait("Os", "Independent")]
 public class WorktreeReducerTests
 {
     private static readonly WorktreeTarget Nothing = new(null, null, null, null, null);

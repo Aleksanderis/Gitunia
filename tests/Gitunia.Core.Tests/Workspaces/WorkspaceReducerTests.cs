@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Workspaces;
 
+[Trait("Os", "Platform")]
 public class WorkspaceReducerTests
 {
     [Fact]

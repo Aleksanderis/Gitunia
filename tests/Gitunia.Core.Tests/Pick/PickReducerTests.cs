@@ -14,6 +14,7 @@ using static Gitunia.Core.Tests.Pick.PickTestData;
 
 namespace Gitunia.Core.Tests.Pick;
 
+[Trait("Os", "Independent")]
 public class PickReducerTests
 {
     [Fact]

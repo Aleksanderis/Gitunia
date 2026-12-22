@@ -19,6 +19,7 @@ namespace Gitunia.App.Tests.Integration;
 
 // Reset, merge and the operation in progress end to end: command -> reducer -> effect -> runner -> handler -> real
 // git -> result command.
+[Trait("Os", "Independent")]
 public class IntegrationPipelineTests
 {
     [Fact]

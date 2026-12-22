@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Rebase;
 
+[Trait("Os", "Independent")]
 public class RebaseEditorStateTests
 {
     [Fact]

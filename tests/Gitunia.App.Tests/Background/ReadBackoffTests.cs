@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Gitunia.App.Tests.Background;
 
+[Trait("Os", "Independent")]
 public class ReadBackoffTests
 {
     private const string Repository = "/repository";

@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Conflicts;
 
+[Trait("Os", "Platform")]
 public class ConflictWriterTests
 {
     private static readonly GitRunner Runner = IsolatedGit.CreateRunner();

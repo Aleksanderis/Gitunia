@@ -18,6 +18,7 @@ using Xunit;
 namespace Gitunia.Core.Tests.Stash;
 
 // The stash reducer inside the root reducer: running marks, dropped late commands and the open dialog.
+[Trait("Os", "Independent")]
 public class StashAppReducerTests
 {
     private static readonly StashEntry Entry = new(0, "stash@{0}", "abc123", "wip");

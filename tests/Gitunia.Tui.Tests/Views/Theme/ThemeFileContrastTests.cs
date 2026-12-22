@@ -10,6 +10,7 @@ using StyledSegment = Gitunia.Tui.Rendering.Styling.StyledSegment;
 
 namespace Gitunia.Tui.Tests.Views.Theme;
 
+[Trait("Os", "Independent")]
 public sealed class ThemeFileContrastTests
 {
     private const double ReadableRatio = 4.5;

@@ -17,6 +17,7 @@ namespace Gitunia.Tui.Tests.App.Reset;
 
 // The actions only turn the key into a command that carries the selected commit; the decisions are in
 // ResetReducerTests and the work on the repository in the App tests.
+[Trait("Os", "Independent")]
 public class ResetActionsTests
 {
     private const string Commit = "2222222222222222222222222222222222222222";

@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Gitunia.Git.Tests.Reflog;
 
+[Trait("Os", "Independent")]
 public class ReflogParserTests
 {
     private const string Unit = "\u001f";

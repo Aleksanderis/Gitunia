@@ -8,6 +8,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.Loading.Graph;
 
 // Chip colours are per branch, not per lane (#849), checked on real repositories through the loader and the renderer.
+[Trait("Os", "Independent")]
 public class GraphChipColorLoaderTests
 {
     [Fact]

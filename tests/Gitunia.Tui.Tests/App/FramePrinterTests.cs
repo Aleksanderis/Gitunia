@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App;
 
+[Trait("Os", "Independent")]
 public class FramePrinterTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

@@ -15,6 +15,7 @@ using static Gitunia.Core.Tests.Pick.PickTestData;
 namespace Gitunia.Core.Tests.Pick;
 
 // The pick commands through the root reducer: the running mark, the shell-state question, the tab that goes away.
+[Trait("Os", "Independent")]
 public class PickAppReducerTests
 {
     [Fact]

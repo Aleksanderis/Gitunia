@@ -8,6 +8,7 @@ namespace Gitunia.Git.Tests.Fixtures;
 /// files" (#299).
 /// </summary>
 [Collection(AmbientEnvironmentGroup.Name)]
+[Trait("Os", "Platform")]
 public class TestRepositoryAmbientEnvironmentTests
 {
     [Fact]

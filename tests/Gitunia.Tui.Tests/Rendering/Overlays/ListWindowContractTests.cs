@@ -22,7 +22,6 @@ namespace Gitunia.Tui.Tests.Rendering.Overlays;
 /// for an empty list. A new windowing renderer adds a row to <see cref="Surfaces"/>, <see cref="FrameSurfaces"/> or
 /// <c>HighlightSurfaces</c> (in <c>ListWindowContractTests.Surfaces.cs</c>).
 /// </summary>
-[Trait("Os", "Independent")]
 public partial class ListWindowContractTests
 {
     private const int Items = 40;

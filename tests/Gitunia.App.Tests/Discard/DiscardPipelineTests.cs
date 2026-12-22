@@ -11,6 +11,7 @@ using Xunit;
 namespace Gitunia.App.Tests.Discard;
 
 // Discard end to end: command, reducer, dialog, answer, effect, runner, handler, real repository, status read, result.
+[Trait("Os", "Independent")]
 public class DiscardPipelineTests
 {
     [Fact]

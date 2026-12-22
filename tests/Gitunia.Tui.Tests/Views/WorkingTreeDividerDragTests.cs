@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Views;
 
+[Trait("Os", "Independent")]
 public sealed class WorkingTreeDividerDragTests
 {
     private const int StartColumn = 41;

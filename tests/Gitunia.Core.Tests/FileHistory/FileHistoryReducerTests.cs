@@ -15,6 +15,7 @@ using Xunit;
 namespace Gitunia.Core.Tests.FileHistory;
 
 // The file history overlay through the root reducer: state plus command gives state plus effects, nothing else.
+[Trait("Os", "Independent")]
 public class FileHistoryReducerTests
 {
     private const int Page = 10;

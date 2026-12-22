@@ -12,6 +12,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Prompts;
 
 // The actions a click or the wheel on the prompt popup runs: the footer hints (accept, cancel, move), a row and the wheel.
+[Trait("Os", "Independent")]
 public sealed class PromptInputHandlerTests
 {
     private static readonly DateTimeOffset Start = new(2026, 11, 17, 12, 0, 0, TimeSpan.Zero);

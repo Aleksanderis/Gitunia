@@ -15,6 +15,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.Views;
 
 // The pointer of a view on the field it draws, applied to the field the way its owner does.
+[Trait("Os", "Independent")]
 public sealed class FieldMouseTests
 {
     private const int Width = 40;

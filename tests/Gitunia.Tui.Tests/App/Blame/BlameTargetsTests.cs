@@ -22,6 +22,7 @@ using Xunit;
 namespace Gitunia.Tui.Tests.App.Blame;
 
 // Which file the blame key stands for: the details pane at the shown commit, the Changes view in the working tree.
+[Trait("Os", "Independent")]
 public sealed class BlameTargetsTests : IDisposable
 {
     private const string Commit = "1111111111111111111111111111111111111111";

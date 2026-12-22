@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.Views.Lists;
 
+[Trait("Os", "Independent")]
 public class DiffListSourceTests
 {
     // Rows: 0 -a, 1 +A (group 0), 2 context, 3 context, 4 -d, 5 +D (group 1), 6 context.

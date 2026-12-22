@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Gitunia.Core.Tests.Themes;
 
+[Trait("Os", "Independent")]
 public sealed class ThemeFileParserTests
 {
     [Fact]

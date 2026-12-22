@@ -5,51 +5,53 @@ using Xunit;
 namespace Gitunia.Core.Tests.Conventions;
 
 /// <summary>
-/// Keeps the Windows CI filter (<c>Os!=Independent</c>, #637) honest: a file marked <c>Os=Independent</c> must not
-/// touch the file system, processes, environment or real git, and the git and platform test projects are never marked.
+/// Keeps the logic mark honest (#637, #1607): a file marked <c>Os=Independent</c> runs on Linux only, so it must not
+/// depend on the system it runs on. Real git is fine there when it only checks our logic. That every class carries a
+/// mark is checked per project by <c>OsTraitMarkTests</c>.
 /// </summary>
+[Trait("Os", "Independent")]
 public sealed partial class OsTraitGuardTests
 {
     private const string Marker = "[Trait(\"Os\", \"Independent\")]";
 
-    [GeneratedRegex(
-        @"TestRepository|IsolatedGit|TestGit|GitRunner|\bPath\.|\bFile\.|\bDirectory\.|Environment\.|Process"
-        + @"|Console\.|Symlink|OperatingSystem|Encoding\.|Temp|FakeStatusReader|FakeCommitDetailsReader"
-        + @"|FakeGitServices|FakeGitRunner|MainView")]
-    private static partial Regex OsSensitiveApi();
+    [GeneratedRegex(@"OperatingSystem\.|RuntimeInformation|FileSystemWatcher|new RepositoryWatcher\b|SymbolicLink|UnixFileMode")]
+    private static partial Regex OsDependentApi();
 
     [Fact]
-    public void GivenFilesMarkedOsIndependent_WhenScanningTheirSource_ThenNoneUsesAnOsSensitiveApi()
+    public void GivenFilesMarkedOsIndependent_WhenScanningTheirSource_ThenNoneDependsOnTheSystem()
     {
-        var offenders = MarkedFiles("Gitunia.Core.Tests")
-            .Concat(MarkedFiles("Gitunia.Tui.Tests"))
-            .Select(file => (file, match: OsSensitiveApi().Match(File.ReadAllText(file))))
+        var offenders = MarkedFiles()
+            .Where(file => Path.GetFileName(file) != $"{nameof(OsTraitGuardTests)}.cs")
+            .Select(file => (file, match: OsDependentApi().Match(File.ReadAllText(file))))
             .Where(entry => entry.match.Success)
             .Select(entry => $"{entry.file}: {entry.match.Value}")
             .ToList();
 
-        Assert.True(offenders.Count == 0, $"Marked Os=Independent but OS-sensitive: {string.Join("; ", offenders)}");
+        Assert.True(offenders.Count == 0, $"Marked Os=Independent but depends on the system: {string.Join("; ", offenders)}");
     }
 
-    [Theory]
-    [InlineData("Gitunia.Git.Tests")]
-    [InlineData("Gitunia.Platform.Tests")]
-    public void GivenTheGitAndPlatformTestProjects_WhenScanningForTheMarker_ThenNothingIsMarked(string project)
+    [Fact]
+    public void GivenThePlatformTestProject_WhenScanningForTheLogicMark_ThenNothingIsMarked()
     {
-        Assert.Empty(MarkedFiles(project));
+        var separator = Path.DirectorySeparatorChar;
+
+        Assert.DoesNotContain(MarkedFiles(), file => file.Contains($"{separator}Gitunia.Platform.Tests{separator}", StringComparison.Ordinal));
     }
 
-    private static IEnumerable<string> MarkedFiles(string project)
+    private static List<string> MarkedFiles()
     {
         var root = typeof(OsTraitGuardTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .FirstOrDefault(attribute => attribute.Key == "RepoRoot")?.Value ?? string.Empty;
-        var directory = Path.Combine(root, "tests", project);
-        Assert.True(Directory.Exists(directory), $"Test project folder not found: {directory}");
+        var directory = Path.Combine(root, "tests");
+        Assert.True(Directory.Exists(directory), $"Test folder not found: {directory}");
         var separator = Path.DirectorySeparatorChar;
         var generated = new[] { $"{separator}obj{separator}", $"{separator}bin{separator}" };
 
-        return Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)
+        var marked = Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)
             .Where(file => !generated.Any(file.Contains))
-            .Where(file => File.ReadAllText(file).Contains(Marker, StringComparison.Ordinal));
+            .Where(file => File.ReadAllText(file).Contains(Marker, StringComparison.Ordinal))
+            .ToList();
+        Assert.NotEmpty(marked);
+        return marked;
     }
 }
