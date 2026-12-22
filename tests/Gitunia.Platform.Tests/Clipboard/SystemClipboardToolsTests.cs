@@ -42,12 +42,16 @@ public class SystemClipboardToolsTests
     [Fact]
     public void GivenRelativePathEntries_WhenLocatingATool_ThenOnlyAFullyQualifiedEntryCounts()
     {
-        var directory = Directory.CreateTempSubdirectory("gitunia-clipboard-").FullName;
+        // Under the current directory on purpose: GetRelativePath across drives (CI win-arm64: cwd on D:, temp on C:)
+        // returns the absolute path, which is not a relative entry at all.
+        var directory = Directory.CreateDirectory(
+            Path.Combine(Environment.CurrentDirectory, $"gitunia-clipboard-{Guid.NewGuid():N}")).FullName;
         try
         {
             var program = Path.Combine(directory, "wl-paste");
             File.WriteAllText(program, string.Empty);
             var relative = Path.GetRelativePath(Environment.CurrentDirectory, directory);
+            Assert.False(Path.IsPathFullyQualified(relative), relative);
 
             var fromRelative = SystemClipboard.Locate("wl-paste", $"{relative}{Path.PathSeparator}.");
             var fromAbsolute = SystemClipboard.Locate("wl-paste", $".{Path.PathSeparator}{directory}");

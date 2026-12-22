@@ -50,7 +50,7 @@ public static class SettingsFrameBuilder
             lines.Add(OverlayBox.Text(TooSmallHint, layout.Width, glyphs, SegmentRole.Faint));
             lines.Add(OverlayBox.Bottom(layout.Width, glyphs));
 
-            return new OverlayFrame(left, 1, lines);
+            return new OverlayFrame(left, 1, lines) { ListsKeys = true };
         }
 
         lines.Add(FilterLine(state, layout, glyphs));
@@ -61,7 +61,7 @@ public static class SettingsFrameBuilder
         lines.Add(OverlayBox.Bar(HintSet.ForSettings(state), targets, lines.Count, layout.Width, glyphs));
         lines.Add(OverlayBox.Bottom(layout.Width, glyphs));
 
-        return new OverlayFrame(left, 1, lines, targets);
+        return new OverlayFrame(left, 1, lines, targets) { ListsKeys = true };
     }
 
     /// <summary>The rows the lists show at a screen size (the page of the half-page motions); 0 when none.</summary>

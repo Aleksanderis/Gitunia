@@ -90,7 +90,7 @@ public static class FileHistoryFrameBuilder
             FooterLead(state)));
         lines.Add(OverlayBox.Bottom(width, glyphs));
 
-        return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets);
+        return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets) { ListsKeys = true };
     }
 
     /// <summary>How the right side is divided at a screen size; zeros when the screen shows no frame.</summary>

@@ -30,8 +30,9 @@ public sealed class StatusHints(
     /// <param name="isResolveOnScreen">The yellow row shows the way to resolve.</param>
     public IReadOnlyList<KeyHint> Current(bool isResolveOnScreen)
     {
-        // A dialog lists its own keys; the bar repeats none and offers none that are asleep.
-        if (host.State.Shell.HasDialog)
+        // A popup, screen or dialog that draws its own keys: the bar repeats none. A dialog too small to be drawn
+        // still keeps the pane's keys, which are asleep, off the bar.
+        if (context.Shown.ListsKeys || host.State.Shell.HasDialog)
         {
             return [];
         }

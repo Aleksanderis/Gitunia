@@ -29,7 +29,8 @@ public class HintSetTests
         {
             HintSet.ForDetailChanges(), HintSet.ForGraphComparing(), HintSet.ForMessageEditing(),
             HintSet.ForMainline(), HintSet.ForBlameList(), HintSet.ForFileHistory(), HintSet.ForReflogList(),
-            HintSet.ForRebaseEditor(), HintSet.ForConflictVersions(), HintSet.ForConflictVisual(),
+            HintSet.ForRebaseEditor(), HintSet.ForRebaseList(), HintSet.ForConflictVersions(),
+            HintSet.ForConflictVisual(),
             HintSet.ForConflictResult(), HintSet.ForConflictEdit(), HintSet.ForRebaseMessage(),
             HintSet.ForPalette(), HintSet.ForRepeat(RepeatKind.Context),
             HintSet.ForRepeat(RepeatKind.Resize), HintSet.ForLineHistory(new LineRange(1, 2)),
@@ -515,6 +516,7 @@ public class HintSetTests
                 break;
             case "RebaseEditor":
                 AssertKeysTriggerActions(HintSet.ForRebaseEditor(), KeyMode.Normal, DefaultKeymap.RebaseEditorView);
+                AssertKeysTriggerActions(HintSet.ForRebaseList(), KeyMode.Normal, DefaultKeymap.RebaseEditorView);
                 break;
             case "RebaseMessage":
                 AssertKeysTriggerActions(HintSet.ForRebaseMessage(), KeyMode.Insert, DefaultKeymap.RebaseEditorView);

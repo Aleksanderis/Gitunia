@@ -361,6 +361,8 @@ public static partial class HintSet
         new("Esc", HintVerb.Close, [ActionIds.NavigateBack]),
     ];
 
+    private static readonly ImmutableArray<KeyHint> RebaseList = [ListMove];
+
     private static readonly ImmutableArray<KeyHint> RebaseEditor =
     [
         ListMove,

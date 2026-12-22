@@ -88,7 +88,7 @@ public static class ReflogFrameBuilder
             FooterLead(state),
             field: FooterField(state)));
         lines.Add(OverlayBox.Bottom(width, glyphs));
-        return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets);
+        return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets) { ListsKeys = true };
     }
 
     /// <summary>The mouse view of the chip drawn at a frame position; null when there is none.</summary>
@@ -176,7 +176,7 @@ public static class ReflogFrameBuilder
             glyphs,
             field: CaretField.Of($"{glyphs.Picker.Prompt} ", picker.Field)));
         lines.Add(OverlayBox.Bottom(width, glyphs));
-        return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets);
+        return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets) { ListsKeys = true };
     }
 
     private static string Selector(ReflogState state, ReflogEntry entry) =>
