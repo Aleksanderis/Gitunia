@@ -1,3 +1,4 @@
+using Gitunia.Core.Graph;
 using System.Collections.Immutable;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Git;
@@ -18,8 +19,9 @@ public abstract record RepositoryCommand
 /// <param name="Commit">The commit id.</param>
 public sealed record SelectCommitCommand(ObjectId? Commit) : RepositoryCommand;
 
-/// <summary>The graph cursor moved to the <c>Uncommitted changes</c> row; the selected commit is remembered.</summary>
-public sealed record SelectUncommittedRowCommand : RepositoryCommand;
+/// <summary>The graph cursor moved to a row above the commits; the selected commit is remembered.</summary>
+/// <param name="Row">The row.</param>
+public sealed record SelectLeadingRowCommand(LeadingRowKind Row) : RepositoryCommand;
 
 /// <summary>Set the first visible graph row; negative values clamp to zero.</summary>
 /// <param name="Offset">The row index.</param>

@@ -10,4 +10,7 @@ public enum WorkingTreeButtons
 
     /// <summary>The Staged side: <c>unstage</c>.</summary>
     Staged,
+
+    /// <summary>The Unstaged side on a conflicted file the editor takes: <c>resolve</c> before the others.</summary>
+    UnstagedConflict,
 }

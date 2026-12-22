@@ -128,12 +128,12 @@ public sealed class DiffPaneInput : IActionHandler, ITextKeyHandler, IActionNoti
             CurrentFilePath(diff),
             CursorOf(session),
             ContentOf(session),
-            IsOnUncommittedRow(session, tab));
+            IsOnLeadingRow(session, tab));
 
         DispatchIfEffective(new DiffFollowed(tab.Id, facts));
 
         // Clearing the store raises no change event.
-        if (facts.IsOnUncommittedRow)
+        if (facts.IsOnLeadingRow)
         {
             _view.Refresh();
         }
@@ -441,8 +441,8 @@ public sealed class DiffPaneInput : IActionHandler, ITextKeyHandler, IActionNoti
     private static ObjectId DiffCommit(CommitDetails details, ObjectId selected) => details.CompareNewer ?? selected;
 
     // A shown stash takes the place of the graph selection; a remembered row that is gone counts for nothing.
-    private static bool IsOnUncommittedRow(TerminalTabSession session, RepositoryState tab) =>
-        tab.View.IsUncommittedRowSelected
+    private static bool IsOnLeadingRow(TerminalTabSession session, RepositoryState tab) =>
+        tab.View.SelectedLeadingRow is not null
         && session.Source.LeadingRows > 0
         && StashViewController.ShownName(session) is null;
 

@@ -55,6 +55,10 @@ public static class ScreenModelFactory
         var missingNotice = picker is null ? MissingNotice(tab) : string.Empty;
         var notice = session?.LoadError is { Length: > 0 } loadError ? loadError : missingNotice;
 
+        // Where Enter resolves, the yellow row names it: it is the shortest key there (#1592).
+        var graphRow = selectedItem is { } cursor ? session?.Source.LeadingRowAt(cursor) : null;
+        var enterAction = tab is null ? null : ConflictedSelection.EnterAction(tab, graphRow);
+
         var screenModel = new ScreenModel(
             tab?.DisplayName ?? string.Empty,
             tab?.Head?.BranchName,
@@ -73,7 +77,8 @@ public static class ScreenModelFactory
                 tab?.Operation,
                 OperationBannerBuilder.ConflictCount(tab?.WorkingTree),
                 ConflictEditorSupport.AnyCanOpen(tab?.WorkingTree),
-                keymap),
+                keymap,
+                enterAction),
             TruncatedTotal: session?.TruncatedTotal);
 
         return screenModel;

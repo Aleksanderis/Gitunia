@@ -41,13 +41,24 @@ public class GraphRowRendererTests
     }
 
     [Fact]
-    public void GivenConflictsAndANarrowPane_WhenRendering_ThenTheRowIsCutToTheWidth()
+    public void GivenConflictedFiles_WhenRenderingTheirRow_ThenTheCountIsLeftAndTheEnterHintRight()
     {
-        var options = new GraphRowOptions(16, 1, GraphGlyphSet.Ascii);
+        var options = new GraphRowOptions(50, 1, GraphGlyphSet.Unicode);
 
-        var row = GraphRowRenderer.RenderUncommitted(new UncommittedChanges(0, 0, 3), options, true);
+        var row = GraphRowRenderer.RenderConflicts(new GraphLeadingRows(2, true, null), "Enter", options, false);
 
-        Assert.Equal("o  Uncommitted ~", row.Text);
+        Assert.StartsWith("!  Conflicts in 2 files", row.Text, StringComparison.Ordinal);
+        Assert.EndsWith("Enter resolve", row.Text.TrimEnd(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenConflictedFilesAndANarrowPane_WhenRenderingTheirRow_ThenTheHintIsLeftOut()
+    {
+        var options = new GraphRowOptions(26, 1, GraphGlyphSet.Ascii);
+
+        var row = GraphRowRenderer.RenderConflicts(new GraphLeadingRows(1, true, null), "Enter", options, true);
+
+        Assert.Equal("!  Conflicts in 1 file", row.Text.TrimEnd());
     }
 
     [Fact]

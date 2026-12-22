@@ -37,17 +37,20 @@ public static class OperationBannerBuilder
     /// names the mergetool instead.</param>
     /// <param name="keymap">The running keymap the keys are read from; null names the default keys. An unbound action
     /// has no key text and its hint is left out.</param>
+    /// <param name="enterAction">The action <c>Enter</c> runs where the cursor is when that resolves (the conflicts
+    /// row, a conflicted file); the hint names its key, the shortest there. Null elsewhere.</param>
     public static OperationBanner? Build(
         OperationInfo? info,
         int conflictCount,
         bool editorOpens = true,
-        KeyBindingTable? keymap = null)
+        KeyBindingTable? keymap = null,
+        ActionId? enterAction = null)
     {
         if (info is null && conflictCount > 0)
         {
             var files = CountText.Plural(conflictCount, "file");
 
-            return new OperationBanner(ConflictsTitle, files, [], HintOf(editorOpens, keymap));
+            return new OperationBanner(ConflictsTitle, files, [], HintOf(editorOpens, keymap, enterAction));
         }
 
         if (info is null || Verb(info.Kind) is not { } verb)
@@ -75,7 +78,7 @@ public static class OperationBannerBuilder
             ? [continueChip, abortChip]
             : [continueChip, abortChip, Chip(keymap, ActionIds.OperationSkip, "<space>gs", "skip")];
         var hasConflicts = conflictCount > 0;
-        var hint = hasConflicts ? HintOf(editorOpens, keymap) : null;
+        var hint = hasConflicts ? HintOf(editorOpens, keymap, enterAction) : null;
 
         return new OperationBanner(title, string.Join(Gap, parts), chips, hint);
     }
@@ -105,14 +108,16 @@ public static class OperationBannerBuilder
     private static string KeyOrDefault(KeyBindingTable? keymap, ActionId action, string defaultKeys) =>
         keymap is null ? defaultKeys : KeyTokens.KeyOf(keymap, action) ?? string.Empty;
 
-    private static BannerHint? HintOf(bool editorOpens, KeyBindingTable? keymap)
+    private static BannerHint? HintOf(bool editorOpens, KeyBindingTable? keymap, ActionId? enterAction)
     {
         var (action, defaultKeys, label, shortLabel) = editorOpens
             ? (ActionIds.ConflictOpen, "<space>gr", HintVerb.Resolve, HintVerb.Resolve)
             : (ActionIds.ToolMergetool, "<space>em", MergetoolLabel, ShortMergetoolLabel);
-        var keys = KeyOrDefault(keymap, action, defaultKeys);
+        var keys = enterAction is { } enter
+            ? KeyOrDefault(keymap, enter, "Enter")
+            : KeyOrDefault(keymap, action, defaultKeys);
 
-        return keys.Length == 0 ? null : new BannerHint(keys, label, shortLabel);
+        return keys.Length == 0 ? null : new BannerHint(keys, label, shortLabel, action);
     }
 
     private static string? Verb(RepositoryOperation operation) => operation switch

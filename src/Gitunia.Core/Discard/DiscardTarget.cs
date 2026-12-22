@@ -1,4 +1,5 @@
 using Gitunia.Core.Staging;
+using Gitunia.Git.Conflicts.Models;
 using Gitunia.Git.Status.Models;
 
 namespace Gitunia.Core.Discard;
@@ -28,4 +29,5 @@ public sealed record DiscardLines(StagingSelection Selection, DiffCursorMove Mov
 
 /// <summary>The local changes of a conflicted file: it goes back to the committed version.</summary>
 /// <param name="File">The file.</param>
-public sealed record DiscardConflictFile(StatusEntry File) : DiscardTarget;
+/// <param name="Stash">The stash that holds the changes, null when none does.</param>
+public sealed record DiscardConflictFile(StatusEntry File, StashHolder? Stash) : DiscardTarget;

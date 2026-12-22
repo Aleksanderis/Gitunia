@@ -235,7 +235,11 @@ public static class DiscardReducer
         var name = PrintableText.Of(entry.Path);
         if (entry.Kind == StatusEntryKind.Unmerged)
         {
-            return $"{name} is conflicted: resolve it first ({KeyTokens.Of(ActionIds.ConflictOpen, "resolve")})";
+            var key = ConflictEditorSupport.CanOpen(entry.Conflict)
+                ? KeyTokens.Of(ActionIds.ConflictOpen, HintVerb.Resolve)
+                : KeyTokens.Of(ActionIds.ToolMergetool, "mergetool");
+
+            return $"{name} is conflicted: resolve it first ({key})";
         }
 
         if (entry.Submodule is not null)
@@ -266,7 +270,8 @@ public static class DiscardReducer
 
         return confirmed.Target switch
         {
-            DiscardConflictFile conflict => [new DiscardConflictEffect(tabId, location, conflict.File)],
+            DiscardConflictFile conflict =>
+                [new DiscardConflictEffect(tabId, location, conflict.File, conflict.Stash)],
             DiscardFile file => [FileEffect(tabId, location, file.Entry)],
             DiscardFiles files => [new DiscardFilesEffect(tabId, location, files.Files, files.Skipped)],
             DiscardLines lines => [LinesEffect(tabId, location, lines)],
@@ -292,7 +297,7 @@ public static class DiscardReducer
 
     private static ImmutableArray<AppEffect> Succeeded(DiscardSucceeded succeeded)
     {
-        var post = Post(succeeded.Text, succeeded.Severity);
+        var post = new PostStatusEffect(succeeded.Text, succeeded.Severity, succeeded.Detail);
         if (succeeded.Move is { } move)
         {
             return [post, new MoveDiffCursorEffect(succeeded.TabId, move)];

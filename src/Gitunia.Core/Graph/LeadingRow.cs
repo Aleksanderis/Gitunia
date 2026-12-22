@@ -1,19 +1,30 @@
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
+using Gitunia.Core.Text;
 
 namespace Gitunia.Core.Graph;
 
 /// <summary>
-/// What an action does while the graph cursor is on the <c>Uncommitted changes</c> row (#1557): the row is a doorway to
-/// the Changes view and holds no commit.
+/// The texts of the rows above the commits and what an action does while the graph cursor is on one (#1557, #1592):
+/// a row is a doorway to a view and holds no commit.
 /// </summary>
-public static class UncommittedRow
+public static class LeadingRow
 {
-    /// <summary>The title of the row.</summary>
-    public const string Title = "Uncommitted changes";
+    /// <summary>The title of the <c>Uncommitted changes</c> row.</summary>
+    public const string UncommittedTitle = "Uncommitted changes";
+
+    /// <summary>The title of the conflicts row.</summary>
+    /// <param name="files">How many files are conflicted.</param>
+    public static string ConflictsTitle(int files) => $"Conflicts in {CountText.Plural(files, "file")}";
 
     /// <summary>The status message of an action that needs a commit.</summary>
-    public const string Refusal = $"{Title} is not a commit: select a commit first";
+    /// <param name="kind">The row the cursor is on.</param>
+    public static string Refusal(LeadingRowKind kind)
+    {
+        var name = kind == LeadingRowKind.Conflicts ? "The conflicts row" : UncommittedTitle;
+
+        return $"{name} is not a commit: select a commit first";
+    }
 
     // Without this an action would run with no commit and could fall back to HEAD.
     private static readonly HashSet<ActionId> CommitActions =
@@ -51,7 +62,7 @@ public static class UncommittedRow
         ActionIds.VisualToggle,
     ];
 
-    /// <summary><c>Enter</c>, a double-click and the row menu key open the Changes view.</summary>
+    /// <summary><c>Enter</c>, a double-click and the row menu key open the row's view.</summary>
     /// <param name="action">The action.</param>
     public static bool Opens(ActionId action) =>
         action == ActionIds.GraphOpenDetails || action == ActionIds.MenuOpenForRow;

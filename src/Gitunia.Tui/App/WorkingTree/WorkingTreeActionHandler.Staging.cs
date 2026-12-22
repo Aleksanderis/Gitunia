@@ -65,14 +65,6 @@ public sealed partial class WorkingTreeActionHandler
             return "The diff is not available";
         }
 
-        // A conflicted file has no lines to pick: the key opens its dialog, as in the list.
-        if (ConflictedSelection.Find(tab.WorkingTree) is not null)
-        {
-            host.Dispatch(new DiscardRequested(tab.Id));
-
-            return string.Empty;
-        }
-
         var capture = context.Diff.CaptureStaging(context.Visual?.Range);
         if (capture.Request is not { } request)
         {
@@ -128,6 +120,14 @@ public sealed partial class WorkingTreeActionHandler
         if (tab.View.FocusedPane != PaneKind.WorkingUnstagedDiff)
         {
             return "Discard works in the Unstaged diff: unstage the changes first";
+        }
+
+        // A conflicted file has no lines to pick: the key opens its dialog, as in the list.
+        if (ConflictedSelection.Find(tab.WorkingTree) is not null)
+        {
+            host.Dispatch(new DiscardRequested(tab.Id));
+
+            return string.Empty;
         }
 
         if (context.Diff is null)

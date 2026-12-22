@@ -20,6 +20,7 @@ namespace Gitunia.Core.Overlays;
 /// <param name="Highlight">The row of <see cref="Details"/> drawn as the selection bar; -1 for none.</param>
 /// <param name="Position">Text at the right end of the title bar, the position <c>2/5</c> (<see cref="Text.PositionText"/>); null for none.</param>
 /// <param name="EmptyText">What the list says instead of rows (no match, loading), drawn in the empty-text role; null for none.</param>
+/// <param name="Warning">What cannot be undone, drawn in the warning colour under the lines; null for none.</param>
 public sealed record PromptPopup(
     string Title,
     IReadOnlyList<string> Lines,
@@ -28,7 +29,8 @@ public sealed record PromptPopup(
     IReadOnlyList<PromptHint> Hints,
     int Highlight = -1,
     string? Position = null,
-    string? EmptyText = null)
+    string? EmptyText = null,
+    string? Warning = null)
 {
     private static readonly PromptHint Cancel = new("Esc", HintVerb.Cancel, [ActionIds.Cancel]);
 
@@ -79,20 +81,18 @@ public sealed record PromptPopup(
     public static PromptPopup ForChoice(string title, string context, IReadOnlyList<string> options) =>
         new(title, [context], null, options, [Cancel]);
 
-    /// <summary>A dialog that Enter answers: one paragraph per line of <paramref name="text"/>, then the other
-    /// options as rows.</summary>
+    /// <summary>A dialog that Enter answers: one paragraph per line of <paramref name="text"/>, what cannot be
+    /// undone below them and every key in the footer.</summary>
     public static PromptPopup ForDialog(
         string title,
         string text,
-        IReadOnlyList<string> options,
-        string acceptLabel,
-        string cancelLabel) =>
-        new(
-            title,
-            options.Count == 0 ? text.Split('\n') : [.. text.Split('\n'), string.Empty],
-            null,
-            options,
-            [Accept(acceptLabel), Cancel with { Label = cancelLabel }]);
+        string? warning,
+        IReadOnlyList<PromptHint> hints) =>
+        new(title, text.Split('\n'), null, [], hints, Warning: warning);
+
+    /// <summary>The hint of Esc, which drops the prompt; <paramref name="label"/> names what it does.</summary>
+    /// <param name="label">What Esc does.</param>
+    public static PromptHint Dismiss(string label) => Cancel with { Label = label };
 
     /// <summary>The hint of Enter, which answers the prompt; <paramref name="label"/> names what it does.</summary>
     /// <param name="label">What Enter does.</param>
@@ -106,6 +106,7 @@ public sealed record PromptPopup(
         && Highlight == other.Highlight
         && Position == other.Position
         && EmptyText == other.EmptyText
+        && Warning == other.Warning
         && Hint == other.Hint
         && Lines.SequenceEqual(other.Lines)
         && Details.SequenceEqual(other.Details);

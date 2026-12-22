@@ -1,3 +1,5 @@
+using Gitunia.Core.Keymap.Models;
+using Gitunia.Core.Operations;
 using Gitunia.Core.Sidebar;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Tui.App.Tabs;
@@ -17,7 +19,7 @@ public sealed class ScreenModelSource(ScreenModelParts parts)
         var model = ScreenModelFactory.Create(
             host.Workspace,
             session,
-            parts.Keys.Mode,
+            host.State.Shell.HasDialog ? KeyMode.Confirm : parts.Keys.Mode,
             parts.Keys.PendingText,
             parts.Messages.Text(),
             parts.Panes.Graph.SelectedItem,
@@ -31,6 +33,7 @@ public sealed class ScreenModelSource(ScreenModelParts parts)
 
         return model with
         {
+            Banner = BannerWhileAsking(model.Banner),
             Update = host.State.Shell.Update.Notice,
             RemoteBusy = parts.Messages.IsRemoteBusy(),
             Keys = parts.Panes.Content.Keys,
@@ -43,6 +46,10 @@ public sealed class ScreenModelSource(ScreenModelParts parts)
             PickerBranches = model.Picker is null ? null : TabLabelFactory.OpenBranches(host.Workspace),
         };
     }
+
+    // A dialog lists its own keys and the resolve key is asleep under it: the yellow row keeps only its text and chips.
+    private OperationBanner? BannerWhileAsking(OperationBanner? banner) =>
+        banner is not null && parts.Host.State.Shell.HasDialog ? banner with { Hint = null } : banner;
 
     // The full name of the sidebar row under the cursor while the sidebar has focus (rows show short names).
     private string FocusedSidebarName()

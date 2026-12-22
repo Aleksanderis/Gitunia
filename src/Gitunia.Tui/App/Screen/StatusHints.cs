@@ -3,8 +3,11 @@ using Gitunia.Core.Operations;
 using Gitunia.App;
 using Gitunia.Core.Commits;
 using Gitunia.Core.Conflicts;
+using Gitunia.Core.Graph;
+using Gitunia.Core.Keymap;
 using Gitunia.Core.Hints;
-using Gitunia.Core.Overlays;
+using Gitunia.Core.Text;
+using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Tui.App.Overlays;
@@ -13,13 +16,11 @@ namespace Gitunia.Tui.App.Screen;
 
 /// <summary>The key hints of the status bar: those of the overlay or editor that has the keys, else of the focused pane.</summary>
 /// <param name="host">Holds the active tab.</param>
-/// <param name="store">The confirm dialog.</param>
 /// <param name="editors">The settings screen and the two editors.</param>
 /// <param name="screens">The reflog list, the blame view and the file history.</param>
 /// <param name="context">The repeat mode, the diff pane and the hint options.</param>
 public sealed class StatusHints(
     Dispatcher host,
-    OverlayStore store,
     EditorOverlays editors,
     ListScreens screens,
     HintContext context)
@@ -27,9 +28,10 @@ public sealed class StatusHints(
     /// <summary>The hints to show now.</summary>
     public IReadOnlyList<KeyHint> Current()
     {
-        if (store.State.Kind == OverlayKind.Confirm)
+        // A dialog lists its own keys; the bar repeats none and offers none that are asleep.
+        if (host.State.Shell.HasDialog)
         {
-            return HintSet.ForConfirm();
+            return [];
         }
 
         if (editors.Settings.State is { } settings)
@@ -99,10 +101,15 @@ public sealed class StatusHints(
     private IReadOnlyList<KeyHint> PaneAndConflictHints()
     {
         var hints = HintSetOfFocus();
-        // The conflict banner names the key already; the bar adds it only where the banner does not fit.
-        if (!ConflictPending() || host.State.Shell.Screen is not { Height: < ScreenLayout.MinimumHeightWithBanner })
+        if (!ConflictPending())
         {
             return hints;
+        }
+
+        // The yellow row names the way to resolve; the bar says it only where that row does not fit.
+        if (host.State.Shell.Screen is not { Height: < ScreenLayout.MinimumHeightWithBanner })
+        {
+            return [.. hints.Where(hint => !IsInBanner(hint))];
         }
 
         if (ConflictEditorSupport.AnyCanOpen(host.Workspace.ActiveTab?.WorkingTree))
@@ -112,6 +119,27 @@ public sealed class StatusHints(
 
         return HintSet.WithConflictMergetool(hints);
     }
+
+    // The resolve and mergetool hints, and Enter on the conflicts row, where it is the row's key.
+    private bool IsInBanner(KeyHint hint)
+    {
+        if (hint.Description == HintVerb.Resolve || hint.Actions.IsDefaultOrEmpty)
+        {
+            return hint.Description == HintVerb.Resolve;
+        }
+
+        return hint.Actions.Contains(ActionIds.ConflictOpen)
+            || hint.Actions.Contains(ActionIds.ToolMergetool)
+            || (hint.Actions.Contains(ActionIds.GraphOpenDetails) && IsOnConflictsRow());
+    }
+
+    private bool IsOnConflictsRow() =>
+        host.Workspace.ActiveTab?.View is
+        {
+            Mode: TabViewMode.History,
+            FocusedPane: PaneKind.Graph,
+            SelectedLeadingRow: LeadingRowKind.Conflicts,
+        };
 
     private IReadOnlyList<KeyHint> HintSetOfFocus()
     {

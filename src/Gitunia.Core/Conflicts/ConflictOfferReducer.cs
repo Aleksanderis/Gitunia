@@ -5,6 +5,7 @@ using Gitunia.Core.Input;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Prompts;
+using Gitunia.Core.Status;
 using Gitunia.Core.Text;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Git.Status.Models;
@@ -21,7 +22,11 @@ public static class ConflictOfferReducer
     public const string Discard = "discard";
 
     private const string Title = "Conflicts";
+
+    private static readonly string OperationStarted =
+        $"An operation is in progress now: {UiTexts.NothingWas("discarded")}";
     private const string DiscardKey = "d";
+    private const string DiscardLabel = "discard my changes";
 
     /// <summary>Applies a command to its tab.</summary>
     public static AppUpdate Reduce(AppState state, RepositoryState tab, ConflictOfferCommand command) => command switch
@@ -34,7 +39,7 @@ public static class ConflictOfferReducer
 
     private static ImmutableArray<AppEffect> Offer(AppState state, RepositoryState tab, ConflictsLeft left)
     {
-        if (state.Workspace.ActiveTabId != tab.Id || state.Shell.HasModal)
+        if (state.Workspace.ActiveTabId != tab.Id || state.Shell.HasOverlay)
         {
             return [];
         }
@@ -43,7 +48,7 @@ public static class ConflictOfferReducer
             Title,
             ConflictOfferTexts.Left(left.Count, left.IsStashKept),
             string.Empty,
-            new ConflictAnswer(tab.Id, null, left.IsStashKept),
+            new ConflictAnswer(tab.Id, null),
             Owner: tab.Id,
             KeyChoices: [new PromptKeyChoice(KeyNames.Enter, ResolveLabel(tab, null), Resolve)],
             CancelLabel: HintVerb.Later);
@@ -58,34 +63,34 @@ public static class ConflictOfferReducer
         List<PromptKeyChoice> choices = [new(KeyNames.Enter, ResolveLabel(tab, file), Resolve)];
         if (operation is null)
         {
-            choices.Add(new(DiscardKey, $"discard your local changes to {PrintableText.Of(file.Path)}", Discard));
+            choices.Add(new(DiscardKey, DiscardLabel, Discard, IsDestructive: true));
         }
 
         var request = new PromptRequest(
             Title,
-            ConflictOfferTexts.Discard(file, operation, checkedFile.IsStashKept),
+            ConflictOfferTexts.Discard(file, operation, checkedFile.Stash),
             string.Empty,
-            new ConflictAnswer(tab.Id, file, checkedFile.IsStashKept),
+            new ConflictAnswer(tab.Id, file, checkedFile.Stash),
             Owner: tab.Id,
-            KeyChoices: [.. choices]);
+            KeyChoices: [.. choices],
+            Warning: ConflictOfferTexts.NoCopy(operation, checkedFile.Stash));
 
         return [new ShowPromptEffect(request)];
     }
 
+    // The dialog was the question: the d key discards. An operation started meanwhile keeps the file.
     private static AppUpdate Answer(AppState state, RepositoryState tab, ConflictOfferAnswered answered)
     {
         if (answered is { Choice: Discard, File: { } file })
         {
-            var confirm = new ConfirmPrompt(
-                "Discard local changes",
-                [ConflictOfferTexts.Lost(file)],
-                ConflictOfferTexts.Stash(answered.IsStashKept),
-                "Discard changes");
-            var accepted = new DiscardConfirmed(tab.Id, new DiscardConflictFile(file), false);
+            if (tab.Operation is not null)
+            {
+                return new AppUpdate(state, [new PostStatusEffect(OperationStarted, StatusSeverity.Warning)]);
+            }
 
-            return new AppUpdate(
-                state,
-                [new ShowConfirmEffect(confirm, accepted, $"The screen is too small to ask: {UiTexts.NothingWas("discarded")}")]);
+            var target = new DiscardConflictFile(file, answered.Stash);
+
+            return AppReducer.Reduce(state, new DiscardConfirmed(tab.Id, target, false));
         }
 
         var action = CanResolve(tab, answered.File) ? ActionIds.ConflictOpen : ActionIds.ToolMergetool;

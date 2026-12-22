@@ -35,7 +35,6 @@ public sealed class ScreenParts
         Popups = new PopupFrames(overlays.Pick, overlays.Prompts, foundation.Chrome, config, overlays.Cover);
         var hints = new StatusHints(
             host,
-            overlays.Store,
             overlays.Editors,
             overlays.Screens,
             new HintContext(keys.Repeat, panes.DiffView, config));
@@ -66,6 +65,7 @@ public sealed class ScreenParts
             foundation.Chrome)
         {
             ShowsUncommittedRow = config.Options.ShowUncommittedRow,
+            Keys = foundation.Keys,
         };
         Focus = new PaneFocusCoordinator(host, foundation.Panes, View);
         Picker = new PickerPresenter(panes.Picker, keys.Keys, panes.Visual, View, Focus);

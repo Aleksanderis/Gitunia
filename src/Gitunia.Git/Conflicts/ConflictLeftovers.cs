@@ -1,3 +1,4 @@
+using Gitunia.Git.Conflicts.Models;
 using Gitunia.Git.Execution;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Git.Status.Models;
@@ -10,109 +11,136 @@ public sealed class ConflictLeftovers(GitRunner runner) : IConflictLeftovers
     private const string LiteralPathspecs = "--literal-pathspecs";
     private const string Head = "HEAD";
     private const string FirstParent = "^1";
+    private const string TheirsStage = "3";
+    private const char NulSeparator = '\0';
+    private const char PathSeparator = '\t';
+    private const char FieldSeparator = ' ';
     private const int StashesLookedAt = 10;
-    private const int TheirsStage = 3;
+    private const int PathsPerCall = 64;
 
     private static readonly TimeSpan WriteTimeout = TimeSpan.FromMinutes(1);
     private static readonly string[] StashHashArguments = ["stash", "list", "--format=%H"];
+    private static readonly string[] UnmergedArguments = ["ls-files", "--unmerged", GitOptions.NulTerminated];
 
-    public async Task<bool> IsStashKeptAsync(
+    public async Task<StashHolder?> FindStashAsync(
         RepositoryLocation location,
         IReadOnlyList<StatusEntry> conflicts,
         CancellationToken cancellationToken)
     {
         if (conflicts.Count == 0)
         {
-            return false;
+            return null;
         }
 
         List<string> paths = [.. conflicts.Select(entry => entry.Path)];
-        var stashed = await StashedBlobsAsync(location, paths, cancellationToken).ConfigureAwait(false);
-        var hashes = (await ReadAsync(location, StashHashArguments, cancellationToken).ConfigureAwait(false))
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries)
-            .Take(StashesLookedAt);
+        var stashed = await StashedBlobsAsync(location, cancellationToken).ConfigureAwait(false);
+        var listing = await ReadAsync(location, StashHashArguments, cancellationToken).ConfigureAwait(false);
+        var hashes = listing.Split('\n', StringSplitOptions.RemoveEmptyEntries).Take(StashesLookedAt).ToList();
 
-        foreach (var hash in hashes)
+        for (var index = 0; index < hashes.Count; index++)
         {
-            var tree = await TreeAsync(location, hash, paths, cancellationToken).ConfigureAwait(false);
-            var before = await TreeAsync(location, hash + FirstParent, paths, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (paths.All(path => Holds(tree, before, stashed, path)))
+            if (await HoldsAsync(location, hashes[index], paths, stashed, cancellationToken).ConfigureAwait(false))
             {
-                return true;
+                return new StashHolder($"stash@{{{index}}}", hashes[index]);
             }
         }
 
-        return false;
+        return null;
     }
 
-    public async Task RestoreCommittedAsync(
+    public async Task<bool> RestoreCommittedAsync(
         RepositoryLocation location,
         string path,
         CancellationToken cancellationToken)
     {
+        var unmerged = await UnmergedAsync(location, cancellationToken).ConfigureAwait(false);
+        if (!unmerged.Any(record => record.Path == path))
+        {
+            return false;
+        }
+
         var inHead = await TreeAsync(location, Head, [path], cancellationToken).ConfigureAwait(false);
-        string[] arguments = inHead.Count > 0
+        string[] arguments = inHead.ContainsKey(path)
             ? [LiteralPathspecs, "restore", "--source=HEAD", "--staged", "--worktree", GitOptions.EndOfOptions, path]
             : [LiteralPathspecs, "rm", "--force", "--quiet", GitOptions.EndOfOptions, path];
         var options = new GitRunOptions(Timeout: WriteTimeout);
         await runner.RunAsync(location.CommandPath, arguments, options, cancellationToken).ConfigureAwait(false);
+
+        return true;
     }
 
-    // The stash holds the file when it has the conflict's stashed version, or, for a deletion, dropped it.
-    private static bool Holds(
-        Dictionary<string, string> tree,
-        Dictionary<string, string> before,
+    // The stash holds a file when it has the conflict's stashed version or, for a deletion, dropped it.
+    private async Task<bool> HoldsAsync(
+        RepositoryLocation location,
+        string hash,
+        List<string> paths,
         Dictionary<string, string> stashed,
-        string path)
+        CancellationToken cancellationToken)
     {
-        if (stashed.TryGetValue(path, out var blob))
+        var tree = await TreeAsync(location, hash, paths, cancellationToken).ConfigureAwait(false);
+        List<string> deleted = [.. paths.Where(path => !stashed.ContainsKey(path))];
+        if (paths.Except(deleted).Any(path => !tree.TryGetValue(path, out var held) || held != stashed[path]))
         {
-            return tree.TryGetValue(path, out var held) && held == blob;
+            return false;
         }
 
-        return before.ContainsKey(path) && !tree.ContainsKey(path);
+        if (deleted.Count == 0)
+        {
+            return true;
+        }
+
+        var before = await TreeAsync(location, hash + FirstParent, deleted, cancellationToken).ConfigureAwait(false);
+
+        return deleted.All(path => before.ContainsKey(path) && !tree.ContainsKey(path));
+    }
+
+    // The stashed (theirs) blob of each conflicted path.
+    private async Task<Dictionary<string, string>> StashedBlobsAsync(
+        RepositoryLocation location,
+        CancellationToken cancellationToken)
+    {
+        var unmerged = await UnmergedAsync(location, cancellationToken).ConfigureAwait(false);
+
+        return unmerged
+            .Where(record => record.Stage == TheirsStage)
+            .ToDictionary(record => record.Path, record => record.BlobId, StringComparer.Ordinal);
     }
 
     // "<mode> <object> <stage>\t<path>" per unmerged stage.
-    private async Task<Dictionary<string, string>> StashedBlobsAsync(
+    private async Task<List<UnmergedRecord>> UnmergedAsync(
         RepositoryLocation location,
-        List<string> paths,
         CancellationToken cancellationToken)
     {
-        string[] arguments =
-            [LiteralPathspecs, "ls-files", "--unmerged", GitOptions.NulTerminated, GitOptions.EndOfOptions, .. paths];
-        var listing = await ReadAsync(location, arguments, cancellationToken).ConfigureAwait(false);
-        var blobs = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var record in listing.Split('\0', StringSplitOptions.RemoveEmptyEntries))
+        var listing = await ReadAsync(location, UnmergedArguments, cancellationToken).ConfigureAwait(false);
+        var records = new List<UnmergedRecord>();
+        foreach (var record in listing.Split(NulSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
-            var tab = record.IndexOf('\t', StringComparison.Ordinal);
-            var fields = record[..tab].Split(' ');
-            if (fields[2] == $"{TheirsStage}")
-            {
-                blobs[record[(tab + 1)..]] = fields[1];
-            }
+            var tab = record.IndexOf(PathSeparator, StringComparison.Ordinal);
+            var fields = record[..tab].Split(FieldSeparator);
+            records.Add(new UnmergedRecord(record[(tab + 1)..], fields[1], fields[2]));
         }
 
-        return blobs;
+        return records;
     }
 
     // "<mode> <type> <object>\t<path>" per file.
     private async Task<Dictionary<string, string>> TreeAsync(
         RepositoryLocation location,
         string revision,
-        IReadOnlyList<string> paths,
+        List<string> paths,
         CancellationToken cancellationToken)
     {
-        string[] arguments =
-            [LiteralPathspecs, "ls-tree", "-r", GitOptions.NulTerminated, revision, "--", .. paths];
-        var listing = await ReadAsync(location, arguments, cancellationToken).ConfigureAwait(false);
         var files = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var record in listing.Split('\0', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var batch in paths.Chunk(PathsPerCall))
         {
-            var tab = record.IndexOf('\t', StringComparison.Ordinal);
-            files[record[(tab + 1)..]] = record[..tab].Split(' ')[2];
+            string[] arguments =
+                [LiteralPathspecs, "ls-tree", "-r", GitOptions.NulTerminated, revision, "--", .. batch];
+            var listing = await ReadAsync(location, arguments, cancellationToken).ConfigureAwait(false);
+            foreach (var record in listing.Split(NulSeparator, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var tab = record.IndexOf(PathSeparator, StringComparison.Ordinal);
+                files[record[(tab + 1)..]] = record[..tab].Split(FieldSeparator)[2];
+            }
         }
 
         return files;

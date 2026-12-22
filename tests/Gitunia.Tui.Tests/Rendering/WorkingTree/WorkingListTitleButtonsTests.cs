@@ -114,13 +114,13 @@ public class WorkingListTitleButtonsTests
     }
 
     [Fact]
-    public void GivenAWideList_WhenLayingOutTheResolveChip_ThenItShowsItsKeyAndEndsBeforeTheOtherChips()
+    public void GivenAWideList_WhenLayingOutTheResolveChip_ThenItNamesNoKeyAndEndsBeforeTheOtherChips()
     {
         var resolve = WorkingListTitleButtons.ResolveButton("Unstaged 12", 90, null)!;
         var view = WorkingListTitleButtons.ViewButton(WorkingTreeSection.Unstaged, "Unstaged 12", 90, null)!;
 
         Assert.Equal(DefaultMouseMap.ListResolveButton, resolve.View);
-        Assert.Equal(" <space>gr resolve ", resolve.Label);
+        Assert.Equal("resolve", resolve.Label.Trim());
         Assert.True(resolve.Start + resolve.Width < view.Start);
     }
 

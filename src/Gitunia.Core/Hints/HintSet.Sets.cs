@@ -35,9 +35,6 @@ public static partial class HintSet
     /// </summary>
     public static IReadOnlyList<KeyHint> ForMessageEditing() => MessageEditing;
 
-    /// <summary>The hints while a confirm dialog is open (only its answers act).</summary>
-    public static IReadOnlyList<KeyHint> ForConfirm() => Confirm;
-
     /// <summary>The hints while the file history is open.</summary>
     public static IReadOnlyList<KeyHint> ForFileHistory() => FileHistory;
 

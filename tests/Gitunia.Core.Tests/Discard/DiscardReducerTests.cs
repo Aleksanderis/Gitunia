@@ -30,7 +30,6 @@ public class DiscardReducerTests
 
         return new TheoryData<string, DiscardCommand, DiscardContext, string>
         {
-            { "a conflicted file", new DiscardRequested(Tab), Context(Tree(Conflict("c.txt"))), "conflicted" },
             {
                 "only conflicted files in a range",
                 new DiscardRequested(Tab, new RowRange(0, 1)),

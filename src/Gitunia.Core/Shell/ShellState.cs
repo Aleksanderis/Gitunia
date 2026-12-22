@@ -125,6 +125,10 @@ public sealed record ShellState(
         }
     }
 
+    /// <summary>A question that lists its own keys is open: the confirm dialog or a one-key prompt. The bottom bar
+    /// then names the mode and no key.</summary>
+    public bool HasDialog => Confirm is not null || Prompt is { KeyChoices: not null };
+
     /// <summary>A dialog, prompt or output box is open (the confirm dialog, the prompt, the output overlay).</summary>
     public bool HasModal => Confirm is not null || Prompt is not null || Output is not null;
 

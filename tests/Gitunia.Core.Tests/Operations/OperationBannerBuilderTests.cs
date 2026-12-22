@@ -24,8 +24,7 @@ public class OperationBannerBuilderTests
     {
         var banner = OperationBannerBuilder.Build(Info(RepositoryOperation.Merge, target: "x"), count)!;
 
-        Assert.Equal(hinted, banner.Hint?.Text == "<space>gr open conflict editor");
-        Assert.Equal(hinted, banner.Hint?.ShortText == "<space>gr conflict editor");
+        Assert.Equal(hinted, banner.Hint?.Text == "<space>gr resolve");
     }
 
     [Fact]
@@ -56,7 +55,7 @@ public class OperationBannerBuilderTests
         Assert.Equal(["continue", "abort"], banner.Chips.Select(chip => chip.Label));
         Assert.Equal(
             "MERGING feature/x  3 conflicts  <space>gc continue  <space>ga abort  "
-            + "<space>gr open conflict editor",
+            + "<space>gr resolve",
             banner.PlainText);
     }
 

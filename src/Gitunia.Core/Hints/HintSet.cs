@@ -292,12 +292,6 @@ public static partial class HintSet
         new("Esc", HintVerb.Close, [ActionIds.Cancel]),
     ];
 
-    private static readonly ImmutableArray<KeyHint> Confirm =
-    [
-        new("y", "yes, do it", [ActionIds.ConfirmYes]),
-        new("n/Esc", HintVerb.Cancel, [ActionIds.ConfirmNo, ActionIds.Cancel]),
-    ];
-
     private static readonly ImmutableArray<KeyHint> Blame =
     [
         new("Enter", HintVerb.Select, [ActionIds.BlameShowCommit], HintVerb.Select),

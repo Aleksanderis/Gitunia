@@ -4,4 +4,6 @@ namespace Gitunia.Core.Prompts;
 /// <param name="Key">The key that picks it, such as <c>s</c>.</param>
 /// <param name="Text">How the option is described next to its key.</param>
 /// <param name="Value">What the answer carries when the key is pressed.</param>
-public sealed record PromptKeyChoice(string Key, string Text, string Value);
+/// <param name="IsDestructive">The answer loses something: it does not act on a screen too small to read the
+/// dialog.</param>
+public sealed record PromptKeyChoice(string Key, string Text, string Value, bool IsDestructive = false);

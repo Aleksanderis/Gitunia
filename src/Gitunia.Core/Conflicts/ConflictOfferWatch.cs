@@ -1,5 +1,6 @@
 using Gitunia.Core.Operations;
 using Gitunia.Core.Running;
+using Gitunia.Core.Sync;
 using Gitunia.Core.Workspaces.Tabs;
 
 namespace Gitunia.Core.Conflicts;
@@ -17,13 +18,13 @@ public static class ConflictOfferWatch
         var state = update.State;
         foreach (var effect in update.Effects)
         {
-            if (effect is OperationEffect operation && MayConflict(operation.Kind))
+            if (effect is OperationEffect operation && MayConflict(operation))
             {
                 return new AppUpdate(Mark(state, operation.TabId, true), update.Effects);
             }
         }
 
-        if (command is not IOperationResult result || !MayConflict(result.Kind)
+        if (command is not IOperationResult result
             || state.Workspace.FindTab(result.TabId) is not { MayLeaveConflicts: true })
         {
             return update;
@@ -34,11 +35,12 @@ public static class ConflictOfferWatch
             [.. update.Effects, new CheckConflictsLeftEffect(result.TabId)]);
     }
 
-    private static bool MayConflict(RunningOperationKind kind) =>
-        kind is RunningOperationKind.Integration
+    // Of the sync effects only a pull writes the working tree.
+    private static bool MayConflict(OperationEffect operation) =>
+        operation is PullEffect
+        || operation.Kind is RunningOperationKind.Integration
             or RunningOperationKind.Rebase
-            or RunningOperationKind.Stash
-            or RunningOperationKind.Sync;
+            or RunningOperationKind.Stash;
 
     private static AppState Mark(AppState state, TabId tabId, bool isMarked)
     {

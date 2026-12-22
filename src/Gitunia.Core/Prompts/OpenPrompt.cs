@@ -16,6 +16,8 @@ namespace Gitunia.Core.Prompts;
 /// <param name="ReturnMode">The key mode to restore when the prompt closes.</param>
 /// <param name="ListOnly">The picker has no text field and moves on <c>j/k/h/l</c> as well.</param>
 /// <param name="KeyChoices">The options when one key answers the prompt; null otherwise.</param>
+/// <param name="CancelLabel">What <c>Esc</c> does, when not plain cancel.</param>
+/// <param name="Warning">What cannot be undone, or null.</param>
 public sealed record OpenPrompt(
     string Title,
     string Context,
@@ -27,7 +29,8 @@ public sealed record OpenPrompt(
     KeyMode ReturnMode,
     bool ListOnly = false,
     ImmutableArray<PromptKeyChoice>? KeyChoices = null,
-    string? CancelLabel = null)
+    string? CancelLabel = null,
+    string? Warning = null)
 {
     /// <summary>The text typed so far.</summary>
     public string Text => Field.Text;

@@ -1,6 +1,7 @@
 using Gitunia.Core.Running;
 using Gitunia.Core.Discard;
 using Gitunia.Core.Workspaces.Tabs;
+using Gitunia.Git.Conflicts.Models;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Git.Status.Models;
 
@@ -21,8 +22,12 @@ public sealed record CheckConflictDiscardEffect(TabId TabId, RepositoryLocation 
 /// <param name="TabId">The tab.</param>
 /// <param name="Location">Where the operation runs.</param>
 /// <param name="File">The file the dialog named.</param>
-public sealed record DiscardConflictEffect(TabId TabId, RepositoryLocation Location, StatusEntry File)
-    : OperationEffect(TabId, RunningOperationKind.Discard)
+/// <param name="Stash">The stash the dialog named, null when none holds the changes.</param>
+public sealed record DiscardConflictEffect(
+    TabId TabId,
+    RepositoryLocation Location,
+    StatusEntry File,
+    StashHolder? Stash) : OperationEffect(TabId, RunningOperationKind.Discard)
 {
     /// <inheritdoc />
     public override AppCommand FailedWith(string text) => new DiscardFailed(TabId, text);

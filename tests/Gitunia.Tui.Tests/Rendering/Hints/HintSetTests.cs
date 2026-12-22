@@ -19,9 +19,6 @@ public class HintSetTests
     public static TheoryData<PaneKind> Panes() => [.. Enum.GetValues<PaneKind>()];
 
     // Keys that mean the same on every screen: their label is one word of the closed vocabulary.
-    // Enter on a conflicted file names the editor it opens; the label is shared with WithConflictEditor.
-    private const string ConflictEditorLabel = "conflict editor";
-
     private static readonly string[] SharedKeys =
         ["Esc", "Enter", "j/k/↓/↑", "Ctrl-g", "Ctrl-s", "n/Esc", "↓/↑/Ctrl-j/k"];
 
@@ -31,7 +28,7 @@ public class HintSetTests
         var sets = new List<IReadOnlyList<KeyHint>>
         {
             HintSet.ForDetailChanges(), HintSet.ForGraphComparing(), HintSet.ForMessageEditing(),
-            HintSet.ForConfirm(), HintSet.ForMainline(), HintSet.ForBlameList(), HintSet.ForFileHistory(), HintSet.ForReflogList(),
+            HintSet.ForMainline(), HintSet.ForBlameList(), HintSet.ForFileHistory(), HintSet.ForReflogList(),
             HintSet.ForRebaseEditor(), HintSet.ForConflictVersions(), HintSet.ForConflictVisual(),
             HintSet.ForConflictResult(), HintSet.ForConflictEdit(), HintSet.ForRebaseMessage(),
             HintSet.ForPalette(), HintSet.ForRepeat(RepeatKind.Context),
@@ -47,7 +44,6 @@ public class HintSetTests
 
         var offenders = sets.SelectMany(set => set)
             .Where(hint => SharedKeys.Contains(hint.Keys) && !HintVerb.All.Contains(hint.Description))
-            .Where(hint => hint.Description != ConflictEditorLabel)
             .Select(hint => $"{hint.Keys} {hint.Description}")
             .Distinct()
             .ToList();
@@ -241,9 +237,9 @@ public class HintSetTests
         var hints = HintSet.For(PaneKind.WorkingUnstaged, showsFileContent: false, onConflict: true);
 
         Assert.Equal("Enter", hints[3].Keys);
-        Assert.Equal("conflict editor", hints[3].Description);
+        Assert.Equal(HintVerb.Resolve, hints[3].Description);
         Assert.DoesNotContain(hints, hint => hint.Description == "diff");
-        Assert.DoesNotContain(HintSet.For(PaneKind.WorkingUnstaged), hint => hint.Description == "conflict editor");
+        Assert.DoesNotContain(HintSet.For(PaneKind.WorkingUnstaged), hint => hint.Description == HintVerb.Resolve);
         AssertKeysTriggerActions(hints, KeyMode.Normal, DefaultKeymap.WorkingUnstagedView);
     }
 
@@ -253,7 +249,7 @@ public class HintSetTests
         var hints = HintSet.For(PaneKind.WorkingUnstagedDiff, showsFileContent: false, onConflict: true);
 
         Assert.Equal("<space>gr", hints[3].Keys);
-        Assert.Equal("conflict editor", hints[3].Description);
+        Assert.Equal(HintVerb.Resolve, hints[3].Description);
         AssertKeysTriggerActions(hints, KeyMode.Normal, DefaultKeymap.WorkingUnstagedDiffView);
     }
 
@@ -267,7 +263,7 @@ public class HintSetTests
         var hints = HintSet.WithConflictEditor(HintSet.For(pane));
 
         Assert.Equal("<space>gr", hints[3].Keys);
-        Assert.Equal("conflict editor", hints[3].Description);
+        Assert.Equal(HintVerb.Resolve, hints[3].Description);
         Assert.Equal(HintSet.For(pane).Count + 1, hints.Count);
         AssertKeysTriggerActions(hints, KeyMode.Normal, ViewFor(pane));
     }
@@ -279,7 +275,7 @@ public class HintSetTests
 
         Assert.Equal("<space>em", hints[3].Keys);
         Assert.Equal("mergetool", hints[3].Description);
-        Assert.DoesNotContain(hints, hint => hint.Description is "conflict editor" or "diff");
+        Assert.DoesNotContain(hints, hint => hint.Description is HintVerb.Resolve or "diff");
         AssertKeysTriggerActions(hints, KeyMode.Normal, DefaultKeymap.WorkingUnstagedView);
     }
 
@@ -289,7 +285,7 @@ public class HintSetTests
         var hints = HintSet.For(PaneKind.WorkingUnstagedDiff, showsFileContent: false, onRefusedConflict: true);
 
         Assert.Equal("<space>em", hints[3].Keys);
-        Assert.DoesNotContain(hints, hint => hint.Description == "conflict editor");
+        Assert.DoesNotContain(hints, hint => hint.Description == HintVerb.Resolve);
         AssertKeysTriggerActions(hints, KeyMode.Normal, DefaultKeymap.WorkingUnstagedDiffView);
     }
 
@@ -470,7 +466,6 @@ public class HintSetTests
     public static TheoryData<string> ModalHintSets() =>
         [
             "MessageEditing",
-            "Confirm",
             "Reflog",
             "RebaseEditor",
             "ConflictVersions",
@@ -490,9 +485,6 @@ public class HintSetTests
             case "MessageEditing":
                 AssertKeysTriggerActions(
                     HintSet.ForMessageEditing(), KeyMode.Insert, DefaultKeymap.WorkingMessageView);
-                break;
-            case "Confirm":
-                AssertKeysTriggerActions(HintSet.ForConfirm(), KeyMode.Confirm, DefaultKeymap.ConfirmView);
                 break;
             case "Reflog":
                 AssertKeysTriggerActions(HintSet.ForReflogList(), KeyMode.Normal, DefaultKeymap.ReflogView);

@@ -46,7 +46,7 @@ public static class ScreenComposer
         PaneArrangement? arrangement = null,
         IReadOnlySet<string>? upstreamGoneBranches = null,
         IReadOnlySet<string>? remoteNamedBranches = null,
-        UncommittedChanges? uncommitted = null)
+        GraphLeadingRows? leading = null)
     {
         var lines = new List<StyledLine>(height);
         var bannerRows = BannerRenderer.Rows(model, height);
@@ -106,7 +106,7 @@ public static class ScreenComposer
                 showsCutMarker,
                 upstreamGoneBranches,
                 remoteNamedBranches,
-                uncommitted);
+                leading);
         }
 
         for (var row = ScreenLayout.FrameTop; row < frameHeight - 1; row++)
@@ -261,7 +261,7 @@ public static class ScreenComposer
         bool showsCutMarker,
         IReadOnlySet<string>? upstreamGoneBranches,
         IReadOnlySet<string>? remoteNamedBranches,
-        UncommittedChanges? uncommitted)
+        GraphLeadingRows? leading)
     {
         var showDetail = detail is not null && !rects.Detail.IsEmpty;
         var showDiff = diff is not null && !rects.Diff.IsEmpty;
@@ -280,10 +280,16 @@ public static class ScreenComposer
             for (var offset = 0; offset < graphHeight; offset++)
             {
                 var item = topItem + offset;
-                var commitIndex = item - (uncommitted is null ? 0 : 1);
-                var graphRow = commitIndex < 0 && uncommitted is not null
-                    ? GraphRowRenderer.RenderUncommitted(uncommitted, options, item == selectedItem)
-                    : GraphRowAt(graph, commitIndex, options, item == selectedItem, showsCutMarker);
+                var rows = leading ?? GraphLeadingRows.None;
+                var commitIndex = item - rows.Count;
+                var isSelected = item == selectedItem;
+                var graphRow = rows.KindAt(item) switch
+                {
+                    LeadingRowKind.Conflicts => GraphRowRenderer.RenderConflicts(rows, "Enter", options, isSelected),
+                    LeadingRowKind.Uncommitted =>
+                        GraphRowRenderer.RenderUncommitted(rows.Uncommitted!, options, isSelected),
+                    _ => GraphRowAt(graph, commitIndex, options, isSelected, showsCutMarker),
+                };
                 graphLines.Add(PanePadding.WrapGraph(graphRow, paddingColumns));
             }
 

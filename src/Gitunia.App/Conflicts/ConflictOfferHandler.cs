@@ -31,7 +31,7 @@ public sealed class ConflictOfferHandler(
             async inner => new ConflictDiscardChecked(
                 effect.TabId,
                 effect.File,
-                await leftovers.IsStashKeptAsync(effect.Location, [effect.File], inner).ConfigureAwait(false)),
+                await leftovers.FindStashAsync(effect.Location, [effect.File], inner).ConfigureAwait(false)),
             () => new DiscardCancelled(effect.TabId),
             exception => new DiscardFailed(effect.TabId, FailureText.Reason(exception)),
             host.Post,
@@ -41,18 +41,32 @@ public sealed class ConflictOfferHandler(
     /// <summary>Puts the file back as the commit has it.</summary>
     public void Handle(DiscardConflictEffect effect, CancellationToken token) =>
         tasks.Run(() => EffectWork.RunAsync<AppCommand>(
-            async inner =>
-            {
-                await leftovers.RestoreCommittedAsync(effect.Location, effect.File.Path, inner).ConfigureAwait(false);
-                var text = $"Discarded your local changes to {PrintableText.Of(effect.File.Path)}";
-
-                return new DiscardSucceeded(effect.TabId, text, StatusSeverity.Info, null);
-            },
+            inner => DiscardAsync(effect, inner),
             () => new DiscardCancelled(effect.TabId),
             exception => new DiscardFailed(effect.TabId, FailureText.Reason(exception)),
             result => refresher.RefreshThen(effect.TabId, () => host.Post(result)),
             token,
             host.Post));
+
+    private async Task<AppCommand> DiscardAsync(DiscardConflictEffect effect, CancellationToken token)
+    {
+        var path = effect.File.Path;
+        var name = PrintableText.Of(path);
+        var restored = await leftovers.RestoreCommittedAsync(effect.Location, path, token).ConfigureAwait(false);
+        if (!restored)
+        {
+            var notice = $"{name} is not conflicted any more: {UiTexts.NothingWas("discarded")}";
+
+            return new DiscardSucceeded(effect.TabId, notice, StatusSeverity.Warning, null);
+        }
+
+        var detail = effect.Stash is { } stash
+            ? UndoNotes.Restore($"git restore --source={stash.CommitHash} -- \"{name}\"")
+            : null;
+        var text = $"Discarded your local changes to {name}";
+
+        return new DiscardSucceeded(effect.TabId, text, StatusSeverity.Info, null, detail);
+    }
 
     private void Look(TabId tabId, CancellationToken token)
     {
@@ -69,8 +83,8 @@ public sealed class ConflictOfferHandler(
 
         tasks.Run(async () =>
         {
-            var kept = await leftovers.IsStashKeptAsync(tab.Location, conflicts, token).ConfigureAwait(false);
-            host.Post(new ConflictsLeft(tabId, conflicts.Count, kept));
+            var stash = await leftovers.FindStashAsync(tab.Location, conflicts, token).ConfigureAwait(false);
+            host.Post(new ConflictsLeft(tabId, conflicts.Count, stash is not null));
         });
     }
 }

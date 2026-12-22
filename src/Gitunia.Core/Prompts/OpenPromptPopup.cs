@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Text;
@@ -12,12 +13,7 @@ public static class OpenPromptPopup
     {
         if (prompt.KeyChoices is { } choices && choices.Any(choice => choice.Key == KeyNames.Enter))
         {
-            return PromptPopup.ForDialog(
-                prompt.Title,
-                prompt.Context,
-                [.. choices.Where(choice => choice.Key != KeyNames.Enter).Select(Row)],
-                choices.First(choice => choice.Key == KeyNames.Enter).Text,
-                prompt.CancelLabel ?? HintVerb.Cancel);
+            return Dialog(prompt, choices);
         }
 
         if (prompt.KeyChoices is { } keys)
@@ -45,6 +41,23 @@ public static class OpenPromptPopup
             picker.Rows(),
             prompt.AcceptLabel,
             picker.Candidates.Length > 1);
+    }
+
+    // A dialog that Enter answers: every key is in the footer, the Enter one first.
+    private static PromptPopup Dialog(OpenPrompt prompt, ImmutableArray<PromptKeyChoice> choices)
+    {
+        var others = choices.Where(choice => choice.Key != KeyNames.Enter).ToList();
+        var hints = others.Select((choice, index) => new PromptHint(choice.Key, choice.Text, Row: index));
+
+        return PromptPopup.ForDialog(
+            prompt.Title,
+            prompt.Context,
+            prompt.Warning,
+            [
+                PromptPopup.Accept(choices.First(choice => choice.Key == KeyNames.Enter).Text),
+                .. hints,
+                PromptPopup.Dismiss(prompt.CancelLabel ?? HintVerb.Cancel),
+            ]);
     }
 
     private static string Row(PromptKeyChoice choice) => $"{choice.Key}  {choice.Text}";
