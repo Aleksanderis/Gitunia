@@ -4,7 +4,7 @@ using Gitunia.Core.Workspaces.Repositories;
 
 namespace Gitunia.Core.Shell;
 
-/// <summary>The part of the screen the pane layout works in: the screen less the row of the operation banner and the status bar's second row.</summary>
+/// <summary>The part of the screen the pane layout works in: the screen less the row of the operation banner.</summary>
 public static class FrameExtent
 {
     /// <summary>The screen as the frame sees it while <paramref name="tab"/> shows an operation banner.</summary>
@@ -19,6 +19,6 @@ public static class FrameExtent
 
         var hasBanner = OperationBannerBuilder.IsShown(tab?.Operation);
 
-        return screen with { Height = PaneSizing.FrameHeight(screen.Width, screen.Height, hasBanner) };
+        return screen with { Height = PaneSizing.FrameHeight(screen.Height, hasBanner) };
     }
 }

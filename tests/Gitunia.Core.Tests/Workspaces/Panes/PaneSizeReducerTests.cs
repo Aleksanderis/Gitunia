@@ -233,7 +233,7 @@ public class PaneSizeReducerTests
     {
         var plain = AppReducer.Reduce(
             WithTab(PaneKind.Detail),
-            new ScreenResizedCommand(new ScreenExtent(200, 42), DateTimeOffset.UnixEpoch)).State;
+            new ScreenResizedCommand(new ScreenExtent(120, 42), DateTimeOffset.UnixEpoch)).State;
         var banner = AppReducer.Reduce(
             plain,
             new TabCommand(

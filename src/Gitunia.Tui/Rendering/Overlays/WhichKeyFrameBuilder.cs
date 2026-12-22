@@ -23,11 +23,10 @@ public static class WhichKeyFrameBuilder
         int screenWidth,
         int screenHeight,
         GraphGlyphSet glyphs,
-        bool bannerShown = false,
-        int statusRows = 1)
+        bool bannerShown = false)
     {
         var bannerRows = bannerShown ? 1 : 0;
-        var capacity = screenHeight - ChromeRows - ScreenMargin - statusRows - bannerRows;
+        var capacity = screenHeight - ChromeRows - ScreenMargin - 1 - bannerRows;
         if (capacity < 1 || screenWidth < OverlayBox.MinimumWidth)
         {
             return null;
@@ -74,7 +73,7 @@ public static class WhichKeyFrameBuilder
         }
 
         lines.Add(OverlayBox.Bottom(width, glyphs));
-        var top = ScreenLayout.StatusRow(screenWidth, screenHeight) - bannerRows - lines.Count;
+        var top = ScreenLayout.StatusRow(screenHeight) - bannerRows - lines.Count;
 
         return new OverlayFrame(screenWidth - width, top, lines);
     }

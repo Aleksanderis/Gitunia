@@ -23,13 +23,10 @@ public sealed class PaneGeometry(IPaneChrome chrome, IPaneArrangement arrangemen
 
     /// <summary>Rows the frame and the panes are laid out in: the terminal height less the banner row while an operation
     /// shows it.</summary>
-    public int FrameHeight => ScreenLayout.FrameHeight(ScreenWidth, ScreenHeight, HasBanner);
+    public int FrameHeight => ScreenLayout.FrameHeight(ScreenHeight, HasBanner);
 
     /// <summary>An operation's banner has a row of its own between the frame and the status bar.</summary>
     public bool HasBanner => ScreenLayout.BannerRows(ScreenHeight, arrangement.HasBanner()) > 0;
-
-    /// <summary>Rows of the status bar: two when the key hints need a second row.</summary>
-    public int StatusRows => ScreenLayout.StatusRows(ScreenWidth, ScreenHeight);
 
     /// <summary>The Changes view pane that has focus.</summary>
     public PaneKind WorkingFocus => working.FocusedPane();

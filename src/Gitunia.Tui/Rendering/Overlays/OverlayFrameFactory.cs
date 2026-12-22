@@ -16,7 +16,6 @@ public static class OverlayFrameFactory
     /// <param name="glyphs">The characters to draw rules with.</param>
     /// <param name="bannerShown">Whether the operation banner is drawn above the status bar.</param>
     /// <param name="keys">The keymap lookup for the keys of a dialog's rows; null uses the default keymap.</param>
-    /// <param name="statusRows">Rows of the status bar, which the which-key popup docks above.</param>
     public static OverlayFrame? Create(
         OverlayState state,
         IReadOnlyList<HelpTab> helpTabs,
@@ -26,8 +25,7 @@ public static class OverlayFrameFactory
         int screenHeight,
         GraphGlyphSet glyphs,
         bool bannerShown = false,
-        ChipKeys? keys = null,
-        int statusRows = 1)
+        ChipKeys? keys = null)
     {
         return state.Kind switch
         {
@@ -84,8 +82,7 @@ public static class OverlayFrameFactory
                 screenWidth,
                 screenHeight,
                 glyphs,
-                bannerShown,
-                statusRows),
+                bannerShown),
             _ => null,
         };
     }

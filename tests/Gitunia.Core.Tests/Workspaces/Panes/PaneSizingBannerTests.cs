@@ -21,9 +21,9 @@ public class PaneSizingBannerTests
     [Fact]
     public void GivenABanner_WhenSizingTheArea_ThenTheGraphAreaIsOneRowShorter()
     {
-        var withBanner = PaneSizing.AreaHeight(PaneSizing.FrameHeight(300, 30, true));
+        var withBanner = PaneSizing.AreaHeight(PaneSizing.FrameHeight(30, true));
 
         Assert.Equal(PaneSizing.AreaHeight(30) - 1, withBanner);
-        Assert.Equal(PaneSizing.AreaHeight(5), PaneSizing.AreaHeight(PaneSizing.FrameHeight(300, 5, true)));
+        Assert.Equal(PaneSizing.AreaHeight(5), PaneSizing.AreaHeight(PaneSizing.FrameHeight(5, true)));
     }
 }

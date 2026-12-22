@@ -50,7 +50,7 @@ public sealed class BlameInputTests
         var frame = harness.Input.CurrentFrame()!;
         var first = frame.Lines.Single(line => line.Text.Contains("one"));
         var second = frame.Lines.Single(line => line.Text.Contains("TWO"));
-        Assert.Equal(Height - Gitunia.Core.Workspaces.Panes.PaneSizing.StatusRows(Width, Height), frame.Height);
+        Assert.Equal(Height - 1, frame.Height);
         Assert.Contains("Blame: a.txt @", frame.Lines[0].Text);
         Assert.Contains($"^{repository.Git("rev-parse", "--short=7", "HEAD~1").Trim()}", first.Text);
         Assert.Contains(repository.Head[..7], second.Text);

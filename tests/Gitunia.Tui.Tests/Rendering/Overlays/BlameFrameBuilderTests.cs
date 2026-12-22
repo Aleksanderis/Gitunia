@@ -140,7 +140,7 @@ public sealed class BlameFrameBuilderTests
             Assert.Equal(view, BlameFrameBuilder.ActionAt(line, column + chip.Length - 1, width, Height));
         }
 
-        Assert.Equal(Height - Gitunia.Core.Workspaces.Panes.PaneSizing.StatusRows(width, Height), frame.Lines.Count);
+        Assert.Equal(Height - 1, frame.Lines.Count);
     }
 
     [Fact]

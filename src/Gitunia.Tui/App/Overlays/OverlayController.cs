@@ -85,8 +85,7 @@ public sealed class OverlayController : IActionHandler
             height,
             _services.Config.Glyphs,
             bannerShown,
-            _services.Keys,
-            ScreenLayout.StatusRows(width, height));
+            _services.Keys);
     }
 
     bool IActionHandler.TryExecute(ActionId action, int? count) => Handle(action, count);

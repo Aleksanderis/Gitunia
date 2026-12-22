@@ -31,7 +31,6 @@ public sealed class MainView : IDisposable
     private readonly TabBarView _tabs;
     private readonly PickerView _picker;
     private readonly LineView _status;
-    private readonly LineView _statusSecond;
     private readonly LineView _bottomEdge;
     private readonly LineView _banner;
     private readonly LineView _sidebarFilter;
@@ -81,7 +80,7 @@ public sealed class MainView : IDisposable
         _banner = new LineView(new OperationBannerLine(parts))
         {
             X = 0,
-            Y = Pos.Func(_ => ScreenLayout.BannerRow(geometry.ScreenWidth, geometry.ScreenHeight)),
+            Y = Pos.Func(_ => ScreenLayout.BannerRow(geometry.ScreenHeight)),
             Width = Dim.Fill(),
             Height = Dim.Func(_ => geometry.HasBanner ? 1 : 0),
         };
@@ -114,16 +113,9 @@ public sealed class MainView : IDisposable
         _status = new LineView(new StatusBarLine(content, geometry, glyphs))
         {
             X = 0,
-            Y = Pos.Func(_ => ScreenLayout.StatusRow(geometry.ScreenWidth, geometry.ScreenHeight)),
-            Width = Dim.Fill(),
-            Height = 1,
-        };
-        _statusSecond = new LineView(new StatusBarLine(content, geometry, glyphs, 1))
-        {
-            X = 0,
             Y = Pos.AnchorEnd(1),
             Width = Dim.Fill(),
-            Height = Dim.Func(_ => geometry.StatusRows - 1),
+            Height = 1,
         };
 
         WireGestures();
@@ -239,7 +231,6 @@ public sealed class MainView : IDisposable
         ChromeRefreshed?.Invoke();
         _tabs.SetNeedsDraw();
         _status.SetNeedsDraw();
-        _statusSecond.SetNeedsDraw();
         _picker.SetNeedsDraw();
         _sidebarFilter.SetNeedsDraw();
         _divider.SetNeedsDraw();
@@ -349,8 +340,7 @@ public sealed class MainView : IDisposable
         _detailTitle.Dragged += (column, row) => EdgeDragged?.Invoke(PaneEdge.Bottom, column, row);
         _diffTitle.Dragged += (column, row) => EdgeDragged?.Invoke(PaneEdge.Bottom, column, row);
         _banner.Clicked += OnBannerClicked;
-        _status.Clicked += column => OnStatusClicked(0, column);
-        _statusSecond.Clicked += column => OnStatusClicked(1, column);
+        _status.Clicked += OnStatusClicked;
         _detailTitle.Clicked += OnDetailTitleClicked;
         _diffTitle.Clicked += OnDiffTitleClicked;
         panes.Overlay.LineClicked += line => OverlayLineClicked?.Invoke(line, panes.Overlay.PointerColumn);
@@ -394,7 +384,7 @@ public sealed class MainView : IDisposable
             panes.Window.Add(view);
         }
 
-        panes.Window.Add(_picker, _status, _statusSecond, panes.Overlay, panes.Menu);
+        panes.Window.Add(_picker, _status, panes.Overlay, panes.Menu);
     }
 
     // The history panes and the Changes view panes never show together; the picker covers either one. The panes that appear are
@@ -512,12 +502,11 @@ public sealed class MainView : IDisposable
 
     // A click on the status bar runs the hint under it, like the key; elsewhere on it with an overlay open it is a click
     // outside.
-    private void OnStatusClicked(int row, int column)
+    private void OnStatusClicked(int column)
     {
         var model = _parts.Content.Model();
-        var geometry = _parts.Geometry;
-        var target = ChromeBuilder.StatusTargets(model, geometry.ScreenWidth, geometry.ScreenHeight, _parts.Panes.Content.Glyphs)
-            .FirstOrDefault(hint => hint.Contains(row, column));
+        var target = ChromeBuilder.StatusTargets(model, _parts.Geometry.ScreenWidth, _parts.Panes.Content.Glyphs)
+            .FirstOrDefault(hint => hint.Contains(0, column));
         if (target?.Action is { } action)
         {
             // While an overlay is open the bar shows that overlay's own hints, so the hint runs like its key.
