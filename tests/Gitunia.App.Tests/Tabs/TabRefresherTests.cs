@@ -62,7 +62,7 @@ public class TabRefresherTests
     {
         using var repository = TestRepositories.RebaseConflicted();
         using var harness = await Harness.LoadAsync(repository, start: false);
-        harness.Refresher.Start();
+        await Harness.StartAsync(harness.Refresher);
 
         await harness.Pump.RunUntilAsync(() => harness.Tab.Operation is not null);
 
@@ -81,8 +81,7 @@ public class TabRefresherTests
         repository.Commit("root", new TestFile("a.txt", "1"));
         repository.WriteFile("a.txt", "changed");
         using var harness = await Harness.LoadAsync(repository, start: false);
-        harness.Refresher.Start();
-        await harness.Refresher.WatchingReady;
+        await Harness.StartAsync(harness.Refresher);
         await harness.Pump.RunUntilAsync(() => harness.Tab.Status!.IsDirty);
         var heard = 0;
         harness.Session.StatusRead += () => heard++;
@@ -628,6 +627,17 @@ public class TabRefresherTests
             Session.Dispose();
         }
 
+        /// <summary>
+        /// Starts the refresher and waits for its watchers: they are created on a pool thread, and a change made before
+        /// they exist raises no event (#1598).
+        /// </summary>
+        public static Task StartAsync(TabRefresher refresher)
+        {
+            refresher.Start();
+
+            return refresher.WatchingReady.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        }
+
         private static Task RunInitialLoadAsync(RepositoryLocation location, TabSession session, Dispatcher host, StatusReporter statuses) =>
             TestGit.Services.RepositoryLoader.RunAsync(location, session, host, statuses, InlineUi.Instance, session.Cancellation.Token);
 
@@ -677,7 +687,7 @@ public class TabRefresherTests
             refresher.GraphReloaded += reloads.Add;
             if (start)
             {
-                refresher.Start();
+                await StartAsync(refresher);
             }
 
             return new Harness(host, tabId, session, refresher, pump, reloads, () => Volatile.Read(ref ran), () => RunInitialLoadAsync(location, session, host, statuses));
