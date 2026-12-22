@@ -9,6 +9,7 @@ using Gitunia.Core.Workspaces;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Platform;
 using Gitunia.Platform.Terminal;
+using Gitunia.Tui.App.Clipboard;
 using Gitunia.Tui.App.Shell;
 using Terminal.Gui.Drivers;
 using Terminal.Gui.Input;
@@ -88,6 +89,31 @@ public sealed class EditorShellTests : IDisposable
         var listed = entries.Select(entry => entry.Action).ToList();
         Assert.Contains(ActionIds.ConflictEditorRedo, listed);
         Assert.Contains(ActionIds.ConflictEditorRecreate, listed);
+    }
+
+    [Fact]
+    public void GivenSelectedTextInThePaletteFilter_WhenCtrlXArrives_ThenTheFieldCutsIt()
+    {
+        var fields = new FieldClipboard(
+            _shell.Screen.View,
+            _shell.Foundation.Clipboard,
+            _shell.Foundation.Paster,
+            _shell.Keys.Keys,
+            _shell.Overlays.KeyFocus);
+        // A field is on screen only once the views have a size.
+        _shell.Foundation.Panes.Window.Frame = new System.Drawing.Rectangle(0, 0, 150, 46);
+        _shell.Foundation.Panes.Window.Layout();
+        _shell.Keys.Input.OnKeyDown(null, new Key(':'));
+        _shell.Keys.Input.OnKeyDown(null, Key.A);
+        _shell.Keys.Input.OnKeyDown(null, Key.B);
+        _shell.Keys.Input.OnKeyDown(null, Key.CursorLeft.WithShift);
+
+        var isTaken = fields.TryHandle(Key.X.WithCtrl);
+
+        Assert.True(isTaken);
+        Assert.Equal("b", _shell.Foundation.Clipboard.LastCopied);
+        Assert.Equal("a", _shell.Overlays.Store.State.Palette?.Query);
+        Assert.False(fields.TryHandle(Key.C.WithCtrl));
     }
 
     private void Press(ActionId action) =>
