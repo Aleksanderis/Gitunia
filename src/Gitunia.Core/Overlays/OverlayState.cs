@@ -18,6 +18,7 @@ namespace Gitunia.Core.Overlays;
 /// <param name="MenuAnchor">Where the actions menu hangs while it is open (the row it was opened on).</param>
 /// <param name="HelpFilterField">What was typed in the help filter (<c>/</c>) and its caret; empty text when the help is not filtered.</param>
 /// <param name="IsEditingHelpFilter">The filter line is taking typed text.</param>
+/// <param name="IsHelpBasics">The help shows its first screen, the basic keys; false for the full pages.</param>
 /// <param name="MenuTitle">The title of the open menu; null for the default <c>Actions</c>.</param>
 public sealed record OverlayState(
     OverlayKind Kind,
@@ -31,7 +32,8 @@ public sealed record OverlayState(
     string? MenuTitle = null,
     int HelpTab = 0,
     TextField? HelpFilterField = null,
-    bool IsEditingHelpFilter = false)
+    bool IsEditingHelpFilter = false,
+    bool IsHelpBasics = false)
 {
     /// <summary>What was typed in the help filter and its caret.</summary>
     public TextField HelpFilterField { get; init; } = HelpFilterField ?? new TextField();
@@ -44,7 +46,7 @@ public sealed record OverlayState(
     public bool IsOpen => Kind != OverlayKind.None;
 
     public static OverlayState OpenHelp(string view, KeyMode returnMode) =>
-        new(OverlayKind.Help, view, 0, null, null, returnMode, false);
+        new(OverlayKind.Help, view, 0, null, null, returnMode, false, IsHelpBasics: true);
 
     public static OverlayState OpenMessages(KeyMode returnMode) =>
         new(OverlayKind.Messages, string.Empty, 0, null, null, returnMode, false);
@@ -72,6 +74,10 @@ public sealed record OverlayState(
 
     /// <summary>Shows another help tab, from its first line.</summary>
     public OverlayState ShowHelpTab(int tab) => this with { HelpTab = Math.Max(0, tab), HelpScroll = 0 };
+
+    /// <summary>Switches the help between its basic keys and the full pages (from the first line of the first page).</summary>
+    public OverlayState ToggleHelpBasics() =>
+        this with { IsHelpBasics = !IsHelpBasics, HelpTab = 0, HelpScroll = 0 };
 
     /// <summary>True while the help shows the filtered rows or the filter line takes text.</summary>
     public bool IsHelpFiltered => Kind == OverlayKind.Help && (HelpFilter.Length > 0 || IsEditingHelpFilter);

@@ -102,6 +102,7 @@ internal static class ActionLevels
             ["graph.jump-to-head"] = CommandLevel.Everyday,
             ["graph.jump-to-ref"] = CommandLevel.Everyday,
             ["graph.open-details"] = CommandLevel.Everyday,
+            ["help.more"] = CommandLevel.Everyday,
             ["help.scroll-down"] = CommandLevel.Everyday,
             ["help.scroll-half-page-down"] = CommandLevel.Everyday,
             ["help.scroll-half-page-up"] = CommandLevel.Everyday,

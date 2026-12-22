@@ -9,6 +9,7 @@ using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Git.History.Models;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Screen;
+using Gitunia.Tui.Rendering.Styling;
 using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Hints;
@@ -80,25 +81,6 @@ public class HintSetTests
         }
     }
 
-    [Theory]
-    [InlineData(PaneKind.Detail, "<space>gb")]
-    [InlineData(PaneKind.Detail, "<space>H")]
-    [InlineData(PaneKind.WorkingUnstaged, "<space>gb")]
-    [InlineData(PaneKind.WorkingUnstaged, "<space>H")]
-    [InlineData(PaneKind.WorkingStaged, "<space>gb")]
-    [InlineData(PaneKind.WorkingStaged, "<space>H")]
-    [InlineData(PaneKind.Diff, "<space>L")]
-    [InlineData(PaneKind.WorkingUnstagedDiff, "<space>L")]
-    [InlineData(PaneKind.WorkingStagedDiff, "<space>L")]
-    public void GivenAPaneWhereHistoryOrBlameWorks_WhenListingItsHints_ThenTheKeyIsShownAtDefaultLevel(
-        PaneKind pane,
-        string keys)
-    {
-        var hints = HintSet.Limit(HintSet.For(pane), StatusBarHintMode.Full, CommandLevel.Everyday);
-
-        Assert.Contains(hints, hint => hint.Keys == keys);
-    }
-
     [Fact]
     public void GivenALineRange_WhenAskingForLineHistoryHints_ThenTheFirstHintNamesTheRange()
     {
@@ -148,39 +130,32 @@ public class HintSetTests
     }
 
     [Theory]
-    [InlineData(PaneKind.Graph, "gg/G")]
+    [InlineData(PaneKind.Graph, "<space>")]
     [InlineData(PaneKind.Sidebar, "/")]
     [InlineData(PaneKind.Detail, "Enter")]
     [InlineData(PaneKind.Diff, "<space>v")]
     [InlineData(PaneKind.WorkingUnstaged, "<space>c")]
     [InlineData(PaneKind.WorkingStaged, "<space>c")]
     [InlineData(PaneKind.WorkingUnstagedDiff, "]c/[c")]
-    [InlineData(PaneKind.WorkingStagedDiff, "<space>v")]
+    [InlineData(PaneKind.WorkingStagedDiff, "]c/[c")]
     public void GivenAPane_WhenAskingForHints_ThenTheyMentionThatPanesKeys(PaneKind pane, string expectedKeys)
     {
         Assert.Contains(HintSet.For(pane), hint => hint.Keys == expectedKeys);
     }
 
-    [Theory]
-    [InlineData(PaneKind.Graph)]
-    [InlineData(PaneKind.Diff)]
-    [InlineData(PaneKind.Detail)]
-    [InlineData(PaneKind.WorkingUnstaged)]
-    [InlineData(PaneKind.WorkingStaged)]
-    [InlineData(PaneKind.WorkingUnstagedDiff)]
-    [InlineData(PaneKind.WorkingStagedDiff)]
-    public void GivenAPaneWithTheQuickJump_WhenAskingForHints_ThenTheyOfferIt(PaneKind pane)
+    [Fact]
+    public void GivenTheGraph_WhenAskingForHints_ThenTheyShowHowToOpenTheWorkingTree()
     {
-        Assert.Contains(HintSet.For(pane), hint => hint.Keys == "<space>j" && hint.Actions.Contains(ActionIds.QuickJump));
+        Assert.Contains(HintSet.For(PaneKind.Graph), hint => hint.Keys == "<space>s" && hint.Description == "Changes view");
     }
 
     [Theory]
-    [InlineData(PaneKind.Graph)]
-    [InlineData(PaneKind.Sidebar)]
-    [InlineData(PaneKind.Detail)]
-    public void GivenAHistoryPane_WhenAskingForHints_ThenTheyShowHowToOpenTheWorkingTree(PaneKind pane)
+    [MemberData(nameof(Panes))]
+    public void GivenAPane_WhenAskingForHints_ThenOnlyAFewEssentialKeysFollowHelpCommandsAndQuit(PaneKind pane)
     {
-        Assert.Contains(HintSet.For(pane), hint => hint.Keys == "<space>s" && hint.Description == "Changes view");
+        // The bar stays on one row at every size (#1588): the rest is in the help and the which-key popup.
+        Assert.InRange(HintSet.For(pane).Count, 4, 3 + 5);
+        Assert.Equal("?", HintSet.For(pane)[0].Keys);
     }
 
     [Theory]
@@ -203,7 +178,6 @@ public class HintSetTests
 
         Assert.Contains(hints, hint => hint.Keys == "<space>=" && hint.Description == "move mark");
         Assert.Contains(hints, hint => hint.Keys == "Esc" && hint.Description == HintVerb.Cancel);
-        Assert.Contains(hints, hint => hint.Keys == "gg/G");
         AssertKeysTriggerActions(hints, KeyMode.Normal, DefaultKeymap.GraphView);
     }
 
@@ -214,7 +188,6 @@ public class HintSetTests
 
         string[] diffOnly = ["hunk", "file", "context", "whole file", "side by side", "ignore space"];
         Assert.DoesNotContain(hints, hint => diffOnly.Contains(hint.Description));
-        Assert.Contains(hints, hint => hint.Description == "copy file");
         Assert.Equal(HintSet.For(PaneKind.Diff), HintSet.For(PaneKind.Diff, showsFileContent: false));
     }
 
@@ -327,8 +300,6 @@ public class HintSetTests
 
     [Theory]
     [InlineData(PaneKind.Diff)]
-    [InlineData(PaneKind.WorkingUnstagedDiff)]
-    [InlineData(PaneKind.WorkingStagedDiff)]
     public void GivenADiffPane_WhenAskingForHints_ThenTheViewOptionsAreOneGroupHintAndTheirKeysStayBound(PaneKind pane)
     {
         var hints = HintSet.For(pane);
@@ -359,8 +330,19 @@ public class HintSetTests
 
         var text = StatusText(model);
 
-        Assert.Contains("Ctrl-d/u page", text, StringComparison.Ordinal);
+        Assert.Contains("j/k move", text, StringComparison.Ordinal);
         Assert.DoesNotContain('^', text);
+    }
+
+    [Fact]
+    public void GivenTheStatusBar_WhenDrawingTheHints_ThenHelpIsAFilledChipAndNoOtherHintIs()
+    {
+        var model = new ScreenModel("repo", null, 1, 1, "NORMAL", string.Empty, 1, 1, false, string.Empty, Hints: HintSet.For(PaneKind.Graph));
+
+        var segments = ChromeBuilder.Status(model, 120, GraphGlyphSet.Unicode).Segments;
+
+        var chips = segments.Where(segment => segment.Role == SegmentRole.StatusMode).Select(segment => segment.Text).ToList();
+        Assert.Equal([" NORMAL ", " ? help "], chips);
     }
 
     [Theory]
@@ -371,7 +353,8 @@ public class HintSetTests
 
         var text = string.Concat(ChromeBuilder.Status(model, 80, GraphGlyphSet.Unicode).Segments.Select(segment => segment.Text));
 
-        Assert.Contains("? help  : commands", text, StringComparison.Ordinal);
+        Assert.Contains("? help ", text, StringComparison.Ordinal);
+        Assert.Contains(": commands", text, StringComparison.Ordinal);
     }
 
     [Theory]

@@ -6,7 +6,9 @@ namespace Gitunia.Tui.Rendering.Styling;
 /// <summary>One entry of a hint row: the key text (bold) and what it does; an empty key is a plain note.</summary>
 /// <param name="Keys">The key text, such as <c>Enter</c> or <c>j/k</c>; empty for a plain note.</param>
 /// <param name="Label">What the key does.</param>
-public readonly record struct HintItem(string Keys, string Label)
+/// <param name="IsChip">Drawn as a filled chip (the mode chip's look) instead of key and label: the help hint of the
+/// status bar, the most prominent one (#1588).</param>
+public readonly record struct HintItem(string Keys, string Label, bool IsChip = false)
 {
     /// <summary>The text as drawn: the key, a space, the label.</summary>
     public string Text => Keys.Length == 0 ? Label : $"{Keys} {Label}";
@@ -26,6 +28,11 @@ public static class HintBar
     /// <param name="hints">The declared hints.</param>
     public static IEnumerable<HintItem> Items(IEnumerable<KeyHint> hints) =>
         hints.Select(hint => new HintItem(hint.Keys, hint.Description));
+
+    /// <summary>The items of the status bar: like <see cref="Items"/>, with the help hint as a chip.</summary>
+    /// <param name="hints">The declared hints.</param>
+    public static IEnumerable<HintItem> StatusItems(IEnumerable<KeyHint> hints) =>
+        hints.Select(hint => new HintItem(hint.Keys, hint.Description, hint.Actions.Contains(ActionIds.HelpShow)));
 
     /// <summary>Appends <paramref name="items"/> separated by <paramref name="gap"/>, starting with a one-column
     /// margin.</summary>
@@ -55,6 +62,13 @@ public static class HintBar
         if (item.Keys.Length == 0)
         {
             builder.Append(item.Label, SegmentRole.Status);
+            return;
+        }
+
+        if (item.IsChip)
+        {
+            builder.Append($" {item.Keys} {item.Label} ", SegmentRole.StatusMode);
+
             return;
         }
 

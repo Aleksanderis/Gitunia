@@ -508,6 +508,7 @@
   { "action": "palette.next", "view": "ContextMenu", "modes": ["Normal"], "keys": ["j", "Down", "Ctrl-j"] },
   { "action": "palette.previous", "view": "ContextMenu", "modes": ["Normal"], "keys": ["k", "Up", "Ctrl-k"] },
   { "action": "command.execute", "view": "ContextMenu", "modes": ["Normal"], "keys": ["Enter", "Ctrl-l"] },
+  { "action": "help.more", "view": "Help", "modes": ["Normal"], "keys": ["m"] },
   { "action": "help.search", "view": "Help", "modes": ["Normal"], "keys": ["/"] },
   { "action": "help.tab-next", "view": "Help", "modes": ["Normal"], "keys": ["Tab", "j", "Down"] },
   { "action": "help.tab-previous", "view": "Help", "modes": ["Normal"], "keys": ["Shift-Tab", "k", "Up"] },

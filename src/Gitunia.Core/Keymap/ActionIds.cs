@@ -120,6 +120,8 @@ public static class ActionIds
 
     public static ActionId GraphOpenDetails { get; } = new("graph.open-details");
 
+    public static ActionId HelpMore { get; } = new("help.more");
+
     public static ActionId HelpSearch { get; } = new("help.search");
 
     public static ActionId HelpScrollDown { get; } = new("help.scroll-down");

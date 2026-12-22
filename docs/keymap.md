@@ -646,6 +646,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 
 | Keys | Modes | Action | What |
 |---|---|---|---|
+| `m` | Normal | `help.more` | Switch between the basic keys and all keys |
 | `/` | Normal | `help.search` | Filter the help rows by key, title or action id |
 | `Tab` `j` `Down` | Normal | `help.tab-next` | Next help section |
 | `Shift-Tab` `k` `Up` | Normal | `help.tab-previous` | Previous help section |

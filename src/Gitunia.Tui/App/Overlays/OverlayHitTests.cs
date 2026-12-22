@@ -74,6 +74,7 @@ public sealed class OverlayHitTests(OverlayStore store, OverlayController overla
         var size = chrome.ScreenSize;
         if (state.Kind == OverlayKind.Help
             && !state.IsHelpFiltered
+            && !state.IsHelpBasics
             && HelpFrameBuilder.TabAt(store.HelpTabs, state.HelpTab, size.Width, size.Height, frameLine, frameColumn)
                 is { } index)
         {

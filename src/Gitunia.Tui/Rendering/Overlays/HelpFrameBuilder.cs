@@ -100,7 +100,8 @@ public static class HelpFrameBuilder
         GraphGlyphSet glyphs,
         string? title = null,
         TextField? filter = null,
-        bool isEditingFilter = false)
+        bool isEditingFilter = false,
+        bool isBasics = false)
     {
         var rowCount = VisibleRows(tabs, tab, screenWidth, screenHeight);
         if (rowCount == 0)
@@ -135,7 +136,8 @@ public static class HelpFrameBuilder
             isEditingFilter,
             tabs.Count > 1,
             HasMenu(tabs, screenWidth),
-            content.Count > rowCount);
+            content.Count > rowCount,
+            isBasics);
         var targets = new List<FrameTarget>();
         lines.Add(OverlayBox.Hints(hints, targets, lines.Count, width, glyphs, lead));
         lines.Add(OverlayBox.Bottom(width, glyphs));

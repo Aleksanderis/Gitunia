@@ -31,6 +31,7 @@ public class FooterHintClickTests
         "file-history",
         "blame",
         "palette",
+        "help-basics",
         "mainline",
         "prompt-text",
         "prompt-filter",
@@ -199,6 +200,17 @@ public class FooterHintClickTests
                 24,
                 GraphGlyphSet.Unicode)!,
             HintSet.ForPalette()),
+        "help-basics" => OfFooter(
+            HelpFrameBuilder.Build(
+                [HelpBasics.Build(DefaultKeymap.Create())],
+                0,
+                DefaultKeymap.GraphView,
+                0,
+                100,
+                30,
+                GraphGlyphSet.Unicode,
+                isBasics: true)!,
+            HintSet.ForHelp(false, false, false, false, false, isBasics: true)),
         "mainline" => OfFooter(
             MainlineFrameBuilder.Build("Revert merge", ["aaaaaaa main", "bbbbbbb topic"], 100, 24, GraphGlyphSet.Unicode, 2)!,
             HintSet.ForMainline()),

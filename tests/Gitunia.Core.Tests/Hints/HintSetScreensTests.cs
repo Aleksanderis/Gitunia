@@ -112,6 +112,25 @@ public class HintSetScreensTests
     }
 
     [Fact]
+    public void GivenTheBasicHelpScreen_WhenReadingTheHints_ThenMoreKeysIsFirstAndBothKeysAreBound()
+    {
+        var hints = HintSet.ForHelp(false, false, false, false, false, isBasics: true);
+
+        Assert.Equal(["m", "Esc"], hints.Select(hint => hint.Keys));
+        Assert.Equal("more keys", hints[0].Description);
+        AssertBound(hints, KeyMode.Normal, DefaultKeymap.HelpView);
+    }
+
+    [Fact]
+    public void GivenTheFullHelpScreen_WhenReadingTheHints_ThenTheWayBackToTheBasicsIsOffered()
+    {
+        var hints = HintSet.ForHelp(false, false, true, true, true);
+
+        Assert.Contains(hints, hint => hint.Keys == "m" && hint.Actions.Contains(ActionIds.HelpMore));
+        Assert.DoesNotContain(HintSet.ForHelp(true, true, false, false, false), hint => hint.Keys == "m");
+    }
+
+    [Fact]
     public void GivenTheReflog_WhenItsSearchOrPickerIsOpen_ThenTheHintsAreTheVariantOfThatState()
     {
         var list = new ReflogState(Tab, "HEAD", "HEAD", []);

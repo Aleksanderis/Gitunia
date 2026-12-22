@@ -51,6 +51,9 @@ public sealed class OverlayStore
     /// <summary>The pages the help, the messages list and the output box show.</summary>
     public IReadOnlyList<HelpTab> HelpTabs { get; set; } = [];
 
+    /// <summary>The first screen of the help: the basic keys only.</summary>
+    public HelpTab? HelpBasics { get; set; }
+
     /// <summary>The overlay state, with the shell's confirm dialog and output box already in it.</summary>
     public OverlayState State
     {

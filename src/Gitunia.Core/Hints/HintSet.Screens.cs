@@ -190,8 +190,24 @@ public static partial class HintSet
         bool isEditingFilter,
         bool hasTabs,
         bool hasMenu,
-        bool scrolls)
+        bool scrolls,
+        bool isBasics = false)
     {
+        if (isBasics)
+        {
+            List<KeyHint> basics =
+            [
+                new("m", "more keys", [ActionIds.HelpMore]),
+                new("Esc", HintVerb.Close, [ActionIds.Cancel]),
+            ];
+            if (scrolls)
+            {
+                basics.Add(new(string.Empty, "list keys scroll", []));
+            }
+
+            return basics;
+        }
+
         var hints = new List<KeyHint>
         {
             new("Esc", isFiltered ? HintVerb.Clear : HintVerb.Close, [ActionIds.Cancel]),
@@ -209,6 +225,11 @@ public static partial class HintSet
         if (scrolls)
         {
             hints.Add(new(string.Empty, "list keys scroll", []));
+        }
+
+        if (!isEditingFilter)
+        {
+            hints.Add(new("m", "basic keys", [ActionIds.HelpMore]));
         }
 
         return hints;

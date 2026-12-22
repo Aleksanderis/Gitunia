@@ -358,3 +358,7 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 **UI:** `theme = auto` asks Windows Terminal for its colours too (#1549, owner; supersedes "Windows is not asked" of #1548): all 18 queries answer there, and a live scheme change not being picked up is accepted. Other Windows terminals stay on the 16 named colours (conhost gives no reliable answer).
 
 **UI:** Blame's switches follow the diff (#1583, owner, supersedes the Alt-w/Alt-m/Alt-c keys and chips of #1117): `<space>vi`/`vm`/`vo` and the `view ▾` dropdown (`<space>vv`); actions a screen offers for its line are key-and-label chips, never a key at one edge and a sentence at the other.
+
+## 2026-12-22
+
+**UI:** The status bar stays on one row; hint overflow is solved by fewer hints and a simpler help, not a second row (#1588, owner; supersedes the two-row prototype of PR #1590): a pane lists at most five own hints after `? help  : commands  q quit`, `? help` is a filled chip, and `?` opens a first screen of about ten basic keys that fits 80x24, with the full keymap behind `m` ("More keys"). Why: a second row looked misaligned and half empty on tall screens, and the help's 17 sections frightened newcomers. Arrows are named only where they work (`Up`/`Down` as `j`/`k`).

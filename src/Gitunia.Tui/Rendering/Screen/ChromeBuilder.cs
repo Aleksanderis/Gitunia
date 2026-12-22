@@ -167,7 +167,7 @@ public static class ChromeBuilder
 
     private static void AppendHints(LineBuilder builder, IReadOnlyList<KeyHint> hints, List<HintSpan>? spans)
     {
-        var drawn = HintBar.Append(builder, HintBar.Items(hints), HintGap);
+        var drawn = HintBar.Append(builder, HintBar.StatusItems(hints), HintGap);
         spans?.AddRange(drawn);
     }
 

@@ -65,7 +65,7 @@ Gitunia looks for a newer release in the background, at most once a day (the ans
 - `Ctrl-t` opens the picker: type to filter or type a path, `Enter` opens, `Esc` closes.
 - Picker keys: `Alt-c` clone, `Alt-i` init, `Alt-p` pin, `Alt-d` forget.
 - Tabs: `L` / `H` (Shift-l / Shift-h, or `gt` / `gT`), `Alt-1`..`Alt-9`, `Ctrl-w c` closes. `<space>o <` / `<space>o>` move the active tab one place left or right (`2<space>o>` moves two); with the mouse, press a tab and drag it along the row (`Esc` or releasing outside the row cancels). A plain click still switches. The order is kept in the session.
-- Lost? `?` shows the keys of the current view, `:` opens the command palette, `q` quits.
+- Lost? `?` shows the ten keys to start with (`m` there opens every key of the current view), `:` opens the command palette, `q` quits.
 
 ## The screen
 
@@ -76,7 +76,7 @@ Gitunia looks for a newer release in the background, at most once a day (the ans
 
 | Key | Does |
 |---|---|
-| `?` | Keys of the focused view |
+| `?` | Basic keys; `m` there: all keys of the focused view |
 | `:` or `Ctrl-p` | Command palette |
 | `<space>,` | Settings and full key reference |
 | `<space>*` | Cycle command level (hides rarer commands) |

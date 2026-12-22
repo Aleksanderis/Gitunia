@@ -67,7 +67,7 @@ gitunia                 # restore the last session, or show the repository picke
 gitunia ~/Projects/foo  # open a repository (any subfolder resolves to its root)
 ```
 
-In the picker type to filter or type a path. `Enter` opens it in a tab. `?` shows the keys of the current view, `:` opens the command palette, `q` quits.
+In the picker type to filter or type a path. `Enter` opens it in a tab. `?` shows the basic keys (`m` there: every key of the current view), `:` opens the command palette, `q` quits.
 
 ## Docs
 

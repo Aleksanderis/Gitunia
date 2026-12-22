@@ -470,7 +470,7 @@ public class OverlayFrameTests
                 "│  <space>brI │ Interactive rebase from the root commit          │",
                 "│             │ (selection ignored)                              │",
                 "│  <space>brf │ Fix up the commit into the one before it (asks   │",
-                "│ 1-18/65  Esc close  Tab next tab  list keys scroll             │",
+                "│ 1-18/65  Esc close  Tab next tab  list keys scroll  m basic ke…│",
                 "╰────────────────────────────────────────────────────────────────╯"),
             Text(frame));
     }

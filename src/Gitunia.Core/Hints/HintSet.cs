@@ -10,7 +10,8 @@ namespace Gitunia.Core.Hints;
 
 /// <summary>
 /// The key hints the status bar shows for the focused pane and for the repository picker. Help, commands and back
-/// come first so a narrow terminal cuts the pane's own hints, not those.
+/// come first so a narrow terminal cuts the pane's own hints, not those. A pane lists only a few essential keys; the
+/// rest is in the help (#1588).
 /// </summary>
 public static partial class HintSet
 {
@@ -36,27 +37,19 @@ public static partial class HintSet
         MergetoolLabel,
         [ActionIds.ToolMergetool]);
 
-    // Ctrl-h/j/k/l move between panes in every view; bare h/j/k/l act inside the pane (ux.md, "Moving focus").
-    private static readonly KeyHint PaneMove = new(
-        "Ctrl-h/j/k/l",
-        "pane",
-        [ActionIds.PaneFocusLeft, ActionIds.PaneFocusDown, ActionIds.PaneFocusUp, ActionIds.PaneFocusRight]);
-
     // A hint without actions names a chord group (the which-key popup lists its continuations): the test checks the
     // keymap binds something below the prefix instead of one action per key.
+    // The leader key: the which-key popup lists what follows it (#1588). A chord group, so no action.
+    private static readonly KeyHint WhichKeyMenu = new("<space>", "menu", []);
+
     private static readonly KeyHint ViewOptions = new("<space>v", "view options", []);
 
     private static readonly ImmutableArray<KeyHint> Graph =
     [
         .. Pinned,
         new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
+        WhichKeyMenu,
         new("<space>s", "Changes view", [ActionIds.WorkingTreeToggle]),
-        new("gg/G", "top/end", [ActionIds.ListTop, ActionIds.ListBottom]),
-        new("Ctrl-d/u", "page", [ActionIds.ListHalfPageDown, ActionIds.ListHalfPageUp]),
-        new("<space>h", "HEAD", [ActionIds.GraphJumpToHead]),
-        new("<space>j", "quick jump", [ActionIds.QuickJump]),
-        new("Ctrl-t", "repositories", [ActionIds.PickerOpen]),
-        PaneMove,
     ];
 
     private static readonly ImmutableArray<KeyHint> GraphComparing =
@@ -71,32 +64,22 @@ public static partial class HintSet
     [
         .. Pinned,
         new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
-        new("<space>s", "Changes view", [ActionIds.WorkingTreeToggle]),
         new("l/Enter", "expand", [ActionIds.SidebarExpand, ActionIds.SidebarActivate]),
-        new("h", "collapse", [ActionIds.SidebarCollapse]),
         new("/", "filter", [ActionIds.SidebarFilter]),
-        new("Ctrl-t", "repositories", [ActionIds.PickerOpen]),
-        PaneMove,
     ];
 
     private static readonly ImmutableArray<KeyHint> Detail =
     [
         .. Pinned,
         new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
-        new("<space>s", "Changes view", [ActionIds.WorkingTreeToggle]),
-        new("]/[", "tabs", [ActionIds.DetailNextTab, ActionIds.DetailPreviousTab]),
         new("Enter", HintVerb.Open, [ActionIds.DetailOpenDiff]),
-        new("<space>H", "file history", [ActionIds.FileHistoryOpen]),
-        new("<space>gb", "blame", [ActionIds.BlameOpen]),
-        new("<space>j", "quick jump", [ActionIds.QuickJump]),
+        new("]/[", "tabs", [ActionIds.DetailNextTab, ActionIds.DetailPreviousTab]),
         new("Esc", HintVerb.Back, [ActionIds.NavigateBack]),
-        PaneMove,
     ];
 
     private static readonly ImmutableArray<KeyHint> DetailChanges =
     [
         .. Detail,
-        new("za", "fold", [ActionIds.DetailToggleFolder]),
         ViewOptions,
     ];
 
@@ -105,13 +88,9 @@ public static partial class HintSet
         .. Pinned,
         new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
         new("]c/[c", "hunk", [ActionIds.DiffNextHunk, ActionIds.DiffPreviousHunk]),
-        new("]f/[f", "file", [ActionIds.DiffNextFile, ActionIds.DiffPreviousFile]),
         new("/", "search", [ActionIds.DiffSearchOpen]),
-        new("<space>L", "line history", [ActionIds.LineHistoryOpen]),
         ViewOptions,
         new("Esc", HintVerb.Back, [ActionIds.NavigateBack]),
-        new("<space>j", "quick jump", [ActionIds.QuickJump]),
-        PaneMove,
     ];
 
     private static readonly ImmutableArray<KeyHint> FileContent =
@@ -119,33 +98,13 @@ public static partial class HintSet
         .. Pinned,
         new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
         new("/", "search", [ActionIds.DiffSearchOpen]),
-        new("<space>j", "quick jump", [ActionIds.QuickJump]),
-        new("<space>vw", "wrap", [ActionIds.DiffToggleWrap]),
-        new("y", "copy line", [ActionIds.DiffCopyLine]),
-        new("Y", "copy file", [ActionIds.DiffCopyFile]),
         new("Esc", HintVerb.Back, [ActionIds.NavigateBack]),
-        PaneMove,
     ];
-
-    private static readonly KeyHint PaneJumps = new(
-        "<space>1/2/3/4",
-        "panes",
-        [
-            ActionIds.WorkingTreeFocusUnstaged,
-            ActionIds.WorkingTreeFocusStaged,
-            ActionIds.WorkingTreeFocusDiff,
-            ActionIds.WorkingTreeFocusMessage,
-        ]);
 
     private static readonly ImmutableArray<KeyHint> WorkingDiffCommon =
     [
         new("]c/[c", "change", [ActionIds.DiffNextHunk, ActionIds.DiffPreviousHunk]),
-        new("/", "search", [ActionIds.DiffSearchOpen]),
-        new("<space>L", "line history", [ActionIds.LineHistoryOpen]),
-        ViewOptions,
         new("Esc", HintVerb.Back, [ActionIds.NavigateBack]),
-        new("<space>j", "quick jump", [ActionIds.QuickJump]),
-        PaneJumps,
     ];
 
     private static readonly ImmutableArray<KeyHint> WorkingUnstagedDiff =
@@ -153,10 +112,8 @@ public static partial class HintSet
         .. Pinned,
         new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
         new("<space>a", "stage change", [ActionIds.WorkingTreeStage]),
-        new("<space>d", "discard", [ActionIds.WorkingTreeDiscard]),
         new("v", "select lines", [ActionIds.VisualToggle]),
         .. WorkingDiffCommon,
-        PaneMove,
     ];
 
     private static readonly ImmutableArray<KeyHint> WorkingStagedDiff =
@@ -166,7 +123,6 @@ public static partial class HintSet
         new("<space>u", "unstage change", [ActionIds.WorkingTreeUnstage]),
         new("v", "select lines", [ActionIds.VisualToggle]),
         .. WorkingDiffCommon,
-        PaneMove,
     ];
 
     private static readonly ImmutableArray<KeyHint> WorkingUnstaged =
@@ -174,16 +130,9 @@ public static partial class HintSet
         .. Pinned,
         new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
         new("<space>a", "stage", [ActionIds.WorkingTreeStage]),
-        new("<space>A", "stage all", [ActionIds.WorkingTreeStageAll]),
         new("Enter", HintVerb.Open, [ActionIds.WorkingTreeOpenDiff]),
         new("<space>d", "discard", [ActionIds.WorkingTreeDiscard]),
-        new("<space>i", "ignore", [ActionIds.WorkingTreeIgnore]),
-        new("<space>H", "file history", [ActionIds.FileHistoryOpen]),
-        new("<space>gb", "blame", [ActionIds.BlameOpen]),
-        new("<space>j", "quick jump", [ActionIds.QuickJump]),
         new("<space>c", "message", [ActionIds.WorkingTreeWriteMessage]),
-        PaneJumps,
-        PaneMove,
     ];
 
     // The cursor is on a conflicted file: the editor is the first pane hint, so a narrow bar cuts the others (#742).
@@ -220,24 +169,15 @@ public static partial class HintSet
         .. Pinned,
         new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]),
         new("<space>u", "unstage", [ActionIds.WorkingTreeUnstage]),
-        new("<space>U", "unstage all", [ActionIds.WorkingTreeUnstageAll]),
         new("Enter", HintVerb.Open, [ActionIds.WorkingTreeOpenDiff]),
-        new("<space>H", "file history", [ActionIds.FileHistoryOpen]),
-        new("<space>gb", "blame", [ActionIds.BlameOpen]),
-        new("<space>j", "quick jump", [ActionIds.QuickJump]),
         new("<space>c", "message", [ActionIds.WorkingTreeWriteMessage]),
-        PaneJumps,
-        PaneMove,
     ];
 
     private static readonly ImmutableArray<KeyHint> WorkingMessage =
     [
         .. Pinned,
         new("i", "write", [ActionIds.WorkingTreeEditMessage]),
-        PaneMove,
-        PaneJumps,
         new("<space>c", "commit", [ActionIds.WorkingTreeCommit]),
-        new("Alt-s/Alt-n/Alt-a", "options", [ActionIds.WorkingTreeToggleSignOff, ActionIds.WorkingTreeToggleNoVerify, ActionIds.WorkingTreeToggleAmend]),
         new("<space>ec", "$EDITOR", [ActionIds.ToolCommitEditor]),
     ];
 
