@@ -33,11 +33,12 @@ public sealed class ScreenParts
             panes.Creation,
             new ActionNotices(panes.WorkspaceActions, handlers.Actions));
         Popups = new PopupFrames(overlays.Pick, overlays.Prompts, foundation.Chrome, config, overlays.Cover);
+        var shown = new ShownFrame();
         var hints = new StatusHints(
             host,
             overlays.Editors,
             overlays.Screens,
-            new HintContext(keys.Repeat, panes.DiffView, config, () => Frames!.ShownListsKeys));
+            new HintContext(keys.Repeat, panes.DiffView, config, shown));
         var lines = new StatusLines(hints, overlays.Prompts, Popups, keys.Repeat);
         Content = new ScreenContent(
             host,
@@ -74,7 +75,8 @@ public sealed class ScreenParts
             host,
             foundation.Panes,
             new OverlayFrames(overlays.Editors, overlays.Screens, keys.Overlays, Popups, overlays.Cover),
-            PopupTracker);
+            PopupTracker,
+            shown);
         SizeDragger = new PaneSizeDragger(
             host,
             foundation.Arrangements,

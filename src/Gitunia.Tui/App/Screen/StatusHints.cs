@@ -32,7 +32,7 @@ public sealed class StatusHints(
     {
         // A popup, screen or dialog that draws its own keys: the bar repeats none. A dialog too small to be drawn
         // still keeps the pane's keys, which are asleep, off the bar.
-        if (context.FrameListsKeys() || host.State.Shell.HasDialog)
+        if (context.Shown.ListsKeys || host.State.Shell.HasDialog)
         {
             return [];
         }

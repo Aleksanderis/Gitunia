@@ -21,6 +21,7 @@ namespace Gitunia.Tui.Tests.Rendering.Overlays;
 
 // The status bar says nothing over a frame that lists its keys (#1599), so the frame must say every key the bar had,
 // at a large and at a small screen.
+[Trait("Os", "Independent")]
 public class PopupKeysTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
@@ -28,7 +29,11 @@ public class PopupKeysTests
     public static TheoryData<string, int, int> Popups()
     {
         var data = new TheoryData<string, int, int>();
-        foreach (var popup in (string[])["settings", "reflog", "blame", "file-history", "rebase", "confirm", "palette", "mainline", "prompt"])
+        foreach (var popup in (string[])
+            [
+                "settings", "reflog", "blame", "blame-blaming", "file-history", "rebase", "confirm", "palette",
+                "mainline", "prompt",
+            ])
         {
             data.Add(popup, 150, 46);
             data.Add(popup, 80, 24);
@@ -66,7 +71,9 @@ public class PopupKeysTests
         {
             var frame = SettingsFrameBuilder.Build(state, width, height, GraphGlyphSet.Unicode)!;
             var footer = frame.Lines[^2].Text;
-            Assert.All(Words(HintSet.ForSettings(state)), hint => Assert.Contains(hint, footer, StringComparison.Ordinal));
+            Assert.All(
+                Words(HintSet.ForSettings(state)),
+                hint => Assert.Contains(hint, footer, StringComparison.Ordinal));
         });
     }
 
@@ -80,7 +87,9 @@ public class PopupKeysTests
                     [.. SettingsRegistry.All],
                     SettingsValueReader.Read(new ConfigSnapshot(true, "{}", "hash"), "home", _ => true));
 
-                return (SettingsFrameBuilder.Build(settings, width, height, glyphs)!, Words(HintSet.ForSettings(settings)));
+                var frame = SettingsFrameBuilder.Build(settings, width, height, glyphs)!;
+
+                return (frame, Words(HintSet.ForSettings(settings)));
             case "reflog":
                 var reflog = new ReflogState(
                     new TabId(1),
@@ -88,19 +97,44 @@ public class PopupKeysTests
                     "HEAD",
                     [new ReflogEntry(0, new string('a', 40), "commit", "message", Now)]);
 
-                return (ReflogFrameBuilder.Build(reflog, width, height, glyphs, Now)!, KeysOf(HintSet.ForReflog(reflog)));
+                return (
+                    ReflogFrameBuilder.Build(reflog, width, height, glyphs, Now)!,
+                    [
+                        "Enter select", "<space>bx reset", "<space>bc branch", "<space>bs checkout", "/ search",
+                        "<space>l ref", "Esc close",
+                    ]);
             case "blame":
                 var blame = new BlameState(new TabId(1), "a.txt", "a.txt", LineCount: 2);
 
-                return (BlameFrameBuilder.Build(blame, null, Now, width, height, glyphs)!, KeysOf(HintSet.ForBlame(blame)));
+                return (BlameFrameBuilder.Build(blame, null, Now, width, height, glyphs)!, BlameRows);
+            case "blame-blaming":
+                var blaming = new BlameState(new TabId(1), "a.txt", "a.txt", LineCount: 5000)
+                {
+                    Cursor = 119,
+                    BlamedLines = 2250,
+                    IgnoreRevsFile = ".git-blame-ignore-revs",
+                };
+
+                return (BlameFrameBuilder.Build(blaming, null, Now, width, height, glyphs)!, BlameRows);
             case "file-history":
                 var history = new FileHistoryState(
                     new TabId(1),
                     "a.txt",
                     "HEAD",
-                    [new FileHistoryEntry(new string('a', 40), "Ann", "2026-11-02", "commit", "a.txt", null, FileChangeKind.Modified)]);
+                    [
+                        new FileHistoryEntry(
+                            new string('a', 40),
+                            "Ann",
+                            "2026-11-02",
+                            "commit",
+                            "a.txt",
+                            null,
+                            FileChangeKind.Modified),
+                    ]);
 
-                return (FileHistoryFrameBuilder.Build(history, width, height, glyphs)!, KeysOf(HintSet.ForFileHistory()));
+                return (
+                    FileHistoryFrameBuilder.Build(history, width, height, glyphs)!,
+                    ["Enter select commit", "J/K scroll", "Esc close"]);
             case "rebase":
                 var todo = RebaseEditorState.Create(
                     new TabId(1),
@@ -112,28 +146,44 @@ public class PopupKeysTests
 
                 return (
                     RebaseEditorFrameBuilder.Build(todo, width, height, glyphs)!,
-                    ["j/k/↓/↑ move", "p pick", "r reword", "s squash", "f fixup", "d drop", "J move down", "K move up", "Enter start", "Esc cancel"]);
+                    [
+                        "j/k/↓/↑ move", "p pick", "r reword", "s squash", "f fixup", "d drop", "J move down",
+                        "K move up", "Enter start", "Esc cancel",
+                    ]);
             case "confirm":
                 var confirm = new ConfirmPrompt("Delete", ["branch topic"], string.Empty, "Delete");
 
-                return (ConfirmFrameBuilder.Build(confirm, width, height, glyphs)!, ["y", "n"]);
+                return (ConfirmFrameBuilder.Build(confirm, width, height, glyphs)!, ["y  Delete", "n  Cancel"]);
             case "palette":
-                var palette = new PaletteState(PaletteEntryBuilder.Build(DefaultKeymap.Create(), DefaultKeymap.GraphView));
+                var entries = PaletteEntryBuilder.Build(DefaultKeymap.Create(), DefaultKeymap.GraphView);
+                var palette = new PaletteState(entries);
 
-                return (PaletteFrameBuilder.Build(palette, width, height, glyphs)!, KeysOf(HintSet.ForPalette()));
+                return (PaletteFrameBuilder.Build(palette, width, height, glyphs)!, Words(HintSet.ForPalette()));
             case "mainline":
                 return (
-                    MainlineFrameBuilder.Build("Revert merge", ["aaaaaaa main", "bbbbbbb topic"], width, height, glyphs, 2)!,
-                    KeysOf(HintSet.ForMainline()));
+                    MainlineFrameBuilder.Build(
+                        "Revert merge",
+                        ["aaaaaaa main", "bbbbbbb topic"],
+                        width,
+                        height,
+                        glyphs,
+                        2)!,
+                    Words(HintSet.ForMainline()));
             default:
                 var prompt = PromptPopup.ForText("New branch", "Name", "x", "create");
 
-                return (PromptPopupFrameBuilder.Build(prompt, width, height, glyphs)!, prompt.Hints.Select(hint => hint.Text));
+                var popupFrame = PromptPopupFrameBuilder.Build(prompt, width, height, glyphs)!;
+
+                return (popupFrame, prompt.Hints.Select(hint => hint.Text));
         }
     }
 
-    // A chip writes the key and its own longer label; the footer writes the hint as it is declared.
-    private static IEnumerable<string> KeysOf(IReadOnlyList<KeyHint> hints) => hints.Select(hint => hint.Keys);
+    // The chips and the footer, and the view chip of the title row, which stands for the view options.
+    private static readonly string[] BlameRows =
+    [
+        "Enter select", "Alt-p blame parent", "<space>H history", "<space>L line history", "view", "/ search",
+        "n/N next/prev", "Esc close",
+    ];
 
     private static IEnumerable<string> Words(IReadOnlyList<KeyHint> hints) =>
         hints.Select(hint => $"{hint.Keys} {hint.Description}");

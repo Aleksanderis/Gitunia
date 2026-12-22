@@ -323,7 +323,7 @@ public static partial class HintSet
             "line history",
             [ActionIds.LineHistoryOpen],
             "line history"),
-        ViewOptions,
+        ViewOptions with { ChipLabel = string.Empty },
         new("/", "search", [ActionIds.SearchOpen]),
         new("n/N", "next/prev", [ActionIds.SearchNext, ActionIds.SearchPrevious]),
         new("Esc", HintVerb.Close, [ActionIds.NavigateBack]),

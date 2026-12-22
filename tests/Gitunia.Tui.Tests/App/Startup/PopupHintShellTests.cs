@@ -20,7 +20,9 @@ using Xunit;
 
 namespace Gitunia.Tui.Tests.App.Startup;
 
-/// <summary>The status bar repeats no key of an open popup, screen or dialog, in a composed and wired shell (#1599).</summary>
+/// <summary>
+/// The status bar repeats no key of an open popup, screen or dialog, in a composed and wired shell (#1599).
+/// </summary>
 public sealed class PopupHintShellTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("gitunia-popup-hints-").FullName;
@@ -102,7 +104,7 @@ public sealed class PopupHintShellTests : IDisposable
         Assert.NotEmpty(_shell.Screen.Content.Model().Hints!);
     }
 
-    // The settings file and the reflog are read on a worker thread; the test hands their results over itself.
+    // The settings file and the reflog are read on a worker thread; the test hands the results over itself.
     private void FinishReading(string action)
     {
         if (action == ActionIds.SettingsOpen.Value)

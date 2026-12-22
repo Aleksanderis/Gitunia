@@ -22,6 +22,7 @@ public sealed class OverlayPresenter
     private readonly PaneViews _panes;
     private readonly OverlayFrames _frames;
     private readonly PromptPopupTracker _popups;
+    private readonly ShownFrame _shown;
     private ConflictSession? _drawnConflict;
     private ReflogSession? _drawnReflog;
     private BlameSession? _drawnBlame;
@@ -35,8 +36,15 @@ public sealed class OverlayPresenter
     /// <param name="panes">The overlay box.</param>
     /// <param name="frames">Builds the frame to show.</param>
     /// <param name="popups">Asks for a redraw when a prompt popup changed.</param>
-    public OverlayPresenter(Dispatcher host, PaneViews panes, OverlayFrames frames, PromptPopupTracker popups)
+    /// <param name="shown">Told whether the frame on screen draws its own keys.</param>
+    public OverlayPresenter(
+        Dispatcher host,
+        PaneViews panes,
+        OverlayFrames frames,
+        PromptPopupTracker popups,
+        ShownFrame shown)
     {
+        _shown = shown;
         _host = host;
         _panes = panes;
         _frames = frames;
@@ -45,13 +53,13 @@ public sealed class OverlayPresenter
     }
 
     /// <summary>The frame on screen draws its own keys.</summary>
-    public bool ShownListsKeys { get; private set; }
+    public bool ShownListsKeys => _shown.ListsKeys;
 
     /// <summary>Shows the frame of the overlays that are open now.</summary>
     public void Show()
     {
         var frame = _frames.Current();
-        ShownListsKeys = frame?.ListsKeys ?? false;
+        _shown.ListsKeys = frame?.ListsKeys ?? false;
         _popups.MarkShown(frame is not null);
         _panes.Overlay.Show(frame);
         _panes.Menu.Show(_frames.Menu());

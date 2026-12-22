@@ -29,7 +29,8 @@ public class HintSetTests
         {
             HintSet.ForDetailChanges(), HintSet.ForGraphComparing(), HintSet.ForMessageEditing(),
             HintSet.ForMainline(), HintSet.ForBlameList(), HintSet.ForFileHistory(), HintSet.ForReflogList(),
-            HintSet.ForRebaseEditor(), HintSet.ForRebaseList(), HintSet.ForConflictVersions(), HintSet.ForConflictVisual(),
+            HintSet.ForRebaseEditor(), HintSet.ForRebaseList(), HintSet.ForConflictVersions(),
+            HintSet.ForConflictVisual(),
             HintSet.ForConflictResult(), HintSet.ForConflictEdit(), HintSet.ForRebaseMessage(),
             HintSet.ForPalette(), HintSet.ForRepeat(RepeatKind.Context),
             HintSet.ForRepeat(RepeatKind.Resize), HintSet.ForLineHistory(new LineRange(1, 2)),
