@@ -355,6 +355,26 @@ public class GraphRowRendererTests
         Assert.Equal($"{padding}{glyphs.LocalBranch}topic{glyphs.Remote}{glyphs.UpstreamGone}{padding}", box.Text);
     }
 
+    [Fact]
+    public void GivenUpstreamGoneBranchWithNamedRemotes_WhenRendering_ThenTheMarkFollowsTheNames()
+    {
+        var commit = CommitFactory.Commit(
+            1,
+            "release",
+            [],
+            new CommitDecoration("refs/heads/topic", "topic", RefKind.LocalBranch, false),
+            new CommitDecoration("refs/remotes/fork/topic", "fork/topic", RefKind.RemoteBranch, false));
+        var graph = CommitFactory.Graph(commit);
+        var glyphs = GraphGlyphSet.Unicode.WithLabelCaps(LabelCapStyle.Rounded, hasColors: true);
+        var topic = new HashSet<string> { "topic" };
+        var options = new GraphRowOptions(120, 1, glyphs, UpstreamGoneBranches: topic, RemoteNamedBranches: topic);
+
+        var line = GraphRowRenderer.Render(graph[0], options, false);
+
+        var box = Assert.Single(line.Segments, segment => segment.Role == SegmentRole.LaneLabel);
+        Assert.Equal($"{glyphs.LocalBranch}topic{glyphs.Remote} fork{glyphs.UpstreamGone}", box.Text);
+    }
+
     private static List<StyledSegment> RenderGoneTopic(GraphGlyphSet glyphs, params CommitDecoration[] others)
     {
         var commit = CommitFactory.Commit(
