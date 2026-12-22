@@ -1,10 +1,12 @@
 using Gitunia.App;
+using Gitunia.Core.Editing;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Rebase;
 using Gitunia.Core.Shell;
 using Gitunia.Tui.App.Branches;
 using Gitunia.Tui.Input;
+using Gitunia.Tui.Input.Editing;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Overlays;
 using Gitunia.Tui.Rendering.Styling;
@@ -27,8 +29,10 @@ public sealed class RebaseEditorInput(
     IBranchSelectionSource selection,
     IOverlayCover cover,
     GraphGlyphSet glyphs,
-    ChipKeys? keys = null) : IActionHandler, ITextKeyHandler
+    ChipKeys? keys = null) : IActionHandler, ITextKeyHandler, ITextEditorHost
 {
+    private RebasePointer? _drag;
+
     private RebaseEditorSession Session => host.State.Shell.RebaseEditor;
 
     private ScreenExtent Screen => host.State.Shell.Screen ?? new ScreenExtent(0, 0);
@@ -42,6 +46,103 @@ public sealed class RebaseEditorInput(
     public bool IsEditingMessage => Session.IsEditingMessage;
 
     /// <summary>The frame to draw, or null when closed or covered by a dialog.</summary>
+    /// <inheritdoc />
+    public bool IsTyping => IsEditingMessage;
+
+    /// <inheritdoc />
+    public void Send(TextEditorEvent input)
+    {
+        if (Session.Editor is { Edit: { } edit } state)
+        {
+            var screen = Screen;
+            var top = RebaseEditorFrameBuilder.MessageCaret(state, screen.Width, screen.Height)?.Top ?? edit.Top;
+            host.Dispatch(new RebaseEditorTextInput(state.TabId, input, top));
+        }
+    }
+
+    /// <inheritdoc />
+    public CaretPlace? Caret()
+    {
+        var screen = Screen;
+        if (State is not { } state
+            || cover.IsOtherOverlayOpen()
+            || RebaseEditorFrameBuilder.MessageCaret(state, screen.Width, screen.Height) is not { } cell)
+        {
+            return null;
+        }
+
+        return new CaretPlace(TextSurface.Overlay, cell.Column, cell.Line);
+    }
+
+    /// <summary>A click on the reword box: the cursor goes there, or with a second click its word is selected.</summary>
+    public void OnMessageClicked(int frameLine, int frameColumn, bool isWord = false)
+    {
+        if (MessageAt(frameLine, frameColumn) is { } at && IsOnMessage(frameLine))
+        {
+            Send(isWord ? new TextWordSelected(at.Line, at.Column) : new TextClicked(at.Line, at.Column));
+        }
+    }
+
+    /// <summary>A Shift-click on the reword box: the selection reaches there.</summary>
+    public void OnMessageShiftClicked(int frameLine, int frameColumn)
+    {
+        if (MessageAt(frameLine, frameColumn) is { } at && IsOnMessage(frameLine))
+        {
+            Send(new TextClicked(at.Line, at.Column, Extends: true));
+        }
+    }
+
+    /// <summary>A triple-click on the reword box: its line is selected.</summary>
+    public void OnMessageTripleClicked(int frameLine, int frameColumn)
+    {
+        OnMessageClicked(frameLine, frameColumn);
+        if (IsOnMessage(frameLine))
+        {
+            Send(new TextCommandRun(TextCommand.SelectLine));
+        }
+    }
+
+    /// <summary>A drag began on the reword box.</summary>
+    public void OnMessageDragStarted(int frameLine, int frameColumn)
+    {
+        _drag = null;
+        if (MessageAt(frameLine, frameColumn) is { } at && IsOnMessage(frameLine))
+        {
+            _drag = new RebasePointer(frameLine, frameColumn);
+            Send(new TextClicked(at.Line, at.Column, StartsDrag: true));
+        }
+    }
+
+    /// <summary>The drag moved.</summary>
+    public void OnMessageDragged(int frameLine, int frameColumn)
+    {
+        if (_drag is not null && MessageAt(frameLine, frameColumn) is { } at)
+        {
+            _drag = new RebasePointer(frameLine, frameColumn);
+            Send(new TextDragged(at.Line, at.Column));
+        }
+    }
+
+    /// <inheritdoc />
+    public bool ContinueDrag()
+    {
+        if (_drag is not { } pointer
+            || IsOnMessage(pointer.Line)
+            || State?.Edit?.Editor is not { } before)
+        {
+            return false;
+        }
+
+        var row = before.CursorRow;
+        var column = before.CursorColumn;
+        OnMessageDragged(pointer.Line, pointer.Column);
+
+        return State?.Edit?.Editor is { } moved && (moved.CursorRow != row || moved.CursorColumn != column);
+    }
+
+    /// <inheritdoc />
+    public void EndDrag() => _drag = null;
+
     public OverlayFrame? CurrentFrame()
     {
         if (Session.Editor is not { } state || cover.IsOtherOverlayOpen())
@@ -90,6 +191,14 @@ public sealed class RebaseEditorInput(
     public string? OnLineClicked(int frameLine, int frameColumn, out bool handled)
     {
         handled = false;
+        if (IsEditingMessage)
+        {
+            OnMessageClicked(frameLine, frameColumn);
+            handled = IsOnMessage(frameLine);
+
+            return null;
+        }
+
         if (Session.Editor is not { Edit: null } state || cover.IsOtherOverlayOpen())
         {
             return null;
@@ -122,6 +231,17 @@ public sealed class RebaseEditorInput(
         host.Dispatch(new RebaseEditorKeyTyped(state.TabId, key));
 
         return true;
+    }
+
+    private bool IsOnMessage(int frameLine) => RebaseEditorFrameBuilder.IsMessageLine(frameLine, Screen.Height);
+
+    private RebaseTextPlace? MessageAt(int frameLine, int frameColumn)
+    {
+        var screen = Screen;
+
+        return State is { } state && !cover.IsOtherOverlayOpen()
+            ? RebaseEditorFrameBuilder.MessageAt(state, frameLine, frameColumn, screen.Width, screen.Height)
+            : null;
     }
 
     private bool TryOpen(ActionId action)

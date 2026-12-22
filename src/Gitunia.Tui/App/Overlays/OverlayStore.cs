@@ -75,7 +75,19 @@ public sealed class OverlayStore
     }
 
     /// <summary>The keymap view that is focused when no overlay is open.</summary>
-    public string BaseView => _host.State.Shell.Blame.IsOpen ? DefaultKeymap.BlameView : _baseView.Name;
+    public string BaseView
+    {
+        get
+        {
+            // The full screen editors are not panes: help, the palette and the actions menu are about their keys.
+            if (_host.State.Shell.Conflict.Editor is { } conflict && conflict.TabId == _host.Workspace.ActiveTabId)
+            {
+                return conflict.IsVersionPane ? DefaultKeymap.ConflictSideView : DefaultKeymap.ConflictResultView;
+            }
+
+            return _host.State.Shell.Blame.IsOpen ? DefaultKeymap.BlameView : _baseView.Name;
+        }
+    }
 
     /// <summary>The keymap view that is focused: the overlay's own while one is open, else the base view.</summary>
     public string ViewName => State.Kind switch

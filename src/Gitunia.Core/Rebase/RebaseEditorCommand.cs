@@ -1,3 +1,4 @@
+using Gitunia.Core.Editing;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Running;
 using Gitunia.Core.Status;
@@ -45,6 +46,12 @@ public sealed record RebaseEditorActionPressed(TabId TabId, ActionId Action, int
 /// <param name="TabId">The tab of the editor.</param>
 /// <param name="Key">The key.</param>
 public sealed record RebaseEditorKeyTyped(TabId TabId, KeyEvent Key) : RebaseEditorCommand(TabId);
+
+/// <summary>A click, drag or paste on the reword box.</summary>
+/// <param name="TabId">The tab of the editor.</param>
+/// <param name="Input">What happened.</param>
+/// <param name="Top">The first line the box shows, so the text stays where it is under the pointer.</param>
+public sealed record RebaseEditorTextInput(TabId TabId, TextEditorEvent Input, int Top) : RebaseEditorCommand(TabId);
 
 /// <summary>A click on a commit row.</summary>
 /// <param name="TabId">The tab of the editor.</param>

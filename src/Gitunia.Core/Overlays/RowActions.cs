@@ -53,6 +53,40 @@ public static class RowActions
     /// <summary>The title of the dropdown of a file list's view options (#646).</summary>
     public const string ListViewOptionsTitle = "View";
 
+    /// <summary>The title of the conflict editor's actions menu.</summary>
+    public const string ConflictEditorTitle = "Conflict actions";
+
+    /// <summary>
+    /// Every action of the conflict editor, for its actions menu (<c>&lt;space&gt;.</c>): the mouse's way to what the
+    /// status bar has no room for. The menu drops those the pane under the cursor has no key for.
+    /// </summary>
+    public static IReadOnlyList<ActionId> ConflictEditorActions { get; } =
+    [
+        ActionIds.ConflictEditorNext,
+        ActionIds.ConflictEditorPrevious,
+        ActionIds.ConflictEditorTake,
+        ActionIds.ConflictEditorUntake,
+        ActionIds.ConflictEditorOurs,
+        ActionIds.ConflictEditorTheirs,
+        ActionIds.ConflictEditorBase,
+        ActionIds.ConflictEditorBoth,
+        ActionIds.ConflictEditorAllOurs,
+        ActionIds.ConflictEditorAllTheirs,
+        ActionIds.ConflictEditorEdit,
+        ActionIds.EditorSelect,
+        ActionIds.VisualToggle,
+        ActionIds.ConflictEditorYankLine,
+        ActionIds.ConflictEditorPutAfter,
+        ActionIds.ConflictEditorUndo,
+        ActionIds.ConflictEditorRedo,
+        ActionIds.PaneNext,
+        ActionIds.ConflictEditorScrollLeft,
+        ActionIds.ConflictEditorScrollRight,
+        ActionIds.ConflictEditorRecreate,
+        ActionIds.ConflictEditorSave,
+        ActionIds.NavigateBack,
+    ];
+
     /// <summary>The view options of the Changes tab and of both Changes view lists (#646): the path style.</summary>
     public static IReadOnlyList<ActionId> PathStyleOptions { get; } =
     [

@@ -82,7 +82,7 @@ public sealed class ShellWiring(ShellComposition shell)
         view.OverlayDragStarted += shell.Keys.OverlayGestures.OnDragStarted;
         view.OverlayDragged += shell.Keys.OverlayGestures.OnDragged;
         view.OverlayDragReleased += shell.Keys.OverlayGestures.OnDragReleased;
-        view.OverlayDragged += (_, _) => shell.Keys.DragScroll.Follow(shell.Overlays.ConflictEditor);
+        view.OverlayDragged += (_, _) => shell.Keys.DragScroll.Follow(shell.Keys.TextEditors.Focused);
         view.OverlayDragReleased += shell.Keys.DragScroll.Stop;
         view.PickerRowClicked += shell.Screen.Picker.OnRowClicked;
         view.ChromeRefreshed += shell.Screen.PopupTracker.Sync;

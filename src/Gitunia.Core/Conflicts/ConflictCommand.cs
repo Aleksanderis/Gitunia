@@ -15,8 +15,8 @@ public abstract record ConflictCommand : AppCommand;
 /// A command from the terminal layer. It carries the pane rows measured for the current screen, because the editor
 /// scrolls its panes to the cursor and only the terminal layer knows how many rows the chips leave.
 /// </summary>
-/// <param name="Viewports">The pane rows, null when the screen is too small to draw the editor.</param>
-public abstract record ConflictInputCommand(ConflictViewports? Viewports) : ConflictCommand;
+/// <param name="Viewport">The pane rows, null when the screen is too small to draw the editor.</param>
+public abstract record ConflictInputCommand(ConflictViewport? Viewport) : ConflictCommand;
 
 /// <summary>A command or result that belongs to one tab. A result for a tab that closed meanwhile only
 /// reports.</summary>
@@ -31,51 +31,51 @@ public abstract record ConflictTabCommand : ConflictCommand
 /// <summary>Open the editor on the file under the Unstaged cursor, or on the first conflicted one.</summary>
 /// <param name="FromOpenKey">True for the editor key (any pane, the first conflicted file when none is under the
 /// cursor); false for Enter, which opens only the file under the Unstaged cursor.</param>
-/// <param name="Viewports">The pane rows.</param>
-public sealed record ConflictOpenRequested(bool FromOpenKey, ConflictViewports? Viewports)
-    : ConflictInputCommand(Viewports);
+/// <param name="Viewport">The pane rows.</param>
+public sealed record ConflictOpenRequested(bool FromOpenKey, ConflictViewport? Viewport)
+    : ConflictInputCommand(Viewport);
 
 /// <summary>A bound action while the editor is open (it consumes every action).</summary>
 /// <param name="Action">The action.</param>
 /// <param name="Count">The numeric prefix, null when none was typed.</param>
-/// <param name="Viewports">The pane rows.</param>
-public sealed record ConflictActionPressed(ActionId Action, int? Count, ConflictViewports? Viewports)
-    : ConflictInputCommand(Viewports);
+/// <param name="Viewport">The pane rows.</param>
+public sealed record ConflictActionPressed(ActionId Action, int? Count, ConflictViewport? Viewport)
+    : ConflictInputCommand(Viewport);
 
 /// <summary>A key typed while the result is in Insert mode.</summary>
 /// <param name="Key">The key.</param>
-/// <param name="Viewports">The pane rows.</param>
-public sealed record ConflictKeyTyped(KeyEvent Key, ConflictViewports? Viewports) : ConflictInputCommand(Viewports);
+/// <param name="Viewport">The pane rows.</param>
+public sealed record ConflictKeyTyped(KeyEvent Key, ConflictViewport? Viewport) : ConflictInputCommand(Viewport);
 
 /// <summary>A click on a header or a row (a chip is a mouse view and never reaches the reducer).</summary>
 /// <param name="Target">What was hit.</param>
 /// <param name="IsDoubleClick">True for the second click of a double-click.</param>
-/// <param name="Viewports">The pane rows.</param>
-public sealed record ConflictClicked(ConflictTarget Target, bool IsDoubleClick, ConflictViewports? Viewports)
-    : ConflictInputCommand(Viewports);
+/// <param name="Viewport">The pane rows.</param>
+public sealed record ConflictClicked(ConflictTarget Target, bool IsDoubleClick, ConflictViewport? Viewport)
+    : ConflictInputCommand(Viewport);
 
 /// <summary>A drag began on a row of a version pane.</summary>
 /// <param name="Pane">The pane.</param>
 /// <param name="Row">The aligned row.</param>
-/// <param name="Viewports">The pane rows.</param>
-public sealed record ConflictDragStarted(ConflictPane Pane, int Row, ConflictViewports? Viewports)
-    : ConflictInputCommand(Viewports);
+/// <param name="Viewport">The pane rows.</param>
+public sealed record ConflictDragStarted(ConflictPane Pane, int Row, ConflictViewport? Viewport)
+    : ConflictInputCommand(Viewport);
 
 /// <summary>The pointer of a drag reached a row of a version pane.</summary>
 /// <param name="Row">The aligned row.</param>
-/// <param name="Viewports">The pane rows.</param>
-public sealed record ConflictDragged(int Row, ConflictViewports? Viewports) : ConflictInputCommand(Viewports);
+/// <param name="Viewport">The pane rows.</param>
+public sealed record ConflictDragged(int Row, ConflictViewport? Viewport) : ConflictInputCommand(Viewport);
 
 /// <summary>Something happened to the text of the result pane (the mouse).</summary>
 /// <param name="Input">What happened.</param>
-/// <param name="Viewports">The pane rows.</param>
-public sealed record ConflictTextInput(TextEditorEvent Input, ConflictViewports? Viewports)
-    : ConflictInputCommand(Viewports);
+/// <param name="Viewport">The pane rows.</param>
+public sealed record ConflictTextInput(TextEditorEvent Input, ConflictViewport? Viewport)
+    : ConflictInputCommand(Viewport);
 
 /// <summary>A terminal paste while the result is in Normal mode (while typing, a paste is typed as keys).</summary>
 /// <param name="Text">The pasted text.</param>
-/// <param name="Viewports">The pane rows.</param>
-public sealed record ConflictPasted(string Text, ConflictViewports? Viewports) : ConflictInputCommand(Viewports);
+/// <param name="Viewport">The pane rows.</param>
+public sealed record ConflictPasted(string Text, ConflictViewport? Viewport) : ConflictInputCommand(Viewport);
 
 /// <summary>The tab of the open editor was closed: the editor closes.</summary>
 public sealed record ConflictTabClosed : ConflictCommand;

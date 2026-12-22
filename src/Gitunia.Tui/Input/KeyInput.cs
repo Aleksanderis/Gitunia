@@ -1,4 +1,3 @@
-using Gitunia.Tui.App.Overlays;
 using Gitunia.Tui.Input.Editing;
 using Terminal.Gui.Input;
 
@@ -9,13 +8,11 @@ namespace Gitunia.Tui.Input;
 /// <param name="keys">The keymap engine and its mode.</param>
 /// <param name="ctrlC">Copies the selection or quits on Ctrl-c.</param>
 /// <param name="focus">Which view has the keys.</param>
-/// <param name="editors">The editors, which keep line breaks of a paste.</param>
 /// <param name="textEditors">The text editor that has the keys: it takes pastes and Ctrl-c.</param>
 public sealed class KeyInput(
     KeyController keys,
     CtrlCHandler ctrlC,
     KeyFocus focus,
-    EditorOverlays editors,
     TextEditorInput textEditors)
 {
     /// <summary>Handles a key press; sets <see cref="Key.Handled"/> when the app took it.</summary>
@@ -43,8 +40,7 @@ public sealed class KeyInput(
             return;
         }
 
-        var multiLine = editors.Rebase.IsEditingMessage;
-        paste.Handled = keys.Paste(paste.Text, multiLine, focus.ViewName);
+        paste.Handled = keys.Paste(paste.Text, focus.ViewName);
     }
 
     private bool HandleKey(Key key)

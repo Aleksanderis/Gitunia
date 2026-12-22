@@ -3,7 +3,6 @@ using Gitunia.Core.Keymap;
 using Gitunia.Core.Lists;
 using Gitunia.Core.Mouse;
 using Gitunia.Core.Overlays;
-using Gitunia.Core.Hints;
 using Gitunia.Core.Rebase;
 using Gitunia.Core.Text;
 using Gitunia.Git.Rebase;
@@ -18,7 +17,7 @@ namespace Gitunia.Tui.Rendering.Overlays;
 /// action, two rows of clickable chips (the mouse path of every key) and a footer; while a reword's message is edited
 /// the same box shows the multi-line message editor instead.
 /// </summary>
-public static class RebaseEditorFrameBuilder
+public static partial class RebaseEditorFrameBuilder
 {
     private const int MaximumWidth = 110;
     private const int MaximumRows = 20;
@@ -30,7 +29,7 @@ public static class RebaseEditorFrameBuilder
     private const int ListStartLine = 2;
     private const string Note = "oldest first: the top commit is replayed first; squash and fixup meld upwards";
     private const string DiscardHint = "Esc again discards the changes to the todo";
-    private const string BlankMessageHint = "A reword needs a message: type one, or Esc to leave";
+    private const string BlankMessageHint = "A reword needs a message";
 
     private static readonly HintChip[] ChipLabels =
     [
@@ -159,7 +158,7 @@ public static class RebaseEditorFrameBuilder
         int width,
         GraphGlyphSet glyphs)
     {
-        var rows = Math.Min(MaximumMessageRows, screenHeight - ScreenMargin - MessageChromeRows);
+        var rows = MessageRows(screenHeight);
         if (rows < 1 || state.Edit is not { } edit)
         {
             return null;
@@ -167,30 +166,26 @@ public static class RebaseEditorFrameBuilder
 
         var hash = ShortHash.Of(edit.Hash);
         var lines = new List<StyledLine> { OverlayBox.Title($"Reword {hash}", width, glyphs) };
-        var textWidth = OverlayBox.InnerWidth(width) - 1;
-        foreach (var line in MessageEditorRenderer.Render(edit.Editor, textWidth, rows, showCursor: true))
+        var rendered = MessageEditorRenderer.Render(
+            edit.Editor,
+            MessageTextWidth(width),
+            rows,
+            showCursor: true,
+            scrollTop: ShownTop(edit, rows),
+            isBarCaret: true);
+        foreach (var line in rendered)
         {
             var padded = new StyledLine([new StyledSegment(" ", SegmentRole.Plain), .. line.Segments]);
             lines.Add(OverlayBox.Wrap(padded, glyphs));
         }
 
-        var targets = new List<FrameTarget>();
         if (edit.Editor.IsBlank)
         {
             lines.Add(OverlayBox.Text(BlankMessageHint, width, glyphs, SegmentRole.Error));
         }
-        else
-        {
-            lines.Add(OverlayBox.Bar(
-                HintSet.ForRebaseMessage(),
-                targets,
-                lines.Count,
-                width,
-                glyphs));
-        }
 
         lines.Add(OverlayBox.Bottom(width, glyphs));
-        return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets);
+        return new OverlayFrame((screenWidth - width) / 2, 1, lines);
     }
 
     private static StyledLine RowLine(RebaseEditorRow row, int width, GraphGlyphSet glyphs, bool isSelected)

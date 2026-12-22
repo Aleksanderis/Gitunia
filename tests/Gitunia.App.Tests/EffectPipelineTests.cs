@@ -282,12 +282,10 @@ public class EffectPipelineTests
         using var pipeline = await Pipeline.OpenAsync(TestGit.Services, repository);
         await pipeline.Pump.RunUntilAsync(() => pipeline.Tab.WorkingTree is not null);
         var viewport = new ConflictViewport(10, 6);
-        var viewports = new ConflictViewports(viewport, viewport, viewport, viewport);
-
-        pipeline.Dispatch(new ConflictOpenRequested(true, viewports));
+        pipeline.Dispatch(new ConflictOpenRequested(true, viewport));
         await pipeline.Pump.RunUntilAsync(() => pipeline.Conflict.IsOpen);
-        pipeline.Dispatch(new ConflictActionPressed(ActionIds.ConflictEditorTheirs, null, viewports));
-        pipeline.Dispatch(new ConflictActionPressed(ActionIds.ConflictEditorSave, null, viewports));
+        pipeline.Dispatch(new ConflictActionPressed(ActionIds.ConflictEditorTheirs, null, viewport));
+        pipeline.Dispatch(new ConflictActionPressed(ActionIds.ConflictEditorSave, null, viewport));
         await pipeline.Pump.RunUntilAsync(() => !pipeline.Conflict.IsOpen);
 
         var staged = Assert.Single(pipeline.Shell.StagedConflicts);

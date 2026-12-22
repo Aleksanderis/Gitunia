@@ -13,8 +13,8 @@ public sealed class TextDragScroll(IUiDelay ui)
     private bool _isWaiting;
 
     /// <summary>A drag of the editor moved.</summary>
-    /// <param name="editor">The editor.</param>
-    public void Follow(ITextEditorHost editor)
+    /// <param name="editor">The editor, null when the drag is over none.</param>
+    public void Follow(ITextEditorHost? editor)
     {
         _editor = editor;
         Wait();

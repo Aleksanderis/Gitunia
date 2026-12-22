@@ -42,12 +42,11 @@ public class ConflictEditorFrameBuilderTests
         var versions = State(Text);
         var typing = versions.BeginEdit().FocusPane(ConflictPane.Result).BeginEdit();
         var selecting = versions.ToggleVisual();
-        var viewports = ConflictEditorFrameBuilder.ViewportsFor(width, height)!;
+        var viewport = ConflictEditorFrameBuilder.ViewportFor(width, height)!;
 
         foreach (var state in new[] { versions, versions.FocusPane(ConflictPane.Result), typing, selecting })
         {
             var layout = ConflictEditorFrameBuilder.LayoutFor(state, width, height)!;
-            var viewport = viewports.For(state);
             Assert.Equal(layout.VersionRows, viewport.VersionRows);
             Assert.Equal(layout.ResultRows, viewport.ResultRows);
         }
@@ -56,7 +55,7 @@ public class ConflictEditorFrameBuilderTests
     [Fact]
     public void GivenAScreenTooSmallToDrawTheEditor_WhenMeasuringTheViewports_ThenThereAreNone()
     {
-        Assert.Null(ConflictEditorFrameBuilder.ViewportsFor(10, 3));
+        Assert.Null(ConflictEditorFrameBuilder.ViewportFor(10, 3));
     }
 
     [Fact]

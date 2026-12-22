@@ -53,12 +53,10 @@ internal static class ConflictFlow
     public static int PaneRows(ConflictSession session, ConflictEditorState editor)
     {
         const int defaultRows = 10;
-        if (session.Viewports is not { } viewports)
+        if (session.Viewport is not { } viewport)
         {
             return defaultRows;
         }
-
-        var viewport = viewports.For(editor);
 
         return editor.IsVersionPane ? viewport.VersionRows : viewport.ResultRows;
     }
@@ -83,12 +81,10 @@ internal static class ConflictFlow
     // Scrolls the panes so the cursor shows at the current screen size.
     private static ConflictEditorState Followed(ConflictSession session, ConflictEditorState editor, bool isCentered)
     {
-        if (session.Viewports is not { } viewports)
+        if (session.Viewport is not { } viewport)
         {
             return editor;
         }
-
-        var viewport = viewports.For(editor);
 
         return editor.Follow(viewport.VersionRows, viewport.ResultRows, isCentered);
     }

@@ -14,13 +14,19 @@ namespace Gitunia.Tui.Input.Editing;
 /// <param name="focus">Which view has the keys.</param>
 /// <param name="commit">The commit message box.</param>
 /// <param name="conflict">The result pane of the conflict editor.</param>
-public sealed class TextEditorInput(Dispatcher host, KeyFocus focus, ITextEditorHost commit, ITextEditorHost conflict)
+public sealed class TextEditorInput(
+    Dispatcher host,
+    KeyFocus focus,
+    ITextEditorHost commit,
+    ITextEditorHost conflict,
+    ITextEditorHost reword)
 {
     /// <summary>The editor whose text pane has the keys, null when none has.</summary>
     public ITextEditorHost? Focused => focus.ViewName() switch
     {
         DefaultKeymap.WorkingMessageView => commit,
         DefaultKeymap.ConflictResultView => conflict,
+        DefaultKeymap.RebaseEditorView when reword.IsTyping => reword,
         _ => null,
     };
 

@@ -11,13 +11,13 @@ namespace Gitunia.Core.Conflicts;
 /// and is dropped.</param>
 /// <param name="Mode">The key mode the editor asked for last (Insert while typing, Visual while lines are
 /// selected).</param>
-/// <param name="Viewports">The pane rows at the screen size the terminal layer measured last, null when the screen is
+/// <param name="Viewport">The pane rows at the screen size the terminal layer measured last, null when the screen is
 /// too small to draw the editor.</param>
 public sealed record ConflictSession(
     ConflictEditorState? Editor,
     long Generation,
     KeyMode Mode,
-    ConflictViewports? Viewports)
+    ConflictViewport? Viewport)
 {
     public static ConflictSession Empty { get; } = new(null, 0, KeyMode.Normal, null);
 

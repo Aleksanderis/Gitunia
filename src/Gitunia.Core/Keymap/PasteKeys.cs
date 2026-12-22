@@ -11,15 +11,11 @@ public static class PasteKeys
 {
     /// <summary>The keys of a paste.</summary>
     /// <param name="text">The pasted text with the bracketing markers already stripped.</param>
-    /// <param name="multiLine">
-    /// True for a message editor: a line break is an <c>Enter</c> key (a new line). False for a single-line input:
-    /// each run of line breaks becomes one space and line breaks at either end are dropped, so a paste never submits.
-    /// </param>
     /// <returns>
     /// One key per text element (a combining sequence or an emoji stays whole), a tab is a <c>Tab</c> key in a message editor and a space elsewhere;
     /// other control characters are dropped.
     /// </returns>
-    public static IReadOnlyList<KeyEvent> FromText(string text, bool multiLine)
+    public static IReadOnlyList<KeyEvent> FromText(string text)
     {
         var keys = new List<KeyEvent>();
         var pendingBreak = false;
@@ -29,22 +25,7 @@ public static class PasteKeys
             var element = (string)elements.Current;
             if (element is "\r\n" or "\r" or "\n")
             {
-                if (multiLine)
-                {
-                    keys.Add(new KeyEvent(KeyNames.Enter));
-                }
-                else
-                {
-                    pendingBreak = keys.Count > 0;
-                }
-
-                continue;
-            }
-
-            if (element == "\t" && multiLine)
-            {
-                // The editor decides what a tab is (spaces up to the next stop, or a tab character).
-                keys.Add(new KeyEvent(KeyNames.Tab));
+                pendingBreak = keys.Count > 0;
 
                 continue;
             }

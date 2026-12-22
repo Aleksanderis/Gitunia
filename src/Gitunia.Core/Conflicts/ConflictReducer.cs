@@ -33,9 +33,9 @@ public static class ConflictReducer
     /// <param name="context">The tabs and overlays the command may need.</param>
     public static ConflictUpdate Reduce(ConflictSession session, ConflictCommand command, ConflictContext context)
     {
-        if (command is ConflictInputCommand input && !Equals(session.Viewports, input.Viewports))
+        if (command is ConflictInputCommand input && !Equals(session.Viewport, input.Viewport))
         {
-            session = session with { Viewports = input.Viewports };
+            session = session with { Viewport = input.Viewport };
         }
 
         return command switch

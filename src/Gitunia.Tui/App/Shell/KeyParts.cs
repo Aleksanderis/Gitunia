@@ -61,9 +61,14 @@ public sealed class KeyParts
         // Wires itself to the pointer events of the panes and the blame view.
         _ = new CopyOnSelect(host, panes.Visual, overlays.Blame, foundation.Config);
         var ctrlC = new CtrlCHandler(host, panes.Visual, overlays.Blame, Quit);
-        TextEditors = new TextEditorInput(host, overlays.KeyFocus, panes.Commits, overlays.ConflictEditor);
+        TextEditors = new TextEditorInput(
+            host,
+            overlays.KeyFocus,
+            panes.Commits,
+            overlays.ConflictEditor,
+            overlays.RebaseEditor);
         DragScroll = new TextDragScroll(foundation.Terminal);
-        Input = new KeyInput(Keys, ctrlC, overlays.KeyFocus, overlays.Editors, TextEditors);
+        Input = new KeyInput(Keys, ctrlC, overlays.KeyFocus, TextEditors);
     }
 
     /// <summary>The sticky repeat mode.</summary>

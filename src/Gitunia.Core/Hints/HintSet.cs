@@ -385,8 +385,12 @@ public static partial class HintSet
         new("Esc", HintVerb.Cancel, [ActionIds.NavigateBack]),
     ];
 
+    // First in the conflict editor's sets, so a narrow bar keeps the way to everything else.
+    private static readonly KeyHint ConflictMenu = new("<space>.", "actions", [ActionIds.MenuOpenForRow]);
+
     private static readonly ImmutableArray<KeyHint> ConflictVersions =
     [
+        ConflictMenu,
         new("n/N", "conflict", [ActionIds.ConflictEditorNext, ActionIds.ConflictEditorPrevious]),
         new("<space>a", "take pane", [ActionIds.ConflictEditorTake]),
         new("<space>u", "untake", [ActionIds.ConflictEditorUntake]),
@@ -414,6 +418,7 @@ public static partial class HintSet
 
     private static readonly ImmutableArray<KeyHint> ConflictResult =
     [
+        ConflictMenu,
         new("n/N", "conflict", [ActionIds.ConflictEditorNext, ActionIds.ConflictEditorPrevious]),
         new("<space>u", "untake", [ActionIds.ConflictEditorUntake]),
         new("i", "type", [ActionIds.ConflictEditorEdit]),
@@ -434,6 +439,10 @@ public static partial class HintSet
 
     private static readonly ImmutableArray<KeyHint> RebaseMessage =
     [
+        new("Ctrl-c", "copy", [ActionIds.EditorCopy]),
+        new("Ctrl-x", "cut", [ActionIds.EditorCut]),
+        new("Ctrl-v", "paste", [ActionIds.EditorPaste]),
+        new("Ctrl-z", "undo", [ActionIds.EditorUndo]),
         new("Ctrl-g", HintVerb.Done, [ActionIds.RebaseEditorMessageSave]),
         new("Enter", HintVerb.NewLine, [ActionIds.RebaseEditorMessageNewLine]),
         new("Esc", HintVerb.Keep, [ActionIds.Cancel]),

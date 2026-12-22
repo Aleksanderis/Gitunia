@@ -31,7 +31,7 @@ public class ConflictReducerTests
     private const string LongText = "top\n<<<<<<< HEAD\na\nb\nc\n=======\nx\ny\n>>>>>>> other\nend\n";
     private const string Single = "top\n<<<<<<< HEAD\nA1\n=======\nB1\n>>>>>>> other\nend\n";
 
-    private static readonly ConflictViewports Tall = new(new(10, 6), new(10, 6), new(10, 6), new(10, 6));
+    private static readonly ConflictViewport Tall = new(10, 6);
 
     [Fact]
     public void GivenAConflictedFileUnderTheCursor_WhenOpening_ThenItsReadIsRequestedAndTheTabIsBusy()
@@ -433,23 +433,23 @@ public class ConflictReducerTests
     [Fact]
     public void GivenALongFile_WhenMovingTheCursorDown_ThenThePanesScrollWithTheViewportOfTheMode()
     {
-        var narrow = new ConflictViewports(new(3, 2), new(3, 2), new(3, 2), new(3, 2));
+        var narrow = new ConflictViewport(3, 2);
         var state = Opened(Text);
 
         var update = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListDown, 6, narrow));
 
         Assert.True(update.State.Shell.Conflict.Editor!.TopScroll > 0);
-        Assert.Equal(narrow, update.State.Shell.Conflict.Viewports);
+        Assert.Equal(narrow, update.State.Shell.Conflict.Viewport);
     }
 
     [Fact]
     public void GivenAHalfPageActionWithACount_WhenPressed_ThenTheCursorMovesThatManyHalfPages()
     {
-        var viewports = new ConflictViewports(new(8, 2), new(8, 2), new(8, 2), new(8, 2));
+        var viewport = new ConflictViewport(8, 2);
         var state = Opened(Text);
 
-        var update = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListHalfPageDown, 2, viewports));
-        var expected = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListDown, 8, viewports));
+        var update = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListHalfPageDown, 2, viewport));
+        var expected = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListDown, 8, viewport));
 
         Assert.Equal(expected.State.Shell.Conflict.Editor!.Row, update.State.Shell.Conflict.Editor!.Row);
     }
@@ -457,11 +457,11 @@ public class ConflictReducerTests
     [Fact]
     public void GivenAHalfPageAction_WhenPressed_ThenTheCursorMovesByHalfTheRowsOfTheActivePane()
     {
-        var viewports = new ConflictViewports(new(8, 2), new(8, 2), new(8, 2), new(8, 2));
+        var viewport = new ConflictViewport(8, 2);
         var state = Opened(Text);
 
-        var update = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListHalfPageDown, null, viewports));
-        var expected = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListDown, 4, viewports));
+        var update = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListHalfPageDown, null, viewport));
+        var expected = AppReducer.Reduce(state, new ConflictActionPressed(ActionIds.ListDown, 4, viewport));
 
         Assert.Equal(expected.State.Shell.Conflict.Editor!.Row, update.State.Shell.Conflict.Editor!.Row);
         Assert.NotEqual(state.Shell.Conflict.Editor!.Row, update.State.Shell.Conflict.Editor.Row);
