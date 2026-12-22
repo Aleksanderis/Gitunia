@@ -14,7 +14,8 @@ public enum FieldPointerKind
 }
 
 /// <summary>
-/// A pointer action in a one-line field, sent to the field like a key (<see cref="Keymap.Models.KeyEvent.FieldPointer"/>).
+/// A pointer action in a one-line field, sent to the field like a key
+/// (<see cref="Keymap.Models.KeyEvent.FieldPointer"/>).
 /// </summary>
 /// <param name="Kind">What it does.</param>
 /// <param name="Index">The index into the field's text under the pointer.</param>

@@ -18,9 +18,12 @@ public static class GraphSearchStatusText
             return PromptLine.Empty;
         }
 
-        var field = state.Phase == SearchPhase.Editing
-            ? PromptLine.Editing("/", state.Field)
-            : new PromptLine("/", state.Text);
+        var field = new PromptLine("/", state.Text);
+        if (state.Phase == SearchPhase.Editing)
+        {
+            field = PromptLine.Editing("/", state.Field);
+        }
+
         if (state.Query is null)
         {
             return field;
