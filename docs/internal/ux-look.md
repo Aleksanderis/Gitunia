@@ -43,6 +43,7 @@ Colours are decided in one place: `PaletteTable` (`Gitunia.Tui.Views`) holds the
 
 | Meaning | Role | 24-bit and 16 colours | `NO_COLOR` |
 |---|---|---|---|
+| Help hint of the status bar (#1588) | `StatusMode` (the mode chip's look) | accent chip | reverse |
 | Typed text | `TypedText` / `BarTypedText` | plain | plain |
 | Caret | `Cursor` / `TitleCursor` | chip | reverse |
 | Placeholder, empty text, hint text, count | `Faint` / `Status` | muted | faint |

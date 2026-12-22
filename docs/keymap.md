@@ -8,7 +8,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 
 | Keys | Modes | Action | What |
 |---|---|---|---|
-| `?` | Normal, Visual | `help.show` | Show keys for this view |
+| `?` | Normal, Visual | `help.show` | Show the basic keys |
 | `:` | Normal | `palette.open` | Open the command palette |
 | `Ctrl-p` | Normal, Visual, Insert | `palette.open` | Open the command palette |
 | `q` | Normal, Visual | `app.quit` | Quit |

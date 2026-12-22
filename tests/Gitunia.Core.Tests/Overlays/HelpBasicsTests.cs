@@ -61,4 +61,17 @@ public class HelpBasicsTests
         Assert.NotEmpty(quitBindings);
         Assert.Equal("Z", quit.Keys);
     }
+
+    [Fact]
+    public void GivenAllPaneMoveKeysUnbound_WhenBuildingTheBasics_ThenNoRowShowsEmptyKeys()
+    {
+        var unbound = Table.WithBindings(Table.Bindings.Where(binding => !binding.Action.Value.StartsWith(
+            "pane.focus-",
+            StringComparison.Ordinal)));
+
+        var rows = HelpBasics.Build(unbound).Rows.ToList();
+
+        Assert.All(rows, row => Assert.DoesNotContain("//", row.Keys, StringComparison.Ordinal));
+        Assert.DoesNotContain(rows, row => row.Description.Contains("The pane to the left", StringComparison.Ordinal));
+    }
 }

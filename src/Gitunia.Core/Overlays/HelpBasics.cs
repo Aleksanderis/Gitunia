@@ -5,7 +5,8 @@ namespace Gitunia.Core.Overlays;
 
 /// <summary>
 /// The first screen of the help (#1588): about ten keys in four plain groups, enough to start with. The keys come
-/// from the keymap (what the user bound wins), the wording is short on purpose; everything else is behind
+/// from the keymap (what the user bound wins; <c>Enter</c>, <c>Esc</c> and the <c>&lt;space&gt;</c> leader are fixed
+/// text, as their meaning depends on the view), a row whose action has no key is left out, the wording is short on purpose; everything else is behind
 /// <see cref="ActionIds.HelpMore"/>. Up and Down are shown as the alternatives of j and k because the keymap binds
 /// them there.
 /// </summary>
@@ -34,8 +35,7 @@ public static class HelpBasics
         ];
         var paneKeys = Joined([.. directions.Select(action => Main(table, action))]);
 
-        return new HelpTab(
-            Title,
+        var sections = new List<HelpSection>(
             [
                 new HelpSection(
                     "Move and open",
@@ -73,7 +73,17 @@ public static class HelpBasics
                         new HelpRow(Main(table, ActionIds.AppQuit), "Quit", string.Empty, ActionIds.AppQuit),
                     ]),
             ]);
+
+        return new HelpTab(Title, WithKeys(sections));
     }
+
+    // Rows whose action has no key left (unbound by the user) and groups that end up empty are dropped.
+    private static List<HelpSection> WithKeys(List<HelpSection> sections) =>
+    [
+        .. sections
+            .Select(section => new HelpSection(section.Title, [.. section.Rows.Where(row => row.Keys.Length > 0)]))
+            .Where(section => section.Rows.Count > 0),
+    ];
 
     /// <summary>The first binding of <paramref name="action"/> in Normal mode as it is shown, empty when it has none.</summary>
     private static string Main(KeyBindingTable table, ActionId action) => Keys(table, action).FirstOrDefault() ?? string.Empty;
@@ -89,6 +99,12 @@ public static class HelpBasics
     // "Ctrl-h", "Ctrl-j" ... as "Ctrl-h/j/k/l": the shared modifier once, then the keys.
     private static string Joined(List<string> keys)
     {
+        keys = [.. keys.Where(key => key.Length > 0)];
+        if (keys.Count == 0)
+        {
+            return string.Empty;
+        }
+
         var dash = keys[0].LastIndexOf('-');
         var prefix = dash < 0 ? string.Empty : keys[0][..(dash + 1)];
         if (prefix.Length == 0 || keys.Any(key => !key.StartsWith(prefix, StringComparison.Ordinal)))
@@ -108,6 +124,6 @@ public static class HelpBasics
             ? $"{firstKeys[1]}{PairSeparator}{secondKeys[1]}"
             : string.Empty;
 
-        return new HelpRow($"{Main(table, first)}{PairSeparator}{Main(table, second)}", description, also, first);
+        return new HelpRow(Joined([Main(table, first), Main(table, second)]), description, also, first);
     }
 }

@@ -366,7 +366,15 @@ public sealed class OverlayController : IActionHandler
     {
         if (State.IsHelpBasics)
         {
-            return false;
+            // One page: the section keys scroll it a line, like a kept filter (only matters on a tiny screen).
+            if (action != ActionIds.HelpTabNext && action != ActionIds.HelpTabPrevious)
+            {
+                return false;
+            }
+
+            ScrollHelp(action == ActionIds.HelpTabNext ? ActionIds.ListDown : ActionIds.ListUp, null);
+
+            return true;
         }
 
         var tabs = _store.HelpTabs.Count;

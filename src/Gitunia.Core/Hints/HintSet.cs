@@ -37,11 +37,11 @@ public static partial class HintSet
         MergetoolLabel,
         [ActionIds.ToolMergetool]);
 
-    // A hint without actions names a chord group (the which-key popup lists its continuations): the test checks the
-    // keymap binds something below the prefix instead of one action per key.
     // The leader key: the which-key popup lists what follows it (#1588). A chord group, so no action.
     private static readonly KeyHint WhichKeyMenu = new("<space>", "menu", []);
 
+    // A hint without actions names a chord group (the which-key popup lists its continuations): the test checks the
+    // keymap binds something below the prefix instead of one action per key.
     private static readonly KeyHint ViewOptions = new("<space>v", "view options", []);
 
     private static readonly ImmutableArray<KeyHint> Graph =

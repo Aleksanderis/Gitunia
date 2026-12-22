@@ -329,7 +329,7 @@ public static class ActionCatalog
         ["help.scroll-half-page-up"] = "Scroll the help page up half a page",
         ["help.scroll-up"] = "Scroll the help page up one line",
         ["help.search"] = "Filter the help rows by key, title or action id",
-        ["help.show"] = "Show keys for this view",
+        ["help.show"] = "Show the basic keys",
         ["help.tab-next"] = "Next help section",
         ["help.tab-previous"] = "Previous help section",
         ["help.tab-select"] = "Show the clicked help section",
