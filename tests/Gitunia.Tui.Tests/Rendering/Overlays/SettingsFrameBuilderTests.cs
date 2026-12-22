@@ -53,9 +53,9 @@ public class SettingsFrameBuilderTests
                 "│  Git           │  Uncommitted changes row                                [x] │",
                 "│  Tabs          │                                                             │",
                 "│ ──────────────────────────────────────────────────────────────────────────── │",
-                "│ Enter or l opens the category; j and k move between categories.              │",
+                "│ Enter, l or → opens the category; j/k/↓/↑ move between categories.           │",
                 "│                                                                              │",
-                "│ j/k move  l/Enter open  / filter  Esc close                                  │",
+                "│                            j/k/↓/↑ move  l/→/Enter open  / filter  Esc close │",
                 "╰──────────────────────────────────────────────────────────────────────────────╯"),
             string.Join('\n', frame.Lines.Select(line => line.Text)));
         Assert.Equal(0, frame.Column);

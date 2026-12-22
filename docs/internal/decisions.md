@@ -358,3 +358,15 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 **UI:** `theme = auto` asks Windows Terminal for its colours too (#1549, owner; supersedes "Windows is not asked" of #1548): all 18 queries answer there, and a live scheme change not being picked up is accepted. Other Windows terminals stay on the 16 named colours (conhost gives no reliable answer).
 
 **UI:** Blame's switches follow the diff (#1583, owner, supersedes the Alt-w/Alt-m/Alt-c keys and chips of #1117): `<space>vi`/`vm`/`vo` and the `view ▾` dropdown (`<space>vv`); actions a screen offers for its line are key-and-label chips, never a key at one edge and a sentence at the other.
+
+## 2026-12-22
+
+**UI:** Status bar, one row (#1588, owner; supersedes both two-row entries of PR #1590 and PR #1591): the background spans the width, mode, position, message and update notice are on the left, the hints are right-aligned with `q quit  : commands  ? help` at the right edge and always shown, the pane's hints fill the rest whole-or-not-at-all. No filled chip for `? help`. Consequences, chosen here: the update notice moved from the right end to the left, and a long message is cut before the three fixed hints.
+
+**UI:** Every `h j k l` binding has its arrow twin, `Ctrl-` pane focus and `Ctrl-w` chords included (#1587, #1588, owner; supersedes "no arrow mirror for Ctrl-h/j/k/l"). Hints show both as keys in the letters' order (`j/k/↓/↑`). Exceptions: text inputs (picker, palette, filter list, where `Ctrl-l` accepts), `<space>` leader mnemonics, the `il` text object; uppercase `H J K L` are separate keys and have none. Where the keys are Ctrl letters and bare arrows (palette, prompt popups) the hint reads `↓/↑/Ctrl-j/k`, so it does not read as `Ctrl` plus an arrow.
+
+**UI:** Help group headers use `GroupHeading` (second accent, bold; bold underline only without colour) so they do not read as keys (#1588, owner; underlining them in colour too was rejected).
+
+**UI:** One component, `BarRow`, lays out every bar row (status bar, operation banner, key lines of settings, reflog, blame, file history, rebase message): status left, hints right, full-width background, hints whole or left out (#1588, owner). Popup footers and the action chip rows are not bars and stay left-aligned (owner).
+
+**UI:** The four pane keys read `Ctrl-hjkl/←↓↑→` in hints and the basic help (each key still clickable), the fold hints read `close/open` instead of `fold`, and the basic help has an `h/l/←/→` row (#1588, owner).

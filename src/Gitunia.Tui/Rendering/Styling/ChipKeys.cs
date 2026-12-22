@@ -62,11 +62,22 @@ public sealed class ChipKeys
 
     private string? FindAction(ActionId action, string keyView, KeyMode mode)
     {
-        var binding = _table.EffectiveBindings(mode, keyView)
+        var bound = _table.EffectiveBindings(mode, keyView)
             .Where(candidate => candidate.Action == action)
-            .OrderBy(candidate => candidate.Sequence.Length)
-            .FirstOrDefault();
+            .Select(candidate => candidate.Sequence)
+            .OrderBy(sequence => sequence.Length)
+            .ToList();
+        if (bound.Count == 0)
+        {
+            return null;
+        }
 
-        return binding is null ? null : KeyFormatter.Format(binding.Sequence);
+        var shown = KeyFormatter.Format(bound[0]);
+        if (ArrowKeys.TwinOf(bound[0]) is not { } twin || !bound.Contains(twin))
+        {
+            return shown;
+        }
+
+        return $"{shown}{ArrowKeys.Separator}{ArrowKeys.SignOf(twin.Keys[^1].Name)}";
     }
 }

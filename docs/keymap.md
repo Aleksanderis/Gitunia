@@ -8,7 +8,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 
 | Keys | Modes | Action | What |
 |---|---|---|---|
-| `?` | Normal, Visual | `help.show` | Show keys for this view |
+| `?` | Normal, Visual | `help.show` | Show the basic keys |
 | `:` | Normal | `palette.open` | Open the command palette |
 | `Ctrl-p` | Normal, Visual, Insert | `palette.open` | Open the command palette |
 | `q` | Normal, Visual | `app.quit` | Quit |
@@ -33,10 +33,10 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>o <` | Normal | `tab.move-left` | Move the tab one place left |
 | `<space>o>` | Normal | `tab.move-right` | Move the tab one place right |
 | `<space>op` | Normal | `repo.pin` | Pin to the top of the picker (toggle) |
-| `Ctrl-h` `Ctrl-w h` `Ctrl-Backspace` | Normal | `pane.focus-left` | Focus the pane to the left |
-| `Ctrl-j` `Ctrl-w j` | Normal | `pane.focus-down` | Focus the pane below |
-| `Ctrl-k` `Ctrl-w k` | Normal | `pane.focus-up` | Focus the pane above |
-| `Ctrl-l` `Ctrl-w l` | Normal | `pane.focus-right` | Focus the pane to the right |
+| `Ctrl-h` `Ctrl-Left` `Ctrl-w h` `Ctrl-w <Left>` `Ctrl-Backspace` | Normal | `pane.focus-left` | Focus the pane to the left |
+| `Ctrl-j` `Ctrl-Down` `Ctrl-w j` `Ctrl-w <Down>` | Normal | `pane.focus-down` | Focus the pane below |
+| `Ctrl-k` `Ctrl-Up` `Ctrl-w k` `Ctrl-w <Up>` | Normal | `pane.focus-up` | Focus the pane above |
+| `Ctrl-l` `Ctrl-Right` `Ctrl-w l` `Ctrl-w <Right>` | Normal | `pane.focus-right` | Focus the pane to the right |
 | `<space>ol` | Normal | `tab.last-active` | Previously active tab |
 | `Ctrl-^` | Normal, Visual, Insert | `tab.last-active` | Previously active tab |
 | `<space><Tab>` | Normal | `tab.last-active` | Previously active tab |
@@ -91,8 +91,8 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `v` | Normal, Visual | `visual.toggle` | Start or end range selection |
 | `y` | Visual | `visual.copy` | Copy the selected range |
 | `Alt-v` | Normal, Visual | `visual.toggle-chars` | Start or end character selection |
-| `h` | Visual | `visual.char-left` | Move the character selection one character left |
-| `l` | Visual | `visual.char-right` | Move the character selection one character right |
+| `h` `Left` | Visual | `visual.char-left` | Move the character selection one character left |
+| `l` `Right` | Visual | `visual.char-right` | Move the character selection one character right |
 | `w` | Visual | `visual.word-next` | Move the character selection to the next word |
 | `b` | Visual | `visual.word-previous` | Move the character selection to the previous word |
 | `0` | Visual | `visual.line-start` | Move the character selection to the start of the line |
@@ -173,9 +173,9 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>bq` | Normal | `merge.branch-squash` | Squash-merge the selection (stages changes) |
 | `<space>bp` | Normal | `pick.cherry-pick` | Cherry-pick the selection onto the current branch |
 | `<space>bv` | Normal | `pick.revert` | Revert the selection with new commits |
-| `l` | Normal | `sidebar.expand` | Expand the sidebar entry |
+| `l` `Right` | Normal | `sidebar.expand` | Expand the sidebar entry |
 | `Enter` | Normal | `sidebar.activate` | Activate the sidebar entry |
-| `h` | Normal | `sidebar.collapse` | Collapse the sidebar entry |
+| `h` `Left` | Normal | `sidebar.collapse` | Collapse the sidebar entry |
 | `/` | Normal | `sidebar.filter` | Filter the sidebar |
 | `y` | Normal | `sidebar.copy` | Copy the branch, tag, stash name or worktree path |
 | `<space>ka` | Normal | `stash.apply` | Apply the selected stash and keep it |
@@ -227,13 +227,13 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>H` | Normal | `file-history.open` | Open the history of the selected file, renames followed |
 | `<space>or` | Normal | `repo.refresh` | Refresh the repository |
 | `y` | Normal | `working-tree.copy-path` | Copy the file or folder path |
-| `h` | Normal | `working-tree.collapse` | Close the folder, else go to the parent folder |
+| `h` `Left` | Normal | `working-tree.collapse` | Close the folder, else go to the parent folder |
 | `za` | Normal | `working-tree.toggle-folder` | Open or close the folder under the cursor (tree style) |
 | `Esc` | Normal | `navigate.back` | Go back |
 | `<space>c` | Normal | `working-tree.write-message` | Write the commit message |
 | `<space>ec` | Normal | `tool.commit-editor` | Commit the staged changes in $EDITOR |
 | `Enter` | Normal | `working-tree.open-diff` | Go to the diff of the file or folder (a conflicted one: the conflict editor) |
-| `l` | Normal | `working-tree.expand` | Open the folder under the cursor |
+| `l` `Right` | Normal | `working-tree.expand` | Open the folder under the cursor |
 | `<space>j` | Normal | `view.quick-jump-to-row` | Quick jump to a visible row |
 | `<space>vn` | Normal | `files.toggle-path-style` | Cycle the file paths: name first, full path, tree |
 | `<space>vv` | Normal | `files.open-view-options` | Open the view options menu of the file list |
@@ -265,13 +265,13 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>H` | Normal | `file-history.open` | Open the history of the selected file, renames followed |
 | `<space>or` | Normal | `repo.refresh` | Refresh the repository |
 | `y` | Normal | `working-tree.copy-path` | Copy the file or folder path |
-| `h` | Normal | `working-tree.collapse` | Close the folder, else go to the parent folder |
+| `h` `Left` | Normal | `working-tree.collapse` | Close the folder, else go to the parent folder |
 | `za` | Normal | `working-tree.toggle-folder` | Open or close the folder under the cursor (tree style) |
 | `Esc` | Normal | `navigate.back` | Go back |
 | `<space>c` | Normal | `working-tree.write-message` | Write the commit message |
 | `<space>ec` | Normal | `tool.commit-editor` | Commit the staged changes in $EDITOR |
 | `Enter` | Normal | `working-tree.open-diff` | Go to the diff of the file or folder (a conflicted one: the conflict editor) |
-| `l` | Normal | `working-tree.expand` | Open the folder under the cursor |
+| `l` `Right` | Normal | `working-tree.expand` | Open the folder under the cursor |
 | `<space>j` | Normal | `view.quick-jump-to-row` | Quick jump to a visible row |
 | `<space>vn` | Normal | `files.toggle-path-style` | Cycle the file paths: name first, full path, tree |
 | `<space>vv` | Normal | `files.open-view-options` | Open the view options menu of the file list |
@@ -299,12 +299,12 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>gb` | Normal | `blame.open` | Blame the selected file (at the shown commit, or the working tree file) |
 | `<space>H` | Normal | `file-history.open` | Open the history of the selected file, renames followed |
 | `Enter` | Normal | `detail.open-diff` | Go to the file diff |
-| `l` | Normal | `detail.expand` | Open the directory or folder under the cursor |
+| `l` `Right` | Normal | `detail.expand` | Open the directory or folder under the cursor |
 | `<space>od` | Normal | `detail.retry` | Retry loading the commit details |
 | `y` | Normal | `detail.copy-path` | Copy the file path |
 | `gx` | Normal | `detail.open-link` | Open the issue link in the message line (a count picks the nth link) |
 | `<space>j` | Normal | `view.quick-jump-to-row` | Quick jump to a visible row |
-| `h` | Normal | `detail.collapse` | Close the directory or folder under the cursor, else go to its parent |
+| `h` `Left` | Normal | `detail.collapse` | Close the directory or folder under the cursor, else go to its parent |
 | `/` | Normal | `detail.filter` | Filter the file tree by path (Files tab) |
 | `Esc` | Normal | `navigate.back` | Go back |
 | `]` | Normal | `detail.next-tab` | Next bottom pane tab |
@@ -326,8 +326,8 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vm` | Normal | `blame.toggle-moves` | Blame: detect lines moved inside the file (-M) |
 | `<space>vo` | Normal | `blame.toggle-copies` | Blame: detect lines copied from other files (-C) |
 | `Esc` | Normal | `navigate.back` | Go back |
-| `h` `zh` | Normal | `blame.scroll-left` | Blame: scroll the code sideways to the left |
-| `l` `zl` | Normal | `blame.scroll-right` | Blame: scroll the code sideways to the right |
+| `h` `Left` `zh` `z<Left>` | Normal | `blame.scroll-left` | Blame: scroll the code sideways to the left |
+| `l` `Right` `zl` `z<Right>` | Normal | `blame.scroll-right` | Blame: scroll the code sideways to the right |
 | `0` | Normal | `blame.scroll-home` | Blame: scroll the code back to its first column |
 | `/` | Normal | `search.open` | Search |
 | `n` | Normal | `search.next` | Next search match |
@@ -338,7 +338,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | Keys | Modes | Action | What |
 |---|---|---|---|
 | `Enter` | Normal | `reflog.select-commit` | Select the reflog entry's commit in the graph |
-| `h` `Esc` | Normal | `navigate.back` | Go back |
+| `h` `Left` `Esc` | Normal | `navigate.back` | Go back |
 | `<space>or` | Normal | `repo.refresh` | Refresh the repository |
 | `<space>l` | Normal | `reflog.open` | Open the reflog of HEAD (of the branch under the sidebar cursor) |
 | `/` | Normal | `search.open` | Search |
@@ -369,8 +369,8 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
 | `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
-| `h` `zh` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
-| `l` `zl` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
+| `h` `Left` `zh` `z<Left>` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
+| `l` `Right` `zl` `z<Right>` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
 | `0` | Normal | `diff.scroll-home` | Scroll the diff text back to its first column (word wrap off) |
 | `/` | Normal | `diff.search-open` | Search in the diff |
 | `n` | Normal | `diff.search-next` | Next diff search match |
@@ -400,8 +400,8 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
 | `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
-| `h` `zh` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
-| `l` `zl` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
+| `h` `Left` `zh` `z<Left>` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
+| `l` `Right` `zl` `z<Right>` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
 | `0` | Normal | `diff.scroll-home` | Scroll the diff text back to its first column (word wrap off) |
 | `/` | Normal | `diff.search-open` | Search in the diff |
 | `n` | Normal | `diff.search-next` | Next diff search match |
@@ -443,8 +443,8 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
 | `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
-| `h` `zh` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
-| `l` `zl` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
+| `h` `Left` `zh` `z<Left>` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
+| `l` `Right` `zl` `z<Right>` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
 | `0` | Normal | `diff.scroll-home` | Scroll the diff text back to its first column (word wrap off) |
 | `/` | Normal | `diff.search-open` | Search in the diff |
 | `n` | Normal | `diff.search-next` | Next diff search match |
@@ -469,8 +469,8 @@ Every default key binding, one table per view. The design rules, notation and mo
 |---|---|---|---|
 | `Enter` | Normal | `file-history.select-commit` | Select the file history commit in the graph |
 | `Esc` | Normal | `navigate.back` | Go back |
-| `h` `zh` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
-| `l` `zl` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
+| `h` `Left` `zh` `z<Left>` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
+| `l` `Right` `zl` `z<Right>` | Normal | `diff.scroll-right` | Scroll the diff text sideways to the right (word wrap off) |
 | `0` | Normal | `diff.scroll-home` | Scroll the diff text back to its first column (word wrap off) |
 | `<space>or` | Normal | `repo.refresh` | Refresh the repository |
 | `J` | Normal | `diff.scroll-down` | Scroll the diff down without focusing it |
@@ -487,10 +487,10 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `s` | Normal | `rebase-editor.squash` | Rebase todo: meld the commit into the one above and keep both messages |
 | `f` | Normal | `rebase-editor.fixup` | Rebase todo: meld the commit into the one above and keep that one's message |
 | `d` | Normal | `rebase-editor.drop` | Rebase todo: remove the commit |
-| `K` `Alt-k` | Normal | `rebase-editor.move-up` | Rebase todo: replay the commit earlier (move it up) |
-| `J` `Alt-j` | Normal | `rebase-editor.move-down` | Rebase todo: replay the commit later (move it down) |
+| `K` `Alt-k` `Alt-Up` | Normal | `rebase-editor.move-up` | Rebase todo: replay the commit earlier (move it up) |
+| `J` `Alt-j` `Alt-Down` | Normal | `rebase-editor.move-down` | Rebase todo: replay the commit later (move it down) |
 | `Enter` | Normal | `rebase-editor.start` | Rebase todo: start the rebase (asks first) |
-| `Esc` `h` | Normal | `navigate.back` | Go back |
+| `Esc` `h` `Left` | Normal | `navigate.back` | Go back |
 | `Enter` | Insert | `rebase-editor.message-newline` | Rebase todo: new line in the message |
 | `Ctrl-g` | Insert | `rebase-editor.message-save` | Rebase todo: keep the edited message |
 
@@ -503,8 +503,8 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `u` | Normal | `conflict-editor.undo` | Conflict editor: undo the last pick or edit |
 | `Ctrl-r` | Normal | `conflict-editor.redo` | Conflict editor: redo the undone pick or edit |
 | `<space>u` | Normal, Visual | `conflict-editor.untake` | Conflict editor: untake, make the conflict unresolved again (a Visual selection: remove only its lines) |
-| `zh` | Normal, Visual | `conflict-editor.scroll-left` | Conflict editor: scroll the base, ours and theirs panes sideways to the left |
-| `zl` | Normal, Visual | `conflict-editor.scroll-right` | Conflict editor: scroll the base, ours and theirs panes sideways to the right |
+| `zh` `z<Left>` | Normal, Visual | `conflict-editor.scroll-left` | Conflict editor: scroll the base, ours and theirs panes sideways to the left |
+| `zl` `z<Right>` | Normal, Visual | `conflict-editor.scroll-right` | Conflict editor: scroll the base, ours and theirs panes sideways to the right |
 | `z0` | Normal | `conflict-editor.scroll-home` | Conflict editor: scroll the base, ours and theirs panes back to their first column |
 | `Ctrl-x` | Normal | `conflict-editor.recreate` | Conflict editor: re-create the conflict of the file (asks first) |
 | `Ctrl-s` | Normal | `conflict-editor.save` | Conflict editor: save the file and stage it when resolved |
@@ -516,8 +516,8 @@ Every default key binding, one table per view. The design rules, notation and mo
 |---|---|---|---|
 | `Ctrl-s` | Insert | `conflict-editor.save` | Conflict editor: save the file and stage it when resolved |
 | `i` | Normal | `conflict-editor.edit` | Conflict editor: move into the result at this conflict and start typing (Insert mode) |
-| `h` | Normal | `working-tree.message-left` | Message box and conflict result: cursor left |
-| `l` | Normal | `working-tree.message-right` | Message box and conflict result: cursor right |
+| `h` `Left` | Normal | `working-tree.message-left` | Message box and conflict result: cursor left |
+| `l` `Right` | Normal | `working-tree.message-right` | Message box and conflict result: cursor right |
 | `w` | Normal | `working-tree.message-word-next` | Message box and conflict result: next word |
 | `b` | Normal | `working-tree.message-word-previous` | Message box and conflict result: previous word |
 | `0` | Normal | `working-tree.message-line-start` | Message box and conflict result: line start |
@@ -548,8 +548,8 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `O` | Normal | `conflict-editor.all-ours` | Conflict editor: take our side for every unresolved conflict of the file |
 | `T` | Normal | `conflict-editor.all-theirs` | Conflict editor: take their side for every unresolved conflict of the file |
 | `e` | Normal | `conflict-editor.edit` | Conflict editor: move into the result at this conflict and start typing (Insert mode) |
-| `h` | Normal | `conflict-editor.scroll-left` | Conflict editor: scroll the base, ours and theirs panes sideways to the left |
-| `l` | Normal | `conflict-editor.scroll-right` | Conflict editor: scroll the base, ours and theirs panes sideways to the right |
+| `h` `Left` | Normal | `conflict-editor.scroll-left` | Conflict editor: scroll the base, ours and theirs panes sideways to the left |
+| `l` `Right` | Normal | `conflict-editor.scroll-right` | Conflict editor: scroll the base, ours and theirs panes sideways to the right |
 | `0` | Normal | `conflict-editor.scroll-home` | Conflict editor: scroll the base, ours and theirs panes back to their first column |
 | `yy` | Normal | `conflict-editor.yank-line` | Conflict editor: copy the line under the cursor (also kept for p and P) |
 
@@ -557,8 +557,8 @@ Every default key binding, one table per view. The design rules, notation and mo
 
 | Keys | Modes | Action | What |
 |---|---|---|---|
-| `Enter` `l` | Normal | `settings.activate` | Settings: enter the column, edit the setting or keep the option |
-| `h` `Esc` | Normal | `navigate.back` | Go back |
+| `Enter` `l` `Right` | Normal | `settings.activate` | Settings: enter the column, edit the setting or keep the option |
+| `h` `Left` `Esc` | Normal | `navigate.back` | Go back |
 | `x` | Normal | `settings.toggle` | Settings: flip the toggle under the cursor |
 | `/` | Normal | `settings.filter` | Settings: filter the settings by name and help text |
 | `a` | Normal | `settings.add` | Settings: add a folder to the list under the cursor |
@@ -577,10 +577,10 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>ec` | Normal | `tool.commit-editor` | Commit the staged changes in $EDITOR |
 | `<space>or` | Normal | `repo.refresh` | Refresh the repository |
 | `Esc` | Normal | `navigate.back` | Go back |
-| `h` | Normal | `working-tree.message-left` | Message box and conflict result: cursor left |
-| `j` | Normal | `working-tree.message-down` | Message box: cursor down |
-| `k` | Normal | `working-tree.message-up` | Message box: cursor up |
-| `l` | Normal | `working-tree.message-right` | Message box and conflict result: cursor right |
+| `h` `Left` | Normal | `working-tree.message-left` | Message box and conflict result: cursor left |
+| `j` `Down` | Normal | `working-tree.message-down` | Message box: cursor down |
+| `k` `Up` | Normal | `working-tree.message-up` | Message box: cursor up |
+| `l` `Right` | Normal | `working-tree.message-right` | Message box and conflict result: cursor right |
 | `w` | Normal | `working-tree.message-word-next` | Message box and conflict result: next word |
 | `b` | Normal | `working-tree.message-word-previous` | Message box and conflict result: previous word |
 | `0` | Normal | `working-tree.message-line-start` | Message box and conflict result: line start |
@@ -638,14 +638,15 @@ Every default key binding, one table per view. The design rules, notation and mo
 
 | Keys | Modes | Action | What |
 |---|---|---|---|
-| `j` `Down` `Ctrl-j` | Normal | `palette.next` | Next palette entry |
-| `k` `Up` `Ctrl-k` | Normal | `palette.previous` | Previous palette entry |
-| `Enter` `Ctrl-l` | Normal | `command.execute` | Run the command |
+| `j` `Down` `Ctrl-j` `Ctrl-Down` | Normal | `palette.next` | Next palette entry |
+| `k` `Up` `Ctrl-k` `Ctrl-Up` | Normal | `palette.previous` | Previous palette entry |
+| `Enter` `Ctrl-l` `Ctrl-Right` | Normal | `command.execute` | Run the command |
 
 ## Help
 
 | Keys | Modes | Action | What |
 |---|---|---|---|
+| `m` | Normal | `help.more` | Switch between the basic keys and all keys |
 | `/` | Normal | `help.search` | Filter the help rows by key, title or action id |
 | `Tab` `j` `Down` | Normal | `help.tab-next` | Next help section |
 | `Shift-Tab` `k` `Up` | Normal | `help.tab-previous` | Previous help section |

@@ -663,8 +663,8 @@ public class ConflictEditorFrameBuilderTests
     {
         var text = ChipText(State(Text));
 
-        Assert.Contains(" h scroll left", text, StringComparison.Ordinal);
-        Assert.Contains(" l scroll right", text, StringComparison.Ordinal);
+        Assert.Contains(" h/← scroll left", text, StringComparison.Ordinal);
+        Assert.Contains(" l/→ scroll right", text, StringComparison.Ordinal);
     }
 
     private static OverlayFrame Build(ConflictEditorState state, int width = 120, int height = 35) =>

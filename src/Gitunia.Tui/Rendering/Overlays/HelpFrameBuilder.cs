@@ -1,3 +1,4 @@
+using Gitunia.Core.Keymap;
 using Gitunia.Core.Editing;
 using Gitunia.Core.Hints;
 using Gitunia.Core.Lists;
@@ -100,7 +101,9 @@ public static class HelpFrameBuilder
         GraphGlyphSet glyphs,
         string? title = null,
         TextField? filter = null,
-        bool isEditingFilter = false)
+        bool isEditingFilter = false,
+        bool isBasics = false,
+        bool isKeyHelp = true)
     {
         var rowCount = VisibleRows(tabs, tab, screenWidth, screenHeight);
         if (rowCount == 0)
@@ -135,9 +138,11 @@ public static class HelpFrameBuilder
             isEditingFilter,
             tabs.Count > 1,
             HasMenu(tabs, screenWidth),
-            content.Count > rowCount);
+            content.Count > rowCount,
+            isBasics,
+            isKeyHelp);
         var targets = new List<FrameTarget>();
-        lines.Add(OverlayBox.Hints(hints, targets, lines.Count, width, glyphs, lead));
+        lines.Add(OverlayBox.Hints(Fitting(hints, lead, width, glyphs), targets, lines.Count, width, glyphs, lead));
         lines.Add(OverlayBox.Bottom(width, glyphs));
         return new OverlayFrame((screenWidth - width) / 2, 1, lines, targets);
     }
@@ -386,7 +391,7 @@ public static class HelpFrameBuilder
                 lines.Add(OverlayBox.Text(string.Empty, width, glyphs));
             }
 
-            lines.Add(OverlayBox.Text(section.Title, width, glyphs, SegmentRole.Heading));
+            lines.Add(GroupHeader(section.Title, width, glyphs));
             foreach (var row in section.Rows)
             {
                 if (row.GapBefore)
@@ -394,9 +399,11 @@ public static class HelpFrameBuilder
                     lines.Add(OverlayBox.Text(string.Empty, width, glyphs));
                 }
 
-                var keys = TextWidth.Fit(row.Keys, keysWidth, glyphs.Ellipsis);
+                var shown = glyphs.IsAscii ? HintBar.AsciiArrows(row.Keys) : row.Keys;
+                var keys = TextWidth.Fit(shown, keysWidth, glyphs.Ellipsis);
                 var padded = keys + new string(' ', Math.Max(0, keysWidth - TextWidth.Of(keys)));
-                var wrapped = WrapText(row.Text, descriptionWidth);
+                var text = glyphs.IsAscii ? HintBar.AsciiArrows(row.Text) : row.Text;
+                var wrapped = WrapText(text, descriptionWidth);
                 for (var index = 0; index < wrapped.Count; index++)
                 {
                     lines.Add(KeysAndDescription(index == 0 ? padded : blankKeys, wrapped[index], width, glyphs, row.IsEmptyText));
@@ -406,6 +413,28 @@ public static class HelpFrameBuilder
 
         return lines;
     }
+
+    // A footer too narrow for every hint leaves out the page scroll one whole, so the ones after it stay readable.
+    private static IReadOnlyList<KeyHint> Fitting(IReadOnlyList<KeyHint> hints, string lead, int width, GraphGlyphSet glyphs)
+    {
+        var items = HintBar.Items(hints, glyphs.IsAscii).ToList();
+        var gaps = OverlayBox.HintGap.Length * (items.Count - 1);
+        var leadWidth = lead.Length == 0 ? 0 : TextWidth.Of(lead) + 2;
+        var needed = leadWidth + 1 + gaps + items.Sum(item => TextWidth.Of(item.Text));
+
+        return needed > OverlayBox.InnerWidth(width)
+            ? [.. hints.Where(hint => !hint.Actions.Contains(ActionIds.HelpScrollDown))]
+            : hints;
+    }
+
+    // Only the title is in the header's role, so the underline it has without colours stops with the words.
+    private static StyledLine GroupHeader(string title, int width, GraphGlyphSet glyphs) =>
+        OverlayBox.Wrap(
+            new LineBuilder(OverlayBox.InnerWidth(width), glyphs.Ellipsis)
+                .Append(" ", SegmentRole.Plain)
+                .Append(title, SegmentRole.GroupHeading)
+                .Build(),
+            glyphs);
 
     private static StyledLine KeysAndDescription(
         string keys,

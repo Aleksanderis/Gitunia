@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Gitunia.Core.Editing;
 using Gitunia.Core.Effects;
+using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Shell;
 using Gitunia.Core.Status;
@@ -139,8 +140,8 @@ public static class PromptReducer
 
         step = key.Name switch
         {
-            "j" or "l" => 1,
-            "k" or "h" => -1,
+            "j" or "l" or KeyNames.Right => 1,
+            "k" or "h" or KeyNames.Left => -1,
             _ => 0,
         };
 

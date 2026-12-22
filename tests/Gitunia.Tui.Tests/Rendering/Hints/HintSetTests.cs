@@ -9,6 +9,7 @@ using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Git.History.Models;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Screen;
+using Gitunia.Tui.Rendering.Styling;
 using Xunit;
 
 namespace Gitunia.Tui.Tests.Rendering.Hints;
@@ -21,7 +22,8 @@ public class HintSetTests
     // Enter on a conflicted file names the editor it opens; the label is shared with WithConflictEditor.
     private const string ConflictEditorLabel = "conflict editor";
 
-    private static readonly string[] SharedKeys = ["Esc", "Enter", "j/k", "Ctrl-g", "Ctrl-s", "n/Esc", "Ctrl-j/k"];
+    private static readonly string[] SharedKeys =
+        ["Esc", "Enter", "j/k/↓/↑", "Ctrl-g", "Ctrl-s", "n/Esc", "↓/↑/Ctrl-j/k"];
 
     [Fact]
     public void GivenEverySetOfHints_WhenReadingTheSharedKeys_ThenTheirLabelIsAHintVerb()
@@ -181,6 +183,21 @@ public class HintSetTests
     public void GivenAHistoryPane_WhenAskingForHints_ThenTheyShowHowToOpenTheWorkingTree(PaneKind pane)
     {
         Assert.Contains(HintSet.For(pane), hint => hint.Keys == "<space>s" && hint.Description == "Changes view");
+    }
+
+    [Theory]
+    [MemberData(nameof(Panes))]
+    public void GivenAPaneOnAnyRow_WhenAskingForHints_ThenNoKeyIsNamedTwice(PaneKind pane)
+    {
+        IReadOnlyList<KeyHint>[] sets =
+        [
+            HintSet.For(pane),
+            HintSet.For(pane, showsFileContent: false, onConflict: true),
+            HintSet.For(pane, showsFileContent: false, onRefusedConflict: true),
+        ];
+
+        Assert.All(
+            sets, hints => Assert.Equal(hints.Select(hint => hint.Keys).Distinct(), hints.Select(hint => hint.Keys)));
     }
 
     [Theory]
@@ -371,8 +388,53 @@ public class HintSetTests
 
         var text = string.Concat(ChromeBuilder.Status(model, 80, GraphGlyphSet.Unicode).Segments.Select(segment => segment.Text));
 
-        Assert.Contains("? help  : commands", text, StringComparison.Ordinal);
+        Assert.Equal(80, TextWidth.Of(text));
+        Assert.EndsWith("q quit  : commands  ? help ", text, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData(40)]
+    [InlineData(80)]
+    [InlineData(150)]
+    [InlineData(400)]
+    public void GivenAnyWidth_WhenBuildingTheStatusBar_ThenItFillsItInTheBarColoursAndShowsOnlyWholeHints(int width)
+    {
+        var model = GraphModel();
+
+        var line = ChromeBuilder.Status(model, width, GraphGlyphSet.Unicode);
+
+        Assert.Equal(width, TextWidth.Of(line.Text));
+        Assert.DoesNotContain("…", line.Text, StringComparison.Ordinal);
+        Assert.EndsWith("? help ", line.Text, StringComparison.Ordinal);
+        Assert.All(
+            line.Segments.Where(segment => segment.Role == SegmentRole.BarKeyLabel),
+            key => Assert.Contains(HintSet.For(PaneKind.Graph), hint => hint.Keys == key.Text));
+    }
+
+    [Fact]
+    public void GivenAWideBar_WhenDrawingTheHints_ThenTheMostUsefulSitClosestToHelpCommandsAndQuit()
+    {
+        var text = ChromeBuilder.Status(GraphModel(), 400, GraphGlyphSet.Unicode).Text;
+
+        Assert.EndsWith(
+            "<space>s Changes view  <space> menu  j/k/↓/↑ move  q quit  : commands  ? help ",
+            text,
+            StringComparison.Ordinal);
+        Assert.All(
+            HintSet.For(PaneKind.Graph), hint => Assert.Contains(hint.Description, text, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void GivenTheStatusBar_WhenDrawingTheHints_ThenTheModeChipIsTheOnlyFilledChip()
+    {
+        var segments = ChromeBuilder.Status(GraphModel(), 120, GraphGlyphSet.Unicode).Segments;
+
+        var chips = segments.Where(segment => segment.Role == SegmentRole.StatusMode).Select(segment => segment.Text);
+        Assert.Equal([" NORMAL "], chips);
+    }
+
+    private static ScreenModel GraphModel() =>
+        new("repo", null, 1, 1, "NORMAL", string.Empty, 1, 7, false, string.Empty, Hints: HintSet.For(PaneKind.Graph));
 
     [Theory]
     [MemberData(nameof(Panes))]
@@ -514,17 +576,31 @@ public class HintSetTests
         }
     }
 
+    // The arrow glyphs of a hint name the arrow keys (#1587).
+    private static string ArrowKey(string alternative) => alternative switch
+    {
+        "↑" => "Up",
+        "↓" => "Down",
+        "←" => "Left",
+        "→" => "Right",
+        _ => alternative,
+    };
+
     // A hint such as "Ctrl-d/u" or "gg/G" lists alternatives; a bare character after "Ctrl-" reuses it (other modifiers are not supported yet). Each alternative maps to the action at the same index.
     private static IEnumerable<string> ExpandAlternatives(string keys)
     {
         const string ctrlPrefix = "Ctrl-";
         const string leaderPrefix = "<space>";
-        const string slashKey = "/";
-        var alternatives = keys == slashKey ? [keys] : keys.Split(slashKey[0]);
+        string[] alternatives = [.. HintKeys.Split(keys).Select(part => part.Text)];
+        var hasCtrl = false;
         for (var index = 0; index < alternatives.Length; index++)
         {
-            var alternative = alternatives[index];
-            if (index > 0 && alternative.Length == 1 && alternatives[0].StartsWith(ctrlPrefix, StringComparison.Ordinal))
+            var alternative = ArrowKey(alternatives[index]);
+
+            // A modifier applies to every key after it, arrows included: "Ctrl-h/j/←" is Ctrl-h, Ctrl-j, Ctrl-Left.
+            var isBare = alternative.Length == 1 || alternative != alternatives[index];
+            hasCtrl |= alternative.StartsWith(ctrlPrefix, StringComparison.Ordinal);
+            if (index > 0 && hasCtrl && isBare)
             {
                 yield return $"{ctrlPrefix}{alternative}";
             }

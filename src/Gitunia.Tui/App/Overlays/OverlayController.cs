@@ -85,7 +85,8 @@ public sealed class OverlayController : IActionHandler
             height,
             _services.Config.Glyphs,
             bannerShown,
-            _services.Keys);
+            _services.Keys,
+            _store.HelpBasics);
     }
 
     bool IActionHandler.TryExecute(ActionId action, int? count) => Handle(action, count);
@@ -175,6 +176,7 @@ public sealed class OverlayController : IActionHandler
                 BaseView,
                 Level,
                 SidebarGlyphs.For(_services.Config.Glyphs).UpstreamGone);
+            _store.HelpBasics = HelpBasics.Build(Engine.Table);
             _store.Open(OverlayState.OpenHelp(BaseView, _keys.Mode), KeyMode.Normal);
             return true;
         }
@@ -306,14 +308,27 @@ public sealed class OverlayController : IActionHandler
 
     // The pages the help shows now: the filtered rows as one page, else the pages themselves.
     private IReadOnlyList<HelpTab> ShownHelpTabs() =>
-        State.IsHelpFiltered ? [HelpBuilder.Filter(_store.HelpTabs, State.HelpFilter)] : _store.HelpTabs;
+        State.IsHelpFiltered ? [HelpBuilder.Filter(_store.HelpTabs, State.HelpFilter)] : ShownPages();
+
+    // The first screen while the basic keys show, else the full pages.
+    private IReadOnlyList<HelpTab> ShownPages() =>
+        State.IsHelpBasics && _store.HelpBasics is { } basics ? [basics] : _store.HelpTabs;
 
     // "/" opens the filter line; Enter keeps the filter; Esc clears it (closing the help is the Esc after that).
     private bool TryHandleHelpFilter(ActionId action)
     {
+        if (action == ActionIds.HelpMore)
+        {
+            State = State.IsHelpFiltered ? State.ClearHelpFilter().ToggleHelpBasics() : State.ToggleHelpBasics();
+            _host.SetKeyMode(KeyMode.Normal);
+
+            return true;
+        }
+
         if (action == ActionIds.HelpSearch)
         {
-            State = State.OpenHelpFilter();
+            // The filter searches every page, so it leaves the basic keys.
+            State = State.IsHelpBasics ? State.ToggleHelpBasics().OpenHelpFilter() : State.OpenHelpFilter();
             _host.SetKeyMode(KeyMode.Insert);
             return true;
         }
@@ -349,6 +364,19 @@ public sealed class OverlayController : IActionHandler
 
     private bool TrySwitchHelpTab(ActionId action, int? count)
     {
+        if (State.IsHelpBasics)
+        {
+            // One page: the section keys scroll it a line, like a kept filter (only matters on a tiny screen).
+            if (action != ActionIds.HelpTabNext && action != ActionIds.HelpTabPrevious)
+            {
+                return false;
+            }
+
+            ScrollHelp(action == ActionIds.HelpTabNext ? ActionIds.ListDown : ActionIds.ListUp, null);
+
+            return true;
+        }
+
         var tabs = _store.HelpTabs.Count;
         int target;
         if (action == ActionIds.HelpTabNext)

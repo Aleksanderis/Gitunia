@@ -145,7 +145,8 @@ public class ReflogFrameBuilderTests
 
         Assert.Contains("/message 3   1/1 matches", editing.Lines[^2].Text, StringComparison.Ordinal);
         Assert.Equal(" ", CursorCell.Of(editing.Lines[^2]));
-        Assert.Contains("/message 3  1/1 matches  Esc clear", accepted.Lines[^2].Text, StringComparison.Ordinal);
+        Assert.Contains("/message 3  1/1 matches", accepted.Lines[^2].Text, StringComparison.Ordinal);
+        Assert.Contains("Esc clear", accepted.Lines[^2].Text, StringComparison.Ordinal);
     }
 
     [Fact]

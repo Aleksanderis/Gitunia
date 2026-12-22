@@ -94,21 +94,43 @@ public static class OverlayBox
         string gap = HintGap,
         CaretField? field = null)
     {
-        var row = HintsRow(HintBar.Items(hints), width, glyphs, lead, gap, field);
+        var row = HintsRow(HintBar.Items(hints, glyphs.IsAscii), width, glyphs, lead, gap, field);
         targets.AddRange(HintTargets.Of(hints, row.Spans, line, BorderWidth / 2));
 
         return row.Line;
     }
 
-    private static HintsLine HintsRow(
-        IEnumerable<HintItem> hints,
+    /// <summary>
+    /// The key line of a special screen (settings, reflog, blame, file history, rebase message): a bar row
+    /// (<see cref="BarRow"/>) inside the frame, the position or the edited field on the left and the hints at the right,
+    /// with their click targets added to <paramref name="targets"/>. Popups use <c>Hints</c> instead.
+    /// </summary>
+    /// <param name="hints">The hints, the most useful first.</param>
+    /// <param name="targets">Collects the click targets of the frame being built.</param>
+    /// <param name="line">The frame line the row will have.</param>
+    /// <param name="width">The frame width.</param>
+    /// <param name="glyphs">The characters to draw with.</param>
+    /// <param name="lead">Plain text on the left, such as a position.</param>
+    /// <param name="field">A field being edited, drawn instead of the lead.</param>
+    public static StyledLine Bar(
+        IReadOnlyList<KeyHint> hints,
+        List<FrameTarget> targets,
+        int line,
         int width,
         GraphGlyphSet glyphs,
-        string lead,
-        string gap,
-        CaretField? field)
+        string lead = "",
+        CaretField? field = null)
     {
-        var builder = new LineBuilder(InnerWidth(width), glyphs.Ellipsis);
+        var inner = InnerWidth(width);
+        var row = BarRow.Build(Lead(inner, glyphs, lead, field).BuildUnfilled(), hints, inner, glyphs);
+        targets.AddRange(HintTargets.Of(row.Hints, row.Spans, line, BorderWidth / 2));
+
+        return Wrap(row.Line, glyphs);
+    }
+
+    private static LineBuilder Lead(int width, GraphGlyphSet glyphs, string lead, CaretField? field)
+    {
+        var builder = new LineBuilder(width, glyphs.Ellipsis);
         if (field is not null)
         {
             // The field being edited replaces the lead; its text is cut so the suffix (a count) still fits.
@@ -121,6 +143,18 @@ public static class OverlayBox
             builder.Append($" {lead} ", SegmentRole.Status);
         }
 
+        return builder;
+    }
+
+    private static HintsLine HintsRow(
+        IEnumerable<HintItem> hints,
+        int width,
+        GraphGlyphSet glyphs,
+        string lead,
+        string gap,
+        CaretField? field)
+    {
+        var builder = Lead(InnerWidth(width), glyphs, lead, field);
         var spans = HintBar.Append(builder, hints, gap);
 
         return new HintsLine(Wrap(builder.Build(SegmentRole.Status), glyphs), spans);

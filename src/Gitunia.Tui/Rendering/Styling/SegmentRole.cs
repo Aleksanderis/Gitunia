@@ -100,6 +100,12 @@ public enum SegmentRole
     /// <summary>A heading: a sidebar section, a group header of the palette, help or a menu, a pane title that is not a chip.</summary>
     Heading,
 
+    /// <summary>
+    /// A group header inside the help (<c>Move and open</c>): bold and in the second accent (underlined only without colour), so it does not
+    /// read as one of the keys under it (#1588).
+    /// </summary>
+    GroupHeading,
+
     /// <summary>The name of a folder in a file tree: plain text, so it never reads as a <see cref="Heading"/>.</summary>
     DirectoryName,
 

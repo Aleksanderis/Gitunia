@@ -37,7 +37,7 @@ public static class ContextMenuBuilder
             entries.Add(new PaletteEntry(
                 action,
                 ActionCatalog.Describe(action),
-                KeyFormatter.Display(binding.Sequence),
+                ArrowKeys.Display(bindings.Where(other => other.Action == action).Select(other => other.Sequence))[0],
                 !ActionCatalog.Unimplemented.Contains(action),
                 ActionCatalog.GroupOf(action)?.Header));
         }

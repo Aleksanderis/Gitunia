@@ -4,26 +4,23 @@ using Gitunia.Tui.Rendering.Styling;
 namespace Gitunia.Tui.Rendering.Screen;
 
 /// <summary>
-/// The update hint (#1292) at the right end of the status bar, in the longest of its forms that leaves the rest of the
-/// bar <see cref="MinimumLeftColumns"/>: the version and the command, the version alone, nothing. Pure.
+/// The update hint (#1292) after the message on the status bar, in the longest of its forms that fits whole in the
+/// room left there: the version and the command, the version alone, nothing. Pure.
 /// </summary>
 public static class UpdateHintText
 {
-    /// <summary>What the mode, position, message and hints keep before the hint may take columns.</summary>
-    public const int MinimumLeftColumns = 48;
+    /// <summary>The blank column on each side of the hint.</summary>
+    public const int Margin = 1;
 
-    /// <summary>Columns between the rest of the bar and the hint.</summary>
-    public const int Gap = 2;
-
-    /// <summary>The text to draw for a bar of <paramref name="width"/> columns, empty when it does not fit.</summary>
+    /// <summary>The text to draw in <paramref name="room"/> columns, empty when no form fits whole.</summary>
     /// <param name="notice">The newer release.</param>
-    /// <param name="width">Terminal columns.</param>
-    public static string For(UpdateNotice notice, int width)
+    /// <param name="room">Columns left for the hint and its margins.</param>
+    public static string For(UpdateNotice notice, int room)
     {
         string[] forms = [$"Gitunia {notice.Version} available: {notice.Command}", $"Gitunia {notice.Version} available"];
         foreach (var text in forms)
         {
-            if (width - TextWidth.Of(text) - Gap >= MinimumLeftColumns)
+            if (TextWidth.Of(text) + (2 * Margin) <= room)
             {
                 return text;
             }

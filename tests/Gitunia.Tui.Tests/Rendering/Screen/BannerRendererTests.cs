@@ -29,13 +29,26 @@ public class BannerRendererTests
         var lines = Compose(Model(Rebase), 100, 12);
 
         Assert.Equal(12, lines.Count);
-        Assert.StartsWith(
-            " REBASING feature/x   step 2/5  3 conflicts  <space>gc continue  <space>ga abort  <space>gs skip",
+        Assert.StartsWith(" REBASING feature/x   step 2/5  3 conflicts ", lines[^2].Text, StringComparison.Ordinal);
+        Assert.EndsWith(
+            "<space>gc continue  <space>ga abort  <space>gs skip ",
             lines[^2].Text,
             StringComparison.Ordinal);
         Assert.StartsWith("╰", lines[^3].Text, StringComparison.Ordinal);
         Assert.StartsWith(" NORMAL ", lines[^1].Text, StringComparison.Ordinal);
         Assert.DoesNotContain("REBASING", lines[^1].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenALongBranchName_WhenBuildingAt80Columns_ThenTheTitleIsCutAndEveryChipStays()
+    {
+        var banner = Rebase with { Title = "REBASING feature/1588-a-rather-long-branch-name-for-a-banner" };
+
+        var line = BannerRenderer.Build(banner, 80, GraphGlyphSet.Unicode);
+
+        Assert.Equal(3, line.Chips.Count);
+        Assert.StartsWith(" REBASING", line.Line.Text, StringComparison.Ordinal);
+        Assert.Contains("<space>gs skip", line.Line.Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -173,7 +186,7 @@ public class BannerRendererTests
     [Fact]
     public void GivenAShortScreen_WhenComposing_ThenTheStatusBarCarriesTheTextAndTheEdgeStaysTheFrame()
     {
-        var lines = Compose(Model(Rebase), 100, ScreenLayout.MinimumHeightWithBanner - 1);
+        var lines = Compose(Model(Rebase), 120, ScreenLayout.MinimumHeightWithBanner - 1);
 
         Assert.StartsWith("╰", lines[^2].Text, StringComparison.Ordinal);
         Assert.Contains(

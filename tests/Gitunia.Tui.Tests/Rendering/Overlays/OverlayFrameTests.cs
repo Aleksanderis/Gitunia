@@ -117,6 +117,19 @@ public class OverlayFrameTests
     }
 
     [Fact]
+    public void GivenTheAsciiGlyphSet_WhenARowNamesArrowsInItsText_ThenTheyAreAsciiToo()
+    {
+        var sections = new List<HelpSection> { new("S", [new HelpRow("j/↓", "Next pane (also Ctrl-w h/←, l/→)")]) };
+        var state = OverlayState.OpenMessages(KeyMode.Normal);
+
+        var frame = OverlayFrameFactory.Create(state, Page(sections), string.Empty, [], 60, 10, GraphGlyphSet.Ascii);
+
+        var text = Text(frame);
+        Assert.Contains("j/v", text, StringComparison.Ordinal);
+        Assert.Contains("(also Ctrl-w h/<, l/>)", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GivenMessagesOverlay_WhenRendering_ThenItListsSeverityAndTextWithTheMessagesTitle()
     {
         var sections = new List<HelpSection> { new("Newest first", [new HelpRow("error", "repo: could not read the stashes"), new HelpRow("info", "ok")]) };
@@ -128,6 +141,8 @@ public class OverlayFrameTests
         Assert.Contains("Status messages", text, StringComparison.Ordinal);
         Assert.Contains("error │ repo: could not read the stashes", text, StringComparison.Ordinal);
         Assert.Contains("Esc close", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("/ search", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("basic keys", text, StringComparison.Ordinal);
         var tiny = OverlayFrameFactory.Create(state, Page(sections), string.Empty, [], 20, 6, GraphGlyphSet.Unicode);
         Assert.NotNull(tiny);
     }
@@ -233,7 +248,7 @@ public class OverlayFrameTests
                 "│                                                                              │",
                 "│ Merge and rebase                                                             │",
                 "│ Rebase the current branch onto the selection                      <space>brr │",
-                "│ Ctrl-j/k move  Enter run  Esc close                                          │",
+                "│ ↓/↑/Ctrl-j/k move  Enter run  Esc close                                      │",
                 "╰──────────────────────────────────────────────────────────────────────────────╯"),
             Text(frame));
         Assert.Equal(0, frame!.Column);
@@ -251,7 +266,7 @@ public class OverlayFrameTests
                 "| Branch                               |",
                 "| Create a branch and chec~  <space>bc |",
                 "| Create a branch without ~  <space>bC |",
-                "| Ctrl-j/k move  Enter run  Esc close  |",
+                "| v/^/Ctrl-j/k move Enter run Esc close|",
                 "+--------------------------------------+"),
             Text(frame));
         Assert.Equal(SegmentRole.Heading, frame.Lines[1].Segments[1].Role);
@@ -341,7 +356,7 @@ public class OverlayFrameTests
                 "│ Rename the tab                      <space>on / Ctrl-w r │",
                 "│ Go to tab 1 (same as 1gt)                          Alt-1 │",
                 "│ Go to tab 2 (same as 2gt)                          Alt-2 │",
-                "│ Ctrl-j/k move  Enter run  Esc close                      │",
+                "│ ↓/↑/Ctrl-j/k move  Enter run  Esc close                  │",
                 "╰──────────────────────────────────────────────────────────╯"),
             Text(frame));
         Assert.Equal([false, false, true, false], [.. frame!.Lines.Skip(1).Take(4).Select(line => line.IsSelected)]);
@@ -416,7 +431,7 @@ public class OverlayFrameTests
 
         var keys = footer.Segments.Where(segment => segment.Role == SegmentRole.BarKeyLabel).Select(segment => segment.Text);
 
-        Assert.Equal(["Ctrl-j/k", "Enter", "Esc"], keys);
+        Assert.Equal(["↓/↑/Ctrl-j/k", "Enter", "Esc"], keys);
     }
 
     [Fact]
@@ -437,7 +452,7 @@ public class OverlayFrameTests
                 '\n',
                 " : zzzzqq                               ",
                 "| No matching action                   |",
-                "| Ctrl-j/k move  Enter run  Esc close  |",
+                "| v/^/Ctrl-j/k move Enter run Esc close|",
                 "+--------------------------------------+"),
             Text(frame));
     }
@@ -470,7 +485,7 @@ public class OverlayFrameTests
                 "│  <space>brI │ Interactive rebase from the root commit          │",
                 "│             │ (selection ignored)                              │",
                 "│  <space>brf │ Fix up the commit into the one before it (asks   │",
-                "│ 1-18/65  Esc close  Tab next tab  list keys scroll             │",
+                "│ 1-18/65  Esc close  / search  Tab next tab  m basic keys       │",
                 "╰────────────────────────────────────────────────────────────────╯"),
             Text(frame));
     }

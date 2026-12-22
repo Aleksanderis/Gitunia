@@ -70,11 +70,12 @@ public static class WhichKeyBuilder
         bool operationInProgress = false,
         bool hasConflicts = false)
     {
-        var items = continuations
+        var available = continuations
             .Where(continuation => continuation.Action is not { } action || IsAvailable(action, operationInProgress, hasConflicts))
-            .Select(continuation => new Item(
-                continuation,
-                KeyFormatter.BreakLigatures(KeyFormatter.Format(continuation.Key))))
+            .ToList();
+        var items = available
+            .Where(continuation => !IsShownWithItsLetter(continuation, available))
+            .Select(continuation => new Item(continuation, LabelOf(continuation, available)))
             .OrderBy(item => item.Continuation.Action is null)
             .ThenBy(item => item.Label, StringComparer.OrdinalIgnoreCase)
             .ThenByDescending(item => item.Label, StringComparer.Ordinal)
@@ -106,6 +107,23 @@ public static class WhichKeyBuilder
         }
 
         return rows;
+    }
+
+    // An arrow key that does what its h/j/k/l letter does has no row of its own: the letter's row names both.
+    private static bool IsShownWithItsLetter(Continuation continuation, List<Continuation> all) =>
+        continuation.Action is not null
+        && all.Any(other => other.Action == continuation.Action && ArrowKeys.TwinOf(other.Key) == continuation.Key);
+
+    private static string LabelOf(Continuation continuation, List<Continuation> all)
+    {
+        var label = KeyFormatter.BreakLigatures(KeyFormatter.Format(continuation.Key));
+        if (ArrowKeys.TwinOf(continuation.Key) is not { } twin
+            || !all.Any(other => other.Key == twin && other.Action == continuation.Action))
+        {
+            return label;
+        }
+
+        return $"{label}{ArrowKeys.Separator}{ArrowKeys.SignOf(twin.Name)}";
     }
 
     /// <summary>The formatted prefixes that carry a group name.</summary>

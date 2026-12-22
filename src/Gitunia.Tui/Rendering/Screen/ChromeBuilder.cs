@@ -15,8 +15,6 @@ namespace Gitunia.Tui.Rendering.Screen;
 /// <summary>Builds the tab row and status bar lines.</summary>
 public static class ChromeBuilder
 {
-    private const string HintGap = "  ";
-
     public static StyledLine Tabs(ScreenModel model, int width, GraphGlyphSet glyphs)
     {
         if (model.Tabs is { Count: > 0 } labels)
@@ -40,22 +38,8 @@ public static class ChromeBuilder
     private const int NameShareDivisor = 3;
     private const int MinimumNameColumns = 12;
 
-    public static StyledLine Status(ScreenModel model, int width, GraphGlyphSet glyphs)
-    {
-        var hint = model.Update is { } notice && model.Picker is null ? UpdateHintText.For(notice, width) : string.Empty;
-        if (hint.Length == 0)
-        {
-            return StatusLeft(model, width, glyphs);
-        }
-
-        var left = StatusLeft(model, width - TextWidth.Of(hint) - UpdateHintText.Gap, glyphs);
-
-        return new LineBuilder(width, glyphs.Ellipsis)
-            .Append(left)
-            .Append(new string(' ', UpdateHintText.Gap), SegmentRole.Status)
-            .Append(hint, SegmentRole.StatusNotice)
-            .Build(SegmentRole.Status);
-    }
+    public static StyledLine Status(ScreenModel model, int width, GraphGlyphSet glyphs) =>
+        Compose(model, width, glyphs).Line;
 
     /// <summary>The click targets of the hints the status bar draws (frame line 0, columns from the left edge).</summary>
     /// <param name="model">The screen model.</param>
@@ -63,19 +47,24 @@ public static class ChromeBuilder
     /// <param name="glyphs">The characters the bar draws with.</param>
     public static IReadOnlyList<FrameTarget> StatusTargets(ScreenModel model, int width, GraphGlyphSet glyphs)
     {
-        var hint = model.Update is { } notice && model.Picker is null ? UpdateHintText.For(notice, width) : string.Empty;
-        var leftWidth = hint.Length == 0 ? width : width - TextWidth.Of(hint) - UpdateHintText.Gap;
-        var spans = new List<HintSpan>();
-        StatusLeft(model, leftWidth, glyphs, spans);
+        var row = Compose(model, width, glyphs);
 
-        return HintTargets.Of(model.Hints ?? HintSet.For(PaneKind.Graph), spans, 0, 0);
+        return HintTargets.Of(row.Hints, row.Spans, 0, 0);
     }
 
-    private static StyledLine StatusLeft(
-        ScreenModel model,
-        int width,
-        GraphGlyphSet glyphs,
-        List<HintSpan>? spans = null)
+    // Mode, position, message and notice on the left, cut so that help, commands and quit keep their room.
+    private static BarRowLine Compose(ScreenModel model, int width, GraphGlyphSet glyphs)
+    {
+        var showsHints = model.SearchLine is null && model.Picker is null;
+        var hints = showsHints ? model.Hints ?? HintSet.For(PaneKind.Graph) : [];
+        var chipWidth = TextWidth.Of($" {model.ModeName} ");
+        var left = Left(model, BarRow.LeftRoom(hints, width, chipWidth, glyphs), glyphs);
+
+        return BarRow.Build(left, hints, width, glyphs);
+    }
+
+    // Mode chip, pending prefix, position (or find bar), selected name, progress, message and the update notice.
+    private static StyledLine Left(ScreenModel model, int width, GraphGlyphSet glyphs)
     {
         var position = model.Picker is { } picker ? PickerPosition(picker) : GraphPosition(model);
         var builder = new LineBuilder(width, glyphs.Ellipsis)
@@ -83,15 +72,18 @@ public static class ChromeBuilder
             .Append(" ", SegmentRole.Status);
         if (model.PendingKeys.Length > 0)
         {
-            builder.Append($"{model.PendingKeys} ", SegmentRole.StatusMode);
+            // A chip like the mode's: a blank inside on each side, an unfilled one after it.
+            builder.Append($" {model.PendingKeys} ", SegmentRole.StatusMode)
+                .Append(" ", SegmentRole.Status);
         }
 
         if (model.SearchLine is { } search)
         {
             AppendSearch(builder, search);
         }
-        else
+        else if (TextWidth.Of(position) < builder.Remaining)
         {
+            // Left out whole rather than cut: "1…" says nothing.
             builder.Append($"{position} ", SegmentRole.Status);
         }
 
@@ -101,7 +93,7 @@ public static class ChromeBuilder
             builder.Append($"{name} ", SegmentRole.Status);
         }
 
-        if (model.IsLoading && model.Picker is null)
+        if (model.IsLoading && model.Picker is null && TextWidth.Of(UiTexts.Loading) < builder.Remaining)
         {
             builder.Append($"{UiTexts.Loading} ", SegmentRole.StatusProgress);
         }
@@ -111,12 +103,25 @@ public static class ChromeBuilder
             builder.Append($" {model.Message} ", MessageRole(model));
         }
 
-        if (model.SearchLine is null && model.Picker is null)
+        AppendNotice(builder, model);
+
+        return builder.BuildUnfilled();
+    }
+
+    private static void AppendNotice(LineBuilder builder, ScreenModel model)
+    {
+        if (model.Update is not { } update || model.Picker is not null)
         {
-            AppendHints(builder, model.Hints ?? HintSet.For(PaneKind.Graph), spans);
+            return;
         }
 
-        return builder.Build(SegmentRole.Status);
+        var notice = UpdateHintText.For(update, builder.Remaining);
+        if (notice.Length > 0)
+        {
+            builder.Append(" ", SegmentRole.Status)
+                .Append(notice, SegmentRole.StatusNotice)
+                .Append(" ", SegmentRole.Status);
+        }
     }
 
     // The caret of a find bar is a cursor cell inside the typed text, like every other field.
@@ -164,12 +169,6 @@ public static class ChromeBuilder
         StatusSeverity.Warning => model.MessageIsFresh ? SegmentRole.StatusWarningFresh : SegmentRole.StatusWarning,
         _ => model.MessageIsFresh ? SegmentRole.StatusNoticeFresh : SegmentRole.StatusNotice,
     };
-
-    private static void AppendHints(LineBuilder builder, IReadOnlyList<KeyHint> hints, List<HintSpan>? spans)
-    {
-        var drawn = HintBar.Append(builder, HintBar.Items(hints), HintGap);
-        spans?.AddRange(drawn);
-    }
 
     private static StyledLine TabRow(
         IReadOnlyList<TabLabel> labels,

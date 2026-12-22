@@ -186,8 +186,9 @@ function Get-Scenario([string]$name) {
         'palette' { $s.Rows = 20; $s.Keys = ': C-j C-j' }
         'whichkey' { $s.Keys = 'Space' }
         'help' { $s.Rows = 30; $s.Keys = '?' }
-        'help-lists' { $s.Rows = 30; $s.Keys = '? Tab Tab' }
-        'help-all' { $s.Rows = 30; $s.Keys = '? Tab Tab Tab Tab Tab Tab' }
+        'help-more' { $s.Rows = 30; $s.Keys = '? m' }
+        'help-lists' { $s.Rows = 30; $s.Keys = '? m Tab Tab' }
+        'help-all' { $s.Rows = 30; $s.Keys = '? m Tab Tab Tab Tab Tab Tab' }
         'help-filter' { $s.Rows = 30; $s.Keys = '? / < s p a c e > g c' }
         'menu' { $s.Keys = 'j j Space .' }
         'menu-sidebar' { $s.Keys = 'C-w h j j Space .' }

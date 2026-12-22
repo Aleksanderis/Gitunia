@@ -156,7 +156,7 @@ public static class HelpBuilder
         {
             items.AddRange(tab.Rows.Select(row => new FilterItem<HelpFilterRow>(
                 new HelpFilterRow(tab.Title, row),
-                [row.Keys, row.Text, row.Action?.Value ?? string.Empty])));
+                [row.Keys, ArrowKeys.Spelled(row.Keys), row.Text, row.Action?.Value ?? string.Empty])));
         }
 
         var list = FilterLists.Of([.. items], MatcherKind.Contains, UiTexts.NoMatch("action"), query);
@@ -317,11 +317,8 @@ public static class HelpBuilder
     private static HelpDraft Draft(ActionId action, List<KeyBinding> bindings)
     {
         var mode = bindings.Any(binding => binding.Mode == KeyMode.Normal) ? KeyMode.Normal : bindings[0].Mode;
-        var keys = bindings
-            .Where(binding => binding.Mode == mode)
-            .Select(binding => KeyFormatter.Display(binding.Sequence))
-            .Distinct()
-            .ToList();
+        var keys = ArrowKeys.Display(
+            bindings.Where(binding => binding.Mode == mode).Select(binding => binding.Sequence));
         var title = ActionCatalog.Describe(action);
         var description = mode == KeyMode.Normal ? title : $"({mode} mode) {title}";
         return new HelpDraft(action, keys[0], string.Join(AlsoSeparator, keys.Skip(1)), description);

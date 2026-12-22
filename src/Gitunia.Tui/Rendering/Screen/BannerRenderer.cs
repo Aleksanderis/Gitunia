@@ -1,8 +1,10 @@
+using Gitunia.Core.Hints;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Mouse;
 using Gitunia.Core.Operations;
 using Gitunia.Tui.Rendering.Graph;
+using Gitunia.Tui.Rendering.Overlays;
 using Gitunia.Tui.Rendering.Styling;
 
 namespace Gitunia.Tui.Rendering.Screen;
@@ -20,68 +22,57 @@ public static class BannerRenderer
 {
     private const string Gap = "  ";
 
+    // A title is cut for its chips down to this width, never further.
+    private const int MinimumTitleColumns = 12;
+
     /// <summary>The banner as one line of <paramref name="width"/> columns plus the columns each chip
     /// occupies.</summary>
     public static BannerLine Build(OperationBanner banner, int width, GraphGlyphSet glyphs)
     {
-        var detail = banner.Detail;
-        var chipsWidth = ChipsWidth(banner);
-        var titleWidth = TextWidth.Of($" {banner.Title} ");
-        if (detail.Length > 0 && titleWidth + Gap.Length + TextWidth.Of(detail) + chipsWidth > width)
+        List<KeyHint> hints = [.. banner.Chips.Select(chip => new KeyHint(chip.Keys, chip.Label, [chip.Action]))];
+        // A long branch name is cut so that the chips, the mouse path of the operation, stay.
+        var titleRoom = Math.Max(MinimumTitleColumns, width - BarRow.Reserved(hints, glyphs) - 2);
+        var title = $" {TextWidth.Fit(banner.Title, titleRoom, glyphs.Ellipsis)} ";
+        var detail = banner.Detail.Length > 0 ? $"{Gap}{banner.Detail}" : string.Empty;
+        if (TextWidth.Of(title) + TextWidth.Of(detail) + BarRow.Reserved(hints, glyphs) > width)
         {
             detail = string.Empty;
         }
 
-        var used = titleWidth + chipsWidth + (detail.Length > 0 ? Gap.Length + TextWidth.Of(detail) : 0);
-        var hint = FittingHint(banner, width - used);
-        var builder = new LineBuilder(width, glyphs.Ellipsis);
-        builder.Append($" {banner.Title} ", SegmentRole.StatusOperation);
+        AddEditorHint(hints, banner, width - TextWidth.Of(title) - TextWidth.Of(detail), glyphs);
+
+        var left = new LineBuilder(width, glyphs.Ellipsis).Append(title, SegmentRole.StatusOperation);
         if (detail.Length > 0)
         {
-            builder.Append($"{Gap}{detail}", SegmentRole.Status);
+            left.Append(detail, SegmentRole.Status);
         }
 
-        var areas = new List<BannerChipArea>(banner.Chips.Length);
-        foreach (var chip in banner.Chips)
-        {
-            builder.Append(Gap, SegmentRole.Status);
-            var start = width - builder.Remaining;
-            HintBar.AppendOne(builder, new HintItem(chip.Keys, chip.Label));
-            var end = width - builder.Remaining;
-            if (end > start)
-            {
-                areas.Add(new BannerChipArea(start, end - start, ViewOf(chip.Action)));
-            }
-        }
+        var row = BarRow.Build(left.BuildUnfilled(), hints, width, glyphs);
+        var areas = HintTargets.Of(row.Hints, row.Spans, 0, 0)
+            .Select(target => new BannerChipArea(target.Start, target.End - target.Start, ViewOf(target.Action!.Value)))
+            .ToList();
 
-        if (hint is { } fitting)
-        {
-            builder.Append(Gap, SegmentRole.Status);
-            HintBar.AppendOne(builder, fitting);
-        }
-
-        return new BannerLine(builder.Build(SegmentRole.Status), areas);
+        return new BannerLine(row.Line, areas);
     }
 
-    private static int ChipsWidth(OperationBanner banner) =>
-        banner.Chips.Sum(chip => Gap.Length + TextWidth.Of(chip.Keys) + (chip.Keys.Length == 0 ? 0 : 1) + TextWidth.Of(chip.Label));
-
-    private static HintItem? FittingHint(OperationBanner banner, int free)
+    // The long form of the editor hint, else its short form, else nothing, whichever the chips leave room for.
+    private static void AddEditorHint(List<KeyHint> hints, OperationBanner banner, int free, GraphGlyphSet glyphs)
     {
         if (banner.Hint is not { } hint)
         {
-            return null;
+            return;
         }
 
         foreach (var label in (string[])[hint.Label, hint.ShortLabel])
         {
-            if (free >= Gap.Length + TextWidth.Of($"{hint.Keys} {label}"))
+            var candidate = new KeyHint(hint.Keys, label, []);
+            if (BarRow.Reserved([.. hints, candidate], glyphs) <= free)
             {
-                return new HintItem(hint.Keys, label);
+                hints.Add(candidate);
+
+                return;
             }
         }
-
-        return null;
     }
 
     /// <summary>Rows the banner takes between the frame and the status bar: one while an operation shows it and the

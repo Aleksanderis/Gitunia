@@ -95,7 +95,7 @@ public class ScreenComposerTests
                 "││ ├  side work                        │",
                 "│●─╯  root                             │",
                 "╰──────────────────────────────────────╯",
-                " NORMAL  1/4  ? help  : commands  q quit"),
+                " NORMAL      q quit  : commands  ? help"),
             frame);
     }
 
@@ -126,7 +126,7 @@ public class ScreenComposerTests
                 "|| |  side work                        |",
                 "|*-/  root                             |",
                 "+--------------------------------------+",
-                " NORMAL  1/4  ? help  : commands  q quit"),
+                " NORMAL      q quit  : commands  ? help"),
             frame);
     }
 
@@ -155,9 +155,20 @@ public class ScreenComposerTests
     [Fact]
     public void GivenStillLoadingWithPendingChord_WhenComposing_ThenStatusShowsProgressAndChord()
     {
-        var frame = Frame(Model(12, 3200, isLoading: true, pending: "5g"), Diamond(), 0, 0, 60, 4);
+        var frame = Frame(Model(12, 3200, isLoading: true, pending: "5g"), Diamond(), 0, 0, 62, 4);
 
-        Assert.EndsWith(" NORMAL  5g 12/3200+ Loading...  ? help  : commands  q quit…", frame, StringComparison.Ordinal);
+        Assert.EndsWith(" NORMAL   5g  12/3200+ Loading...  q quit  : commands  ? help", frame, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenPendingKeys_WhenComposing_ThenTheyAreAPaddedChipWithAGapAfterIt()
+    {
+        var lines = ScreenComposer.Compose(
+            Model(1, 24, pending: "<space>"), Diamond(), 0, 0, 80, 4, GraphGlyphSet.Unicode);
+
+        var status = lines[^1];
+        Assert.StartsWith(" NORMAL   <space>  1/24 ", status.Text, StringComparison.Ordinal);
+        Assert.Contains(status.Segments, segment => segment is { Text: " <space> ", Role: SegmentRole.StatusMode });
     }
 
     [Fact]
@@ -176,7 +187,8 @@ public class ScreenComposerTests
         var lines = ScreenComposer.Compose(model, Diamond(), 0, 0, 80, 4, GraphGlyphSet.Unicode);
 
         var status = lines[^1];
-        Assert.Equal(" NORMAL  1/4  Could not read the stashes: boom  ? help  : commands  q quit  j/k…", status.Text.TrimEnd());
+        Assert.Equal(
+            " NORMAL  1/4  Could not read the stashes: boom       q quit  : commands  ? help", status.Text.TrimEnd());
         Assert.Contains(status.Segments, segment => segment.Role == SegmentRole.StatusError && segment.Text.Contains("stashes", StringComparison.Ordinal));
     }
 
@@ -221,10 +233,11 @@ public class ScreenComposerTests
     [Fact]
     public void GivenEmptyGraph_WhenComposing_ThenFrameIsStillCompleteAndNothingIsSelected()
     {
-        var lines = ScreenComposer.Compose(Model(0, 0, isLoading: true), new CommitGraph(), 0, 0, 40, 6, GraphGlyphSet.Unicode);
+        var lines = ScreenComposer.Compose(
+            Model(0, 0, isLoading: true), new CommitGraph(), 0, 0, 60, 6, GraphGlyphSet.Unicode);
 
         Assert.Equal(6, lines.Count);
-        Assert.All(lines, line => Assert.Equal(40, TextWidth.Of(line.Text)));
+        Assert.All(lines, line => Assert.Equal(60, TextWidth.Of(line.Text)));
         Assert.DoesNotContain(lines, line => line.Segments.Any(segment => segment.Selection is SegmentSelection.Focused or SegmentSelection.Dim));
         Assert.Contains("0/0+ Loading...", lines[^1].Text, StringComparison.Ordinal);
     }

@@ -314,6 +314,7 @@ public sealed class OverlayControllerTests : IDisposable, IActionRoute
     public void GivenAHelpOverlayScrolledWithTheWheelAction_WhenAskedToMoveDown_ThenItScrolls()
     {
         Press(new Key('?'));
+        Press(new Key('m'));
 
         _overlays.Handle(ActionIds.ListDown, 3);
 
@@ -356,6 +357,71 @@ public sealed class OverlayControllerTests : IDisposable, IActionRoute
     }
 
     [Fact]
+    public void GivenGraphView_WhenPressingQuestionMark_ThenTheFirstScreenIsTheBasicKeysAndFitsWithoutScrolling()
+    {
+        Press(new Key('?'));
+
+        var frame = string.Join('\n', _overlays.CurrentFrame()!.Lines.Select(line => line.Text));
+
+        Assert.True(_overlays.State.IsHelpBasics);
+        Assert.Contains("Keys: the basics", frame, StringComparison.Ordinal);
+        Assert.Contains("m more keys", frame, StringComparison.Ordinal);
+        Assert.DoesNotContain("list keys scroll", frame, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenTheBasicKeys_WhenPressingM_ThenTheFullHelpOpensAndMBringsTheBasicsBack()
+    {
+        Press(new Key('?'));
+        Press(new Key('J'));
+
+        Press(new Key('m'));
+        var full = string.Join('\n', _overlays.CurrentFrame()!.Lines.Select(line => line.Text));
+        var fullState = _overlays.State;
+        Press(new Key('m'));
+
+        Assert.False(fullState.IsHelpBasics);
+        Assert.Equal(0, fullState.HelpScroll);
+        Assert.Contains("Keys: Graph", full, StringComparison.Ordinal);
+        Assert.Contains("m basic keys", full, StringComparison.Ordinal);
+        Assert.True(_overlays.State.IsHelpBasics);
+    }
+
+    [Fact]
+    public void GivenTheBasicKeys_WhenTypingSlashOrScrollingOrTabbing_ThenSlashOpensTheFilterOfTheFullHelpAndTheRestDoesNothing()
+    {
+        Press(new Key('?'));
+
+        Press(Key.Tab);
+        Press(new Key('j'));
+        _overlays.Handle(ActionIds.ListDown, 3);
+        var unchanged = _overlays.State;
+        Press(new Key('/'));
+
+        Assert.True(unchanged.IsHelpBasics);
+        Assert.Equal(0, unchanged.HelpTab);
+        Assert.Equal(0, unchanged.HelpScroll);
+        Assert.False(_overlays.State.IsHelpBasics);
+        Assert.True(_overlays.State.IsEditingHelpFilter);
+    }
+
+    [Fact]
+    public void GivenAKeptFilter_WhenPressingM_ThenTheFilterClearsAndTheBasicsShow()
+    {
+        Press(new Key('?'));
+        Press(new Key('m'));
+        Press(new Key('/'));
+        Press(new Key('g'));
+        Press(Key.Enter);
+
+        Press(new Key('m'));
+
+        Assert.True(_overlays.State.IsHelpBasics);
+        Assert.Equal(string.Empty, _overlays.State.HelpFilter);
+        Assert.False(_overlays.State.IsEditingHelpFilter);
+    }
+
+    [Fact]
     public void GivenOpenHelp_WhenPressingEscQuestionMarkOrQ_ThenItCloses()
     {
         foreach (var close in new[] { Key.Esc, new Key('?'), new Key('q') })
@@ -374,6 +440,7 @@ public sealed class OverlayControllerTests : IDisposable, IActionRoute
     public void GivenOpenHelp_WhenPressingOtherActionKeys_ThenTheyAreSwallowedAndShiftJScrolls()
     {
         Press(new Key('?'));
+        Press(new Key('m'));
 
         Press(new Key('J'));
         Press(new Key('x'));
@@ -471,6 +538,7 @@ public sealed class OverlayControllerTests : IDisposable, IActionRoute
     public void GivenOpenHelp_WhenPressingTabAndShiftTab_ThenTheFourGraphTabsCycleBothWaysAndScrollStartsOver()
     {
         Press(new Key('?'));
+        Press(new Key('m'));
         Press(new Key('J'));
 
         Press(Key.Tab);
@@ -493,6 +561,7 @@ public sealed class OverlayControllerTests : IDisposable, IActionRoute
     public void GivenOpenHelp_WhenClickingTheSecondMenuEntry_ThenThatSectionShows()
     {
         Press(new Key('?'));
+        Press(new Key('m'));
 
         var number = _overlays.HelpTabNumberAt(2, 5);
         _overlays.Handle(ActionIds.HelpTabSelect, number);
@@ -948,6 +1017,7 @@ public sealed class OverlayControllerTests : IDisposable, IActionRoute
         {
             _overlays.Level = () => level;
             Press(new Key('?'));
+        Press(new Key('m'));
             _overlays.Handle(ActionIds.HelpTabPrevious, null);
             _overlays.Handle(ActionIds.ListBottom, null);
 
