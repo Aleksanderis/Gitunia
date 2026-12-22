@@ -186,6 +186,9 @@ public sealed partial class PaletteTable
     /// <summary>Added to the current branch (underlined where there is no colour to tell it from other branches).</summary>
     public TextStyle CurrentStyle { get; init; } = TextStyle.None;
 
+    /// <summary>Added to the group headers of the help (underlined where no colour tells them from keys).</summary>
+    public TextStyle GroupHeadingStyle { get; init; } = TextStyle.None;
+
     /// <summary>Added to chips (bold, reverse without colour).</summary>
     public TextStyle ChipStyle { get; init; } = TextStyle.Bold;
 
@@ -461,6 +464,7 @@ public sealed partial class PaletteTable
         ChipStyle = TextStyle.Bold | TextStyle.Reverse,
         MatchStyle = TextStyle.Bold | TextStyle.Underline,
         CurrentStyle = TextStyle.Underline,
+        GroupHeadingStyle = TextStyle.Underline,
         ButtonStyle = TextStyle.Italic,
         ErrorStyle = TextStyle.Reverse | TextStyle.Underline,
         WarnStyle = TextStyle.Bold,

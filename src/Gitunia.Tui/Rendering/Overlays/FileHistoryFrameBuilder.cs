@@ -81,7 +81,7 @@ public static class FileHistoryFrameBuilder
 
         lines.Add(HintChipRows.Line(ChipRow(width, keys), width, glyphs));
         var targets = new List<FrameTarget>();
-        lines.Add(OverlayBox.Hints(
+        lines.Add(OverlayBox.Bar(
             ActionRow.FooterOf(HintSet.ForFileHistory()),
             targets,
             lines.Count,

@@ -36,7 +36,7 @@ public static partial class HintSet
 
     // Ctrl-h/j/k/l move between panes in every view; bare h/j/k/l act inside the pane (ux.md, "Moving focus").
     private static readonly KeyHint PaneMove = new(
-        "Ctrl-h/j/k/l/←/↓/↑/→",
+        "Ctrl-hjkl/←↓↑→",
         "pane",
         [
             ActionIds.PaneFocusLeft,
@@ -54,12 +54,12 @@ public static partial class HintSet
 
     private static readonly KeyHint DetailFold = new(
         "h/l/←/→",
-        "fold",
+        "close/open",
         [ActionIds.DetailCollapse, ActionIds.DetailExpand, ActionIds.DetailCollapse, ActionIds.DetailExpand]);
 
     private static readonly KeyHint WorkingTreeFold = new(
         "h/l/←/→",
-        "fold",
+        "close/open",
         [
             ActionIds.WorkingTreeCollapse,
             ActionIds.WorkingTreeExpand,
@@ -128,7 +128,7 @@ public static partial class HintSet
     private static readonly ImmutableArray<KeyHint> DetailChanges =
     [
         .. Detail,
-        new("za", "fold", [ActionIds.DetailToggleFolder]),
+        new("za", "close/open", [ActionIds.DetailToggleFolder]),
         ViewOptions,
     ];
 

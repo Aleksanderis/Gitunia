@@ -55,7 +55,7 @@ public class SettingsFrameBuilderTests
                 "│ ──────────────────────────────────────────────────────────────────────────── │",
                 "│ Enter, l or → opens the category; j/k/↓/↑ move between categories.           │",
                 "│                                                                              │",
-                "│ j/k/↓/↑ move  l/→/Enter open  / filter  Esc close                            │",
+                "│                            j/k/↓/↑ move  l/→/Enter open  / filter  Esc close │",
                 "╰──────────────────────────────────────────────────────────────────────────────╯"),
             string.Join('\n', frame.Lines.Select(line => line.Text)));
         Assert.Equal(0, frame.Column);

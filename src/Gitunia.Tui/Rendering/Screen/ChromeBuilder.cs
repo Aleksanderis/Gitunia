@@ -15,16 +15,6 @@ namespace Gitunia.Tui.Rendering.Screen;
 /// <summary>Builds the tab row and status bar lines.</summary>
 public static class ChromeBuilder
 {
-    private const string HintGap = "  ";
-
-    // Between the left part (which ends in a space) and the first hint.
-    private const int LeftGap = 1;
-
-    // Columns left free after the last hint of the status bar.
-    private const int RightMargin = 1;
-
-    private sealed record StatusRow(StyledLine Line, IReadOnlyList<KeyHint> Hints, IReadOnlyList<HintSpan> Spans);
-
     public static StyledLine Tabs(ScreenModel model, int width, GraphGlyphSet glyphs)
     {
         if (model.Tabs is { Count: > 0 } labels)
@@ -62,77 +52,16 @@ public static class ChromeBuilder
         return HintTargets.Of(row.Hints, row.Spans, 0, 0);
     }
 
-    // Mode, position, message and notice on the left, hints pushed to the right edge, the bar colours all the way.
-    // Help, commands and quit are always drawn, so the left part is cut to leave them room; the rest take what is left.
-    private static StatusRow Compose(ScreenModel model, int width, GraphGlyphSet glyphs)
+    // Mode, position, message and notice on the left, cut so that help, commands and quit keep their room.
+    private static BarRowLine Compose(ScreenModel model, int width, GraphGlyphSet glyphs)
     {
         var showsHints = model.SearchLine is null && model.Picker is null;
         var hints = showsHints ? model.Hints ?? HintSet.For(PaneKind.Graph) : [];
-        var pinned = hints.Where(HintSet.IsPinned).ToList();
+        var chipWidth = TextWidth.Of($" {model.ModeName} ");
+        var left = Left(model, BarRow.LeftRoom(hints, width, chipWidth, glyphs), glyphs);
 
-        // Only a terminal too narrow for the mode chip and the three gives one up, quit first and help last.
-        var room = width - RightMargin - LeftGap - TextWidth.Of($" {model.ModeName} ");
-        while (pinned.Count > 0 && RunWidth(pinned, glyphs) > room)
-        {
-            pinned.RemoveAt(pinned.Count - 1);
-        }
-
-        var reserved = pinned.Count == 0 ? 0 : RunWidth(pinned, glyphs) + LeftGap + RightMargin;
-        var left = Left(model, Math.Max(0, width - reserved), glyphs);
-        var used = left.Segments.Sum(segment => TextWidth.Of(segment.Text));
-
-        var drawn = Fitting(hints, pinned, width - used - LeftGap - RightMargin, glyphs);
-        if (hints.Any(HintSet.IsPinned))
-        {
-            drawn.Reverse();
-        }
-
-        var builder = new LineBuilder(width, glyphs.Ellipsis).Append(left);
-        var spans = new List<HintSpan>();
-        if (drawn.Count > 0)
-        {
-            var padding = width - RightMargin - RunWidth(drawn, glyphs) - builder.Used;
-            builder.Append(new string(' ', Math.Max(0, padding)), SegmentRole.Status);
-        }
-
-        foreach (var item in HintBar.Items(drawn, glyphs.IsAscii))
-        {
-            if (spans.Count > 0)
-            {
-                builder.Append(HintGap, SegmentRole.Status);
-            }
-
-            var start = builder.Used;
-            HintBar.AppendOne(builder, item);
-            spans.Add(new HintSpan(start, builder.Used - start));
-        }
-
-        return new StatusRow(builder.Build(SegmentRole.Status), drawn, spans);
+        return BarRow.Build(left, hints, width, glyphs);
     }
-
-    // The pinned hints plus, in the order of the list (most useful first), every other one that still fits whole.
-    private static List<KeyHint> Fitting(
-        IReadOnlyList<KeyHint> hints,
-        List<KeyHint> pinned,
-        int available,
-        GraphGlyphSet glyphs)
-    {
-        var drawn = new List<KeyHint>(pinned);
-        foreach (var hint in hints.Where(hint => !HintSet.IsPinned(hint)))
-        {
-            drawn.Add(hint);
-            if (RunWidth(drawn, glyphs) > available)
-            {
-                drawn.RemoveAt(drawn.Count - 1);
-            }
-        }
-
-        return drawn;
-    }
-
-    private static int RunWidth(List<KeyHint> hints, GraphGlyphSet glyphs) =>
-        HintBar.Items(hints, glyphs.IsAscii).Sum(item => TextWidth.Of(item.Text))
-        + Math.Max(0, hints.Count - 1) * HintGap.Length;
 
     // Mode chip, pending prefix, position (or find bar), selected name, progress, message and the update notice.
     private static StyledLine Left(ScreenModel model, int width, GraphGlyphSet glyphs)

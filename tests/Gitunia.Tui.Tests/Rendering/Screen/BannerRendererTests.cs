@@ -29,8 +29,9 @@ public class BannerRendererTests
         var lines = Compose(Model(Rebase), 100, 12);
 
         Assert.Equal(12, lines.Count);
-        Assert.StartsWith(
-            " REBASING feature/x   step 2/5  3 conflicts  <space>gc continue  <space>ga abort  <space>gs skip",
+        Assert.StartsWith(" REBASING feature/x   step 2/5  3 conflicts ", lines[^2].Text, StringComparison.Ordinal);
+        Assert.EndsWith(
+            "<space>gc continue  <space>ga abort  <space>gs skip ",
             lines[^2].Text,
             StringComparison.Ordinal);
         Assert.StartsWith("╰", lines[^3].Text, StringComparison.Ordinal);

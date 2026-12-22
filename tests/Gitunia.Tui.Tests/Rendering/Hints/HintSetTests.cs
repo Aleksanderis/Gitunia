@@ -591,8 +591,7 @@ public class HintSetTests
     {
         const string ctrlPrefix = "Ctrl-";
         const string leaderPrefix = "<space>";
-        const string slashKey = "/";
-        var alternatives = keys == slashKey ? [keys] : keys.Split(slashKey[0]);
+        string[] alternatives = [.. HintKeys.Split(keys).Select(part => part.Text)];
         var hasCtrl = false;
         for (var index = 0; index < alternatives.Length; index++)
         {

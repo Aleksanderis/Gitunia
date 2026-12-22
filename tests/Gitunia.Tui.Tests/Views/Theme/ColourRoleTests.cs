@@ -106,9 +106,8 @@ public class ColourRoleTests
         var header = Palette.For(new StyledSegment("Move", SegmentRole.GroupHeading), false, false, colors);
         var key = Palette.For(new StyledSegment("Move", SegmentRole.KeyLabel), false, false, colors);
 
-        Assert.NotEqual(key.Style, header.Style);
-        Assert.True(header.Style.HasFlag(TextStyle.Underline));
-        Assert.True(depth == ColorDepth.None || key.Foreground != header.Foreground);
+        Assert.Equal(depth == ColorDepth.None, header.Style.HasFlag(TextStyle.Underline));
+        Assert.True(depth == ColorDepth.None ? key.Style != header.Style : key.Foreground != header.Foreground);
     }
 
     [Theory]

@@ -42,7 +42,7 @@ public class HelpBasicsTests
         var rows = HelpBasics.Build(Table).Rows.ToList();
 
         Assert.Contains(rows, row => row.Keys == "j/k/↓/↑" && row.Also.Length == 0);
-        Assert.Contains(rows, row => row.Keys == "Ctrl-h/j/k/l/←/↓/↑/→");
+        Assert.Contains(rows, row => row.Keys == "Ctrl-hjkl/←↓↑→");
         Assert.DoesNotContain(rows, row => row.Also.Length > 0);
     }
 

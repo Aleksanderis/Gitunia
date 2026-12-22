@@ -181,13 +181,12 @@ public static class RebaseEditorFrameBuilder
         }
         else
         {
-            lines.Add(OverlayBox.Hints(
+            lines.Add(OverlayBox.Bar(
                 HintSet.ForRebaseMessage(),
                 targets,
                 lines.Count,
                 width,
-                glyphs,
-                gap: PromptPopup.HintGap));
+                glyphs));
         }
 
         lines.Add(OverlayBox.Bottom(width, glyphs));

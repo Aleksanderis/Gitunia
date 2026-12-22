@@ -5,13 +5,11 @@ namespace Gitunia.Tui.Rendering.Overlays;
 
 /// <summary>
 /// The click targets of the hints a row drew (<see cref="HintBar.Append"/> gave their columns): the key of each
-/// alternative of a hint (<c>j/k</c>) runs its own action, the rest of the hint (the label) runs the first. Hints without
+/// key of a hint (<c>j/k</c>, <c>Ctrl-hjkl</c>) runs its own action, the rest of the hint (the label) runs the first. Hints without
 /// actions (a note, a chord group) have no target.
 /// </summary>
 public static class HintTargets
 {
-    private const string Alternative = "/";
-
     /// <summary>The targets of the hints of one row.</summary>
     /// <param name="hints">The hints in the order they were drawn.</param>
     /// <param name="spans">The columns of each, as <see cref="HintBar.Append"/> returned them.</param>
@@ -40,8 +38,8 @@ public static class HintTargets
     {
         var start = span.Start + offset;
         var end = start + span.Width;
-        var alternatives = hint.Keys == Alternative ? [hint.Keys] : hint.Keys.Split(Alternative[0]);
-        if (hint.Actions.Length == 1 || alternatives.Length != hint.Actions.Length)
+        var parts = HintKeys.Split(hint.Keys);
+        if (hint.Actions.Length == 1 || parts.Count != hint.Actions.Length)
         {
             targets.Add(new FrameTarget(line, start, end, hint.Actions[0]));
 
@@ -49,13 +47,15 @@ public static class HintTargets
         }
 
         var column = start;
-        for (var index = 0; index < alternatives.Length; index++)
+        for (var index = 0; index < parts.Count; index++)
         {
-            var width = TextWidth.Of(alternatives[index]);
-            targets.Add(new FrameTarget(line, column, Math.Min(end, column + width), hint.Actions[index]));
-            column += width + Alternative.Length;
+            var partStart = start + parts[index].Start;
+            column = partStart + TextWidth.Of(parts[index].Text);
+            targets.Add(new FrameTarget(line, partStart, Math.Min(end, column), hint.Actions[index]));
         }
 
+        // The label, after the space that follows the last key.
+        column++;
         if (column < end)
         {
             targets.Add(new FrameTarget(line, column, end, hint.Actions[0]));

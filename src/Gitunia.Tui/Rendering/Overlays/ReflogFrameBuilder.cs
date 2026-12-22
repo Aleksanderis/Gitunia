@@ -79,7 +79,7 @@ public static class ReflogFrameBuilder
         lines.AddRange(chips.Select(row => HintChipRows.Line(row, width, glyphs)));
 
         var targets = new List<FrameTarget>();
-        lines.Add(OverlayBox.Hints(
+        lines.Add(OverlayBox.Bar(
             ActionRow.FooterOf(HintSet.ForReflog(state)),
             targets,
             lines.Count,
@@ -168,7 +168,7 @@ public static class ReflogFrameBuilder
         }
 
         var targets = new List<FrameTarget>();
-        lines.Add(OverlayBox.Hints(
+        lines.Add(OverlayBox.Bar(
             HintSet.ForReflog(state),
             targets,
             lines.Count,

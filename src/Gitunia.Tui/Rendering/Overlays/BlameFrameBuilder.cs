@@ -88,7 +88,7 @@ public static class BlameFrameBuilder
         lines.AddRange(ChipRows(screenWidth, keys)
             .Select(row => HintChipRows.Line(row, screenWidth, glyphs)));
         var targets = new List<FrameTarget>();
-        lines.Add(OverlayBox.Hints(
+        lines.Add(OverlayBox.Bar(
             ActionRow.FooterOf(HintSet.ForBlame(state)),
             targets,
             lines.Count,

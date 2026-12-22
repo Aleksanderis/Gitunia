@@ -39,6 +39,11 @@ public static class HelpBasics
                     "Move and open",
                     [
                         Pair(table, ActionIds.ListDown, ActionIds.ListUp, "Move down and up"),
+                        Pair(
+                            table,
+                            ActionIds.SidebarCollapse,
+                            ActionIds.SidebarExpand,
+                            "Close or open a folder or section"),
                         Pair(table, ActionIds.ListTop, ActionIds.ListBottom, "Jump to the top and the bottom"),
                         new HelpRow(Enter, "Open the selected item"),
                         new HelpRow(Escape, "Go back, or close what is open"),
@@ -103,7 +108,8 @@ public static class HelpBasics
             .Distinct(),
     ];
 
-    // "Ctrl-h", "Ctrl-j" ... as "Ctrl-h/j/k/l": the shared modifier once, then the keys (arrows have none).
+    // "Ctrl-h", "Ctrl-j" ... as "Ctrl-hjkl/←↓↑→": the shared modifier once, then the keys (arrows have none). Two keys
+    // keep the slashes ("Ctrl-d/u").
     private static string Joined(List<string> keys)
     {
         keys = [.. keys.Where(key => key.Length > 0)];
@@ -120,15 +126,33 @@ public static class HelpBasics
             return string.Join(PairSeparator, keys);
         }
 
+        var letters = keys.Where(key => !IsSign(key)).Select(key => key[prefix.Length..]).ToList();
+        if (letters.Count > 2 && letters.All(letter => letter.Length == 1))
+        {
+            return Compact(prefix, letters, keys);
+        }
+
         return string.Join(PairSeparator,
             keys.Select((key, index) => index > 0 && !IsSign(key) ? key[prefix.Length..] : key));
+    }
+
+    private static string Compact(string prefix, List<string> letters, List<string> keys)
+    {
+        var shown = $"{prefix}{string.Concat(letters)}";
+        var arrows = string.Concat(keys.Where(IsSign));
+        if (arrows.Length == 0)
+        {
+            return shown;
+        }
+
+        return $"{shown}{PairSeparator}{arrows}";
     }
 
     // Opposite actions as one row: "j/k/↓/↑", the letters first, then their arrow twins in the same order.
     private static HelpRow Pair(KeyBindingTable table, ActionId first, ActionId second, string description) =>
         new(Grouped(table, first, second), description, string.Empty, first);
 
-    // The first key of each action joined ("Ctrl-h/j/k/l"), followed by the arrow twins of those keys that are bound.
+    // The first key of each action joined ("Ctrl-hjkl"), followed by the arrow twins of those keys that are bound.
     private static string Grouped(KeyBindingTable table, params ActionId[] actions)
     {
         var letters = actions.Select(action => Main(table, action)).ToList();

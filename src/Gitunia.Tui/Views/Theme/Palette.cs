@@ -304,7 +304,7 @@ public static class Palette
             SegmentRole.SearchMatch => new RoleAppearance(colors.MatchForeground, colors.MatchBackground, colors.MatchStyle, true),
             SegmentRole.Heading => new RoleAppearance(colors.Accent, Color.None, TextStyle.Bold, false),
             SegmentRole.GroupHeading =>
-                new RoleAppearance(colors.Remote, Color.None, TextStyle.Bold | TextStyle.Underline, false),
+                new RoleAppearance(colors.Remote, Color.None, TextStyle.Bold | colors.GroupHeadingStyle, false),
             SegmentRole.DirectoryName => new RoleAppearance(Color.None, Color.None, TextStyle.None, false),
             SegmentRole.Divider => new RoleAppearance(colors.Border, Color.None, TextStyle.None, false),
             SegmentRole.Loading => new RoleAppearance(colors.Info, Color.None, muted, false),

@@ -58,7 +58,7 @@ public static class SettingsFrameBuilder
         lines.Add(RuleLine(layout, glyphs));
         lines.AddRange(HelpLines(state, layout, glyphs));
         var targets = new List<FrameTarget>();
-        lines.Add(OverlayBox.Hints(HintSet.ForSettings(state), targets, lines.Count, layout.Width, glyphs));
+        lines.Add(OverlayBox.Bar(HintSet.ForSettings(state), targets, lines.Count, layout.Width, glyphs));
         lines.Add(OverlayBox.Bottom(layout.Width, glyphs));
 
         return new OverlayFrame(left, 1, lines, targets);

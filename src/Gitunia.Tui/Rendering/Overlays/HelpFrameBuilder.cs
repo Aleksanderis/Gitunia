@@ -413,7 +413,7 @@ public static class HelpFrameBuilder
         return lines;
     }
 
-    // Only the title is in the header's role, so its underline stops with the words.
+    // Only the title is in the header's role, so the underline it has without colours stops with the words.
     private static StyledLine GroupHeader(string title, int width, GraphGlyphSet glyphs) =>
         OverlayBox.Wrap(
             new LineBuilder(OverlayBox.InnerWidth(width), glyphs.Ellipsis)
