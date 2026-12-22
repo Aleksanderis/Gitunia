@@ -6,9 +6,15 @@ namespace Gitunia.Tui.Tests.App.Startup;
 /// </summary>
 internal static class FixedThemeConfig
 {
+    /// <summary>
+    /// The text of the file. A test that hands the running shell a config snapshot uses it too: the shell applies a
+    /// snapshot's theme to the palette.
+    /// </summary>
+    public static string Content(string options = "") => $$"""{ "theme": "dark"{{options}} }""";
+
     public static void Write(string configDirectory, string options = "")
     {
         Directory.CreateDirectory(configDirectory);
-        File.WriteAllText(Path.Combine(configDirectory, "config.json"), $$"""{ "theme": "dark"{{options}} }""");
+        File.WriteAllText(Path.Combine(configDirectory, "config.json"), Content(options));
     }
 }

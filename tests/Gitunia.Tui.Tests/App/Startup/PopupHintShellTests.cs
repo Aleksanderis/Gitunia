@@ -73,6 +73,9 @@ public sealed class PopupHintShellTests : IDisposable
 
         Assert.True(_shell.Screen.Frames.ShownListsKeys);
         Assert.Empty(_shell.Screen.Content.Model().Hints!);
+
+        // Another theme here would reach the palette of every test drawing in parallel (#1601).
+        Assert.Equal(ThemeChoice.Dark, _shell.Foundation.Config.Theme);
     }
 
     [Theory]
@@ -109,9 +112,8 @@ public sealed class PopupHintShellTests : IDisposable
     {
         if (action == ActionIds.SettingsOpen.Value)
         {
-            var read = new SettingsRead(
-                new ConfigSnapshot(true, "{}", "hash"),
-                SettingsValueReader.Read(new ConfigSnapshot(true, "{}", "hash"), _root, _ => true));
+            var snapshot = new ConfigSnapshot(true, FixedThemeConfig.Content(), "hash");
+            var read = new SettingsRead(snapshot, SettingsValueReader.Read(snapshot, _root, _ => true));
             Host.Dispatch(new SettingsFileRead(SettingsReadIntent.Open, read, [.. SettingsRegistry.All], []));
         }
         else if (action == ActionIds.ReflogOpen.Value)
