@@ -96,6 +96,23 @@ public class ColourRoleTests
 
     [Theory]
     [MemberData(nameof(Tiers))]
+    public void GivenAnyTier_WhenDrawingAHelpGroupHeader_ThenItDoesNotLookLikeAKey(
+        ColorDepth depth,
+        bool isLight,
+        bool isClassic)
+    {
+        var colors = PaletteTable.For(new PaletteSettings(depth, isLight, IsClassicConsole: isClassic));
+
+        var header = Palette.For(new StyledSegment("Move", SegmentRole.GroupHeading), false, false, colors);
+        var key = Palette.For(new StyledSegment("Move", SegmentRole.KeyLabel), false, false, colors);
+
+        Assert.NotEqual(key.Style, header.Style);
+        Assert.True(header.Style.HasFlag(TextStyle.Underline));
+        Assert.True(depth == ColorDepth.None || key.Foreground != header.Foreground);
+    }
+
+    [Theory]
+    [MemberData(nameof(Tiers))]
     public void GivenAnyTier_WhenDrawingADivider_ThenItUsesTheBorderColour(ColorDepth depth, bool isLight, bool isClassic)
     {
         var colors = PaletteTable.For(new PaletteSettings(depth, isLight, IsClassicConsole: isClassic));

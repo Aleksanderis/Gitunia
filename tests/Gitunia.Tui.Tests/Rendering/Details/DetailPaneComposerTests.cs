@@ -70,7 +70,7 @@ public class DetailPaneComposerTests
                 "│                                                │",
                 "│   second                                       │",
                 "╰────────────────────────────────────────────────╯",
-                " NORMAL  1/2   ? help   : commands  q quit  j/k m…"),
+                " NORMAL  1/2           q quit  : commands  ? help"),
             frame);
     }
 

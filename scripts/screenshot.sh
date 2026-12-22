@@ -633,7 +633,8 @@ render() {
       echo "the binary exited during scenario '$scenario'; no screenshot taken" >&2
       exit 1
     fi
-    tmux_cmd capture-pane -t shot -p -e >"$work/$scenario.ansi"
+    # -N keeps trailing spaces, or a painted bar (the status bar) ends at its last character in the picture
+    tmux_cmd capture-pane -t shot -p -e -N >"$work/$scenario.ansi"
     tmux_cmd capture-pane -t shot -p >"$work/$scenario.txt"
     local marker
     marker="$(scenario_marker "$scenario")"

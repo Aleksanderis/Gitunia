@@ -43,12 +43,12 @@ Colours are decided in one place: `PaletteTable` (`Gitunia.Tui.Views`) holds the
 
 | Meaning | Role | 24-bit and 16 colours | `NO_COLOR` |
 |---|---|---|---|
-| Help hint of the status bar (#1588) | `StatusMode` (the mode chip's look) | accent chip | reverse |
 | Typed text | `TypedText` / `BarTypedText` | plain | plain |
 | Caret | `Cursor` / `TitleCursor` | chip | reverse |
 | Placeholder, empty text, hint text, count | `Faint` / `Status` | muted | faint |
 | Key label | `KeyLabel` / `BarKeyLabel` | accent bold | bold |
 | Heading | `Heading` | accent bold | bold |
+| Group header inside the help (#1588) | `GroupHeading` | remote bold underline | bold underline |
 | Folder name | `DirectoryName` | plain | plain |
 | Divider (inside a box) | `Divider` | border | plain |
 | Loading | `Loading` / `StatusProgress` | info | faint / italic on the bar |
@@ -161,7 +161,7 @@ The file is read once at startup and never modified by the loader; the settings 
   // The "Uncommitted changes" row above the history while the worktree has changes (default true).
   "showUncommittedRow": true,
   // Hints that teach keys. whichKey: on (default) or off, the popup after a pending chord. statusBar: full (default),
-  // minimal (only ? help, : commands, q quit) or off. The keys work either way; a change in Settings applies at once.
+  // minimal (only q quit, : commands, ? help) or off. The keys work either way; a change in Settings applies at once.
   "hints": { "whichKey": "on", "statusBar": "full" },
   // Copy a mouse selection (drag, double or triple click) to the clipboard when you let go (default true).
   "copyOnSelect": true,

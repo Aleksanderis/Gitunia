@@ -32,7 +32,7 @@ public sealed record PromptPopup(
 {
     private static readonly PromptHint Cancel = new("Esc", HintVerb.Cancel, [ActionIds.Cancel]);
 
-    private static readonly ImmutableArray<ActionId> Move = [ActionIds.ListDown, ActionIds.ListUp];
+    private static readonly ImmutableArray<ActionId> Move = [ActionIds.ListDown, ActionIds.ListUp, ActionIds.ListDown, ActionIds.ListUp];
 
     /// <summary>The text between two hints of a prompt footer, also the gap the footer is drawn with.</summary>
     public const string HintGap = "   ";
@@ -65,7 +65,7 @@ public sealed record PromptPopup(
                 ?
                 [
                     new(string.Empty, HintVerb.TypeToFilter),
-                    new("Ctrl-j/k", HintVerb.Move, Move),
+                    new("↓/↑/Ctrl-j/k", HintVerb.Move, Move),
                     Accept(acceptLabel),
                     Cancel,
                 ]

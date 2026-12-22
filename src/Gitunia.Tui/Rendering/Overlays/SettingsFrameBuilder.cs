@@ -25,7 +25,9 @@ public static class SettingsFrameBuilder
     private const string AnswerYesLabel = "  remove it";
     private const string AnswerNoKey = "n";
     private const string AnswerNoLabel = "  keep it";
-    private const string CategoryHelp = "Enter or l opens the category; j and k move between categories.";
+    private const string CategoryHelp =
+        $"Enter, l or {GlyphLiterals.KeyRight} opens the category; "
+        + $"j/k/{GlyphLiterals.Behind}/{GlyphLiterals.Ahead} move between categories.";
 
     /// <summary>The settings frame for a screen, or null when the screen is too small to show even a title.</summary>
     /// <param name="state">The settings state.</param>
@@ -422,7 +424,7 @@ public static class SettingsFrameBuilder
             return asked;
         }
 
-        var texts = HelpTexts(state, layout);
+        var texts = HelpTexts(state, layout, glyphs);
         var hasNoRow = state.Selected is null && (state.Column != SettingsColumn.Categories || state.ListsAllCategories);
 
         var firstRole = hasNoRow ? SegmentRole.EmptyText : SegmentRole.Faint;
@@ -438,12 +440,12 @@ public static class SettingsFrameBuilder
     }
 
     // The warning (if the file holds a bad value), what the setting does and where it is written, wrapped.
-    private static List<string> HelpTexts(SettingsState state, SettingsLayout layout)
+    private static List<string> HelpTexts(SettingsState state, SettingsLayout layout, GraphGlyphSet glyphs)
     {
         var width = layout.Width - OverlayBox.BorderWidth - 1;
         if (state.Column == SettingsColumn.Categories && !state.ListsAllCategories)
         {
-            return [CategoryHelp];
+            return [glyphs.IsAscii ? HintBar.AsciiArrows(CategoryHelp) : CategoryHelp];
         }
 
         if (state.Selected is not { } row)

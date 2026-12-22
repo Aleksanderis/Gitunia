@@ -27,7 +27,7 @@ public class UpdateHintTextTests
     [InlineData(90)]
     [InlineData(60)]
     [InlineData(30)]
-    public void GivenANotice_WhenDrawingTheStatusBar_ThenTheLineKeepsItsWidthAndTheHintEndsIt(int width)
+    public void GivenANotice_WhenDrawingTheStatusBar_ThenTheNoticeIsOnTheLeftAndHelpStaysLast(int width)
     {
         var line = ChromeBuilder.Status(Model() with { Update = Notice }, width, GraphGlyphSet.Unicode);
 
@@ -35,7 +35,8 @@ public class UpdateHintTextTests
         var hint = UpdateHintText.For(Notice, width);
         if (hint.Length > 0)
         {
-            Assert.EndsWith(hint, line.Text.TrimEnd(), StringComparison.Ordinal);
+            Assert.Contains($"1/1  {hint}", line.Text, StringComparison.Ordinal);
+            Assert.EndsWith("q quit  : commands  ? help ", line.Text, StringComparison.Ordinal);
         }
         else
         {

@@ -106,7 +106,10 @@ public class HintSetScreensTests
         var hints = HintSet.ForHelp(isFiltered, isEditing, hasTabs, hasMenu: false, scrolls: true);
 
         Assert.Equal(isFiltered ? HintVerb.Clear : HintVerb.Close, hints[0].Description);
-        Assert.Contains(hints, hint => hint.Description == "list keys scroll" && hint.Actions.IsEmpty);
+        Assert.Contains(hints, hint => hasTabs
+            ? hint.Keys == "J/K" && hint.Description == HintVerb.Scroll
+            : hint.Description == "list keys scroll" && hint.Actions.IsEmpty);
+        Assert.Equal(!isEditing, hints.Any(hint => hint.Keys == "/" && hint.Actions.Contains(ActionIds.HelpSearch)));
         Assert.Equal(hasTabs, hints.Any(hint => hint.Keys == "Tab"));
         AssertBound(hints.Where(hint => hint.Keys != "Enter" && hint.Keys != "Tab"), KeyMode.Normal, DefaultKeymap.HelpView);
     }
@@ -196,10 +199,26 @@ public class HintSetScreensTests
         }
     }
 
+    // The arrow glyphs of a hint name the arrow keys (#1587).
+    private static string ArrowKey(string alternative) => alternative switch
+    {
+        "↑" => "Up",
+        "↓" => "Down",
+        "←" => "Left",
+        "→" => "Right",
+        _ => alternative,
+    };
+
     // A bare character after the first alternative reuses its prefix ("Ctrl-j/k", "<space>1/2").
     private static string Expand(string[] alternatives, int index)
     {
         var first = alternatives[0];
+        var arrow = ArrowKey(alternatives[index]);
+        if (arrow != alternatives[index])
+        {
+            return arrow;
+        }
+
         foreach (var prefix in new[] { "Ctrl-", "Alt-", "<space>" })
         {
             if (index > 0 && alternatives[index].Length == 1 && first.StartsWith(prefix, StringComparison.Ordinal))

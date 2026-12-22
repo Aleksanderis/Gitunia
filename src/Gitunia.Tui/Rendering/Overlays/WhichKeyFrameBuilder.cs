@@ -65,7 +65,8 @@ public static class WhichKeyFrameBuilder
                 lines.Add(OverlayBox.Text(string.Empty, width, glyphs));
             }
 
-            var keys = row.Key + new string(' ', keysWidth - TextWidth.Of(row.Key));
+            var key = glyphs.IsAscii ? HintBar.AsciiArrows(row.Key) : row.Key;
+            var keys = key + new string(' ', keysWidth - TextWidth.Of(row.Key));
             var builder = new LineBuilder(OverlayBox.InnerWidth(width), glyphs.Ellipsis)
                 .Append($" {keys}", SegmentRole.KeyLabel)
                 .Append(new string(' ', KeyGap) + row.Description, SegmentRole.Plain);

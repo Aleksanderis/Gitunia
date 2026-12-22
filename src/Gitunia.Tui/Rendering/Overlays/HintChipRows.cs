@@ -67,7 +67,8 @@ public static class HintChipRows
         for (var index = 0; index < chips.Count; index++)
         {
             builder.Append(index == 0 ? string.Empty : GapText, SegmentRole.Status);
-            HintBar.AppendOne(builder, chips[index].Item);
+            var item = chips[index].Item;
+            HintBar.AppendOne(builder, glyphs.IsAscii ? item with { Keys = HintBar.AsciiArrows(item.Keys) } : item);
         }
 
         return OverlayBox.Wrap(builder.Build(SegmentRole.Status), glyphs);

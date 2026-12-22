@@ -17,6 +17,14 @@ public static class ChromeBuilder
 {
     private const string HintGap = "  ";
 
+    // Between the left part (which ends in a space) and the first hint.
+    private const int LeftGap = 1;
+
+    // Columns left free after the last hint of the status bar.
+    private const int RightMargin = 1;
+
+    private sealed record StatusRow(StyledLine Line, IReadOnlyList<KeyHint> Hints, IReadOnlyList<HintSpan> Spans);
+
     public static StyledLine Tabs(ScreenModel model, int width, GraphGlyphSet glyphs)
     {
         if (model.Tabs is { Count: > 0 } labels)
@@ -40,22 +48,8 @@ public static class ChromeBuilder
     private const int NameShareDivisor = 3;
     private const int MinimumNameColumns = 12;
 
-    public static StyledLine Status(ScreenModel model, int width, GraphGlyphSet glyphs)
-    {
-        var hint = model.Update is { } notice && model.Picker is null ? UpdateHintText.For(notice, width) : string.Empty;
-        if (hint.Length == 0)
-        {
-            return StatusLeft(model, width, glyphs);
-        }
-
-        var left = StatusLeft(model, width - TextWidth.Of(hint) - UpdateHintText.Gap, glyphs);
-
-        return new LineBuilder(width, glyphs.Ellipsis)
-            .Append(left)
-            .Append(new string(' ', UpdateHintText.Gap), SegmentRole.Status)
-            .Append(hint, SegmentRole.StatusNotice)
-            .Build(SegmentRole.Status);
-    }
+    public static StyledLine Status(ScreenModel model, int width, GraphGlyphSet glyphs) =>
+        Compose(model, width, glyphs).Line;
 
     /// <summary>The click targets of the hints the status bar draws (frame line 0, columns from the left edge).</summary>
     /// <param name="model">The screen model.</param>
@@ -63,19 +57,85 @@ public static class ChromeBuilder
     /// <param name="glyphs">The characters the bar draws with.</param>
     public static IReadOnlyList<FrameTarget> StatusTargets(ScreenModel model, int width, GraphGlyphSet glyphs)
     {
-        var hint = model.Update is { } notice && model.Picker is null ? UpdateHintText.For(notice, width) : string.Empty;
-        var leftWidth = hint.Length == 0 ? width : width - TextWidth.Of(hint) - UpdateHintText.Gap;
-        var spans = new List<HintSpan>();
-        StatusLeft(model, leftWidth, glyphs, spans);
+        var row = Compose(model, width, glyphs);
 
-        return HintTargets.Of(model.Hints ?? HintSet.For(PaneKind.Graph), spans, 0, 0);
+        return HintTargets.Of(row.Hints, row.Spans, 0, 0);
     }
 
-    private static StyledLine StatusLeft(
-        ScreenModel model,
-        int width,
-        GraphGlyphSet glyphs,
-        List<HintSpan>? spans = null)
+    // Mode, position, message and notice on the left, hints pushed to the right edge, the bar colours all the way. Help,
+    // commands and quit are always drawn, so the left part is cut to leave them room; the rest take what is left.
+    private static StatusRow Compose(ScreenModel model, int width, GraphGlyphSet glyphs)
+    {
+        var showsHints = model.SearchLine is null && model.Picker is null;
+        var hints = showsHints ? model.Hints ?? HintSet.For(PaneKind.Graph) : [];
+        var pinned = hints.Where(HintSet.IsPinned).ToList();
+
+        // Only a terminal too narrow for the mode chip and the three gives one up, quit first and help last.
+        var room = width - RightMargin - LeftGap - TextWidth.Of($" {model.ModeName} ");
+        while (pinned.Count > 0 && RunWidth(pinned, glyphs) > room)
+        {
+            pinned.RemoveAt(pinned.Count - 1);
+        }
+
+        var reserved = pinned.Count == 0 ? 0 : RunWidth(pinned, glyphs) + LeftGap + RightMargin;
+        var left = Left(model, Math.Max(0, width - reserved), width, glyphs);
+        var used = left.Segments.Sum(segment => TextWidth.Of(segment.Text));
+
+        var drawn = Fitting(hints, pinned, width - used - LeftGap - RightMargin, glyphs);
+        if (hints.Any(HintSet.IsPinned))
+        {
+            drawn.Reverse();
+        }
+
+        var builder = new LineBuilder(width, glyphs.Ellipsis).Append(left);
+        var spans = new List<HintSpan>();
+        if (drawn.Count > 0)
+        {
+            var padding = width - RightMargin - RunWidth(drawn, glyphs) - builder.Used;
+            builder.Append(new string(' ', Math.Max(0, padding)), SegmentRole.Status);
+        }
+
+        foreach (var item in HintBar.Items(drawn, glyphs.IsAscii))
+        {
+            if (spans.Count > 0)
+            {
+                builder.Append(HintGap, SegmentRole.Status);
+            }
+
+            var start = builder.Used;
+            HintBar.AppendOne(builder, item);
+            spans.Add(new HintSpan(start, builder.Used - start));
+        }
+
+        return new StatusRow(builder.Build(SegmentRole.Status), drawn, spans);
+    }
+
+    // The pinned hints plus, in the order of the list (most useful first), every other one that still fits whole.
+    private static List<KeyHint> Fitting(
+        IReadOnlyList<KeyHint> hints,
+        List<KeyHint> pinned,
+        int available,
+        GraphGlyphSet glyphs)
+    {
+        var drawn = new List<KeyHint>(pinned);
+        foreach (var hint in hints.Where(hint => !HintSet.IsPinned(hint)))
+        {
+            drawn.Add(hint);
+            if (RunWidth(drawn, glyphs) > available)
+            {
+                drawn.RemoveAt(drawn.Count - 1);
+            }
+        }
+
+        return drawn;
+    }
+
+    private static int RunWidth(List<KeyHint> hints, GraphGlyphSet glyphs) =>
+        HintBar.Items(hints, glyphs.IsAscii).Sum(item => TextWidth.Of(item.Text))
+        + Math.Max(0, hints.Count - 1) * HintGap.Length;
+
+    // Mode chip, pending prefix, position (or find bar), selected name, progress, message and the update notice.
+    private static StyledLine Left(ScreenModel model, int width, int barWidth, GraphGlyphSet glyphs)
     {
         var position = model.Picker is { } picker ? PickerPosition(picker) : GraphPosition(model);
         var builder = new LineBuilder(width, glyphs.Ellipsis)
@@ -90,8 +150,9 @@ public static class ChromeBuilder
         {
             AppendSearch(builder, search);
         }
-        else
+        else if (TextWidth.Of(position) < builder.Remaining)
         {
+            // Left out whole rather than cut: "1…" says nothing.
             builder.Append($"{position} ", SegmentRole.Status);
         }
 
@@ -101,7 +162,7 @@ public static class ChromeBuilder
             builder.Append($"{name} ", SegmentRole.Status);
         }
 
-        if (model.IsLoading && model.Picker is null)
+        if (model.IsLoading && model.Picker is null && TextWidth.Of(UiTexts.Loading) < builder.Remaining)
         {
             builder.Append($"{UiTexts.Loading} ", SegmentRole.StatusProgress);
         }
@@ -111,12 +172,23 @@ public static class ChromeBuilder
             builder.Append($" {model.Message} ", MessageRole(model));
         }
 
-        if (model.SearchLine is null && model.Picker is null)
+        AppendNotice(builder, model, barWidth);
+
+        return builder.BuildUnfilled();
+    }
+
+    private static void AppendNotice(LineBuilder builder, ScreenModel model, int barWidth)
+    {
+        if (model.Update is not { } update || model.Picker is not null)
         {
-            AppendHints(builder, model.Hints ?? HintSet.For(PaneKind.Graph), spans);
+            return;
         }
 
-        return builder.Build(SegmentRole.Status);
+        var notice = UpdateHintText.For(update, barWidth);
+        if (notice.Length > 0)
+        {
+            builder.Append(" ", SegmentRole.Status).Append(notice, SegmentRole.StatusNotice).Append(" ", SegmentRole.Status);
+        }
     }
 
     // The caret of a find bar is a cursor cell inside the typed text, like every other field.
@@ -164,12 +236,6 @@ public static class ChromeBuilder
         StatusSeverity.Warning => model.MessageIsFresh ? SegmentRole.StatusWarningFresh : SegmentRole.StatusWarning,
         _ => model.MessageIsFresh ? SegmentRole.StatusNoticeFresh : SegmentRole.StatusNotice,
     };
-
-    private static void AppendHints(LineBuilder builder, IReadOnlyList<KeyHint> hints, List<HintSpan>? spans)
-    {
-        var drawn = HintBar.Append(builder, HintBar.StatusItems(hints), HintGap);
-        spans?.AddRange(drawn);
-    }
 
     private static StyledLine TabRow(
         IReadOnlyList<TabLabel> labels,

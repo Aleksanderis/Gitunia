@@ -4,7 +4,7 @@ using Gitunia.Tui.Rendering.Styling;
 namespace Gitunia.Tui.Rendering.Screen;
 
 /// <summary>
-/// The update hint (#1292) at the right end of the status bar, in the longest of its forms that leaves the rest of the
+/// The update hint (#1292) after the message on the status bar, in the longest of its forms that leaves the rest of the
 /// bar <see cref="MinimumLeftColumns"/>: the version and the command, the version alone, nothing. Pure.
 /// </summary>
 public static class UpdateHintText

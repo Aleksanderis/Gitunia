@@ -233,7 +233,7 @@ public class OverlayFrameTests
                 "│                                                                              │",
                 "│ Merge and rebase                                                             │",
                 "│ Rebase the current branch onto the selection                      <space>brr │",
-                "│ Ctrl-j/k move  Enter run  Esc close                                          │",
+                "│ ↓/↑/Ctrl-j/k move  Enter run  Esc close                                      │",
                 "╰──────────────────────────────────────────────────────────────────────────────╯"),
             Text(frame));
         Assert.Equal(0, frame!.Column);
@@ -251,7 +251,7 @@ public class OverlayFrameTests
                 "| Branch                               |",
                 "| Create a branch and chec~  <space>bc |",
                 "| Create a branch without ~  <space>bC |",
-                "| Ctrl-j/k move  Enter run  Esc close  |",
+                "| v/^/Ctrl-j/k move  Enter run  Esc cl~|",
                 "+--------------------------------------+"),
             Text(frame));
         Assert.Equal(SegmentRole.Heading, frame.Lines[1].Segments[1].Role);
@@ -341,7 +341,7 @@ public class OverlayFrameTests
                 "│ Rename the tab                      <space>on / Ctrl-w r │",
                 "│ Go to tab 1 (same as 1gt)                          Alt-1 │",
                 "│ Go to tab 2 (same as 2gt)                          Alt-2 │",
-                "│ Ctrl-j/k move  Enter run  Esc close                      │",
+                "│ ↓/↑/Ctrl-j/k move  Enter run  Esc close                  │",
                 "╰──────────────────────────────────────────────────────────╯"),
             Text(frame));
         Assert.Equal([false, false, true, false], [.. frame!.Lines.Skip(1).Take(4).Select(line => line.IsSelected)]);
@@ -416,7 +416,7 @@ public class OverlayFrameTests
 
         var keys = footer.Segments.Where(segment => segment.Role == SegmentRole.BarKeyLabel).Select(segment => segment.Text);
 
-        Assert.Equal(["Ctrl-j/k", "Enter", "Esc"], keys);
+        Assert.Equal(["↓/↑/Ctrl-j/k", "Enter", "Esc"], keys);
     }
 
     [Fact]
@@ -437,7 +437,7 @@ public class OverlayFrameTests
                 '\n',
                 " : zzzzqq                               ",
                 "| No matching action                   |",
-                "| Ctrl-j/k move  Enter run  Esc close  |",
+                "| v/^/Ctrl-j/k move  Enter run  Esc cl~|",
                 "+--------------------------------------+"),
             Text(frame));
     }
@@ -470,7 +470,7 @@ public class OverlayFrameTests
                 "│  <space>brI │ Interactive rebase from the root commit          │",
                 "│             │ (selection ignored)                              │",
                 "│  <space>brf │ Fix up the commit into the one before it (asks   │",
-                "│ 1-18/65  Esc close  Tab next tab  list keys scroll  m basic ke…│",
+                "│ 1-18/65  Esc close  / search  Tab next tab  J/K scroll  m basi…│",
                 "╰────────────────────────────────────────────────────────────────╯"),
             Text(frame));
     }

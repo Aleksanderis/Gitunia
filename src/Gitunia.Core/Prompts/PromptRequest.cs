@@ -16,7 +16,7 @@ namespace Gitunia.Core.Prompts;
 /// <param name="NoMatch">The row (and the notice on Enter) when nothing matches; used by pickers.</param>
 /// <param name="Owner">The tab the prompt belongs to; the prompt closes when that tab is no longer the active one.</param>
 /// <param name="ListOnly">
-/// A picker without a text field: <c>j/k/h/l</c> and the arrows move the highlight, so no letter is swallowed by a
+/// A picker without a text field: <c>j/k/h/l</c> and the four arrows move the highlight, so no letter is swallowed by a
 /// filter. Needs <paramref name="Choices"/>.
 /// </param>
 /// <param name="KeyChoices">The options of a prompt answered by one key; null for a text or picker prompt. Any other

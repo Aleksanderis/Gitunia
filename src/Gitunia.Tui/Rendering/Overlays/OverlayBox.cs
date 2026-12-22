@@ -94,7 +94,7 @@ public static class OverlayBox
         string gap = HintGap,
         CaretField? field = null)
     {
-        var row = HintsRow(HintBar.Items(hints), width, glyphs, lead, gap, field);
+        var row = HintsRow(HintBar.Items(hints, glyphs.IsAscii), width, glyphs, lead, gap, field);
         targets.AddRange(HintTargets.Of(hints, row.Spans, line, BorderWidth / 2));
 
         return row.Line;

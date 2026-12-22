@@ -89,7 +89,7 @@ public class HelpBuilderTests
     {
         var rows = HelpBuilder.Contextual(Table, DefaultKeymap.GraphView).SelectMany(section => section.Rows);
 
-        Assert.Contains(rows, row => row.Keys == "j" && row.Also == "Down" && row.Description == "Move down");
+        Assert.Contains(rows, row => row.Keys == "j/↓" && row.Also.Length == 0 && row.Description == "Move down");
     }
 
     [Fact]

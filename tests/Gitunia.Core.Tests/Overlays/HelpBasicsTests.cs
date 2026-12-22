@@ -37,14 +37,13 @@ public class HelpBasicsTests
     }
 
     [Fact]
-    public void GivenTheDefaultKeymap_WhenBuildingTheBasics_ThenTheArrowsAreShownOnlyAsTheAlternativeOfJAndK()
+    public void GivenTheDefaultKeymap_WhenBuildingTheBasics_ThenTheArrowsAreKeysInTheKeyColumnBesideTheirLetters()
     {
         var rows = HelpBasics.Build(Table).Rows.ToList();
 
-        var move = Assert.Single(rows, row => row.Keys == "j/k");
-        Assert.Equal("Down/Up", move.Also);
-        Assert.DoesNotContain(rows, row => row.Keys.Contains("Left", StringComparison.Ordinal)
-            || row.Keys.Contains("Right", StringComparison.Ordinal) || row.Also.Contains("Left", StringComparison.Ordinal));
+        Assert.Contains(rows, row => row.Keys == "j/k/↓/↑" && row.Also.Length == 0);
+        Assert.Contains(rows, row => row.Keys == "Ctrl-h/j/k/l/←/↓/↑/→");
+        Assert.DoesNotContain(rows, row => row.Also.Length > 0);
     }
 
     [Fact]
@@ -72,6 +71,6 @@ public class HelpBasicsTests
         var rows = HelpBasics.Build(unbound).Rows.ToList();
 
         Assert.All(rows, row => Assert.DoesNotContain("//", row.Keys, StringComparison.Ordinal));
-        Assert.DoesNotContain(rows, row => row.Description.Contains("The pane to the left", StringComparison.Ordinal));
+        Assert.DoesNotContain(rows, row => row.Description.Contains("The pane left", StringComparison.Ordinal));
     }
 }

@@ -78,7 +78,7 @@ public class WorkingTreeDiffFrameTests
                 "│                             │                                                          │",
                 "│                             │ [ ] SignOff  [ ] No-Verify  [ ] Amend     Ctrl-g Commit  │",
                 "╰─────────────────────────────┴──────────────────────────────────────────────────────────╯",
-                " NORMAL  1/1   ? help   : commands  q quit  j/k move  <space>a stage  Enter open  <space>d"),
+                " NORMAL  1/1         Enter open  <space>a stage  j/k/↓/↑ move  q quit  : commands  ? help"),
             frame);
     }
 
@@ -111,7 +111,7 @@ public class WorkingTreeDiffFrameTests
                 "│                                                          │",
                 "│                                                          │",
                 "╰──────────────────────────────────────────────────────────╯",
-                " NORMAL  1/1   ? help   : commands  q quit  j/k move  <spac…"),
+                " NORMAL  1/1       j/k/↓/↑ move  q quit  : commands  ? help"),
             frame);
     }
 

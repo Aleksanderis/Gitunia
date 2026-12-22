@@ -31,7 +31,7 @@ public class HintBarTests
         var frame = PromptPopupFrameBuilder.Build(prompt, 90, 24, GraphGlyphSet.Unicode)!;
 
         var keys = frame.Lines[^2].Segments.Where(segment => segment.Role == SegmentRole.BarKeyLabel);
-        Assert.Equal(["Ctrl-j/k", "Enter", "Esc"], keys.Select(segment => segment.Text));
+        Assert.Equal(["↓/↑/Ctrl-j/k", "Enter", "Esc"], keys.Select(segment => segment.Text));
     }
 
     [Fact]

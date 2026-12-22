@@ -54,7 +54,7 @@ The install scripts write a one-line marker file `gitunia.install-source` next t
 
 ### Update hint
 
-Gitunia looks for a newer release in the background, at most once a day (the answer is kept in `update-check.json` in the state directory, the only file the check writes), and then the right end of the status bar says `Gitunia 0.9.0 available: gitunia update` (`brew upgrade gitunia` or `winget upgrade Gitunia.Gitunia` for those installs; the shorter `Gitunia 0.9.0 available` when the terminal is narrow, nothing under about 70 columns). It starts about a second after the first frame, so it never slows startup, and a failed check (offline, no answer) shows nothing and is not tried again before the next day. Only the `User-Agent` is sent, as for `gitunia update`; development builds never check. Turn it off with `Check for updates` in Settings (`<space>,`, Updates), `"updateCheck": false` in `config.json`, or by setting the `GITUNIA_NO_UPDATE_CHECK` environment variable to any value (`GITUNIA_RELEASE_URL` applies here too).
+Gitunia looks for a newer release in the background, at most once a day (the answer is kept in `update-check.json` in the state directory, the only file the check writes), and then the status bar says, after the position, `Gitunia 0.9.0 available: gitunia update` (`brew upgrade gitunia` or `winget upgrade Gitunia.Gitunia` for those installs; the shorter `Gitunia 0.9.0 available` when the terminal is narrow, nothing under about 70 columns). It starts about a second after the first frame, so it never slows startup, and a failed check (offline, no answer) shows nothing and is not tried again before the next day. Only the `User-Agent` is sent, as for `gitunia update`; development builds never check. Turn it off with `Check for updates` in Settings (`<space>,`, Updates), `"updateCheck": false` in `config.json`, or by setting the `GITUNIA_NO_UPDATE_CHECK` environment variable to any value (`GITUNIA_RELEASE_URL` applies here too).
 
 ## Start and open a repository
 
@@ -65,6 +65,7 @@ Gitunia looks for a newer release in the background, at most once a day (the ans
 - `Ctrl-t` opens the picker: type to filter or type a path, `Enter` opens, `Esc` closes.
 - Picker keys: `Alt-c` clone, `Alt-i` init, `Alt-p` pin, `Alt-d` forget.
 - Tabs: `L` / `H` (Shift-l / Shift-h, or `gt` / `gT`), `Alt-1`..`Alt-9`, `Ctrl-w c` closes. `<space>o <` / `<space>o>` move the active tab one place left or right (`2<space>o>` moves two); with the mouse, press a tab and drag it along the row (`Esc` or releasing outside the row cancels). A plain click still switches. The order is kept in the session.
+- Arrow keys work like the vim keys everywhere: `↓` `↑` like `j` `k`, `←` `→` like `h` `l` (fold, expand, sideways scroll), `Ctrl` + arrow like `Ctrl-h/j/k/l` (move between panes) and `Ctrl-w` + arrow like `Ctrl-w h/j/k/l`. Hints show both, as in `j/k/↓/↑` (`v`/`^`/`<`/`>` on an ASCII terminal).
 - Lost? `?` shows the ten keys to start with (`m` there opens every key of the current view), `:` opens the command palette, `q` quits.
 
 ## The screen

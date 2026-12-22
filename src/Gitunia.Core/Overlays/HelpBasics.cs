@@ -7,8 +7,7 @@ namespace Gitunia.Core.Overlays;
 /// The first screen of the help (#1588): about ten keys in four plain groups, enough to start with. The keys come
 /// from the keymap (what the user bound wins; <c>Enter</c>, <c>Esc</c> and the <c>&lt;space&gt;</c> leader are fixed
 /// text, as their meaning depends on the view), a row whose action has no key is left out, the wording is short on purpose; everything else is behind
-/// <see cref="ActionIds.HelpMore"/>. Up and Down are shown as the alternatives of j and k because the keymap binds
-/// them there.
+/// <see cref="ActionIds.HelpMore"/>. The arrow keys follow the letters they mirror (<see cref="ArrowKeys"/>).
 /// </summary>
 public static class HelpBasics
 {
@@ -26,14 +25,12 @@ public static class HelpBasics
     /// <param name="table">The bindings.</param>
     public static HelpTab Build(KeyBindingTable table)
     {
-        ActionId[] directions =
-        [
+        var paneKeys = Grouped(
+            table,
             ActionIds.PaneFocusLeft,
             ActionIds.PaneFocusDown,
             ActionIds.PaneFocusUp,
-            ActionIds.PaneFocusRight,
-        ];
-        var paneKeys = Joined([.. directions.Select(action => Main(table, action))]);
+            ActionIds.PaneFocusRight);
 
         var sections = new List<HelpSection>(
             [
@@ -49,7 +46,7 @@ public static class HelpBasics
                     "Switch pane",
                     [
                         new HelpRow(Main(table, ActionIds.PaneNext), "Next pane", string.Empty, ActionIds.PaneNext),
-                        new HelpRow(paneKeys, "The pane to the left, below, above or right"),
+                        new HelpRow(paneKeys, "The pane left, below, above or right"),
                     ]),
                 new HelpSection(
                     "Commands and search",
@@ -77,6 +74,8 @@ public static class HelpBasics
         return new HelpTab(Title, WithKeys(sections));
     }
 
+    private static bool IsSign(string key) => key is "←" or "↓" or "↑" or "→";
+
     // Rows whose action has no key left (unbound by the user) and groups that end up empty are dropped.
     private static List<HelpSection> WithKeys(List<HelpSection> sections) =>
     [
@@ -96,7 +95,7 @@ public static class HelpBasics
             .Distinct(),
     ];
 
-    // "Ctrl-h", "Ctrl-j" ... as "Ctrl-h/j/k/l": the shared modifier once, then the keys.
+    // "Ctrl-h", "Ctrl-j" ... as "Ctrl-h/j/k/l": the shared modifier once, then the keys (arrows have none).
     private static string Joined(List<string> keys)
     {
         keys = [.. keys.Where(key => key.Length > 0)];
@@ -107,23 +106,40 @@ public static class HelpBasics
 
         var dash = keys[0].LastIndexOf('-');
         var prefix = dash < 0 ? string.Empty : keys[0][..(dash + 1)];
-        if (prefix.Length == 0 || keys.Any(key => !key.StartsWith(prefix, StringComparison.Ordinal)))
+        var shared = keys.Count(key => key.StartsWith(prefix, StringComparison.Ordinal));
+        if (prefix.Length == 0 || shared < keys.Count(key => !IsSign(key)))
         {
             return string.Join(PairSeparator, keys);
         }
 
-        return prefix + string.Join(PairSeparator, keys.Select(key => key[prefix.Length..]));
+        return string.Join(PairSeparator, keys.Select((key, index) => index > 0 && !IsSign(key) ? key[prefix.Length..] : key));
     }
 
-    // Two opposite actions as one row: "j/k", with their other keys ("Down/Up") after the description.
-    private static HelpRow Pair(KeyBindingTable table, ActionId first, ActionId second, string description)
-    {
-        var firstKeys = Keys(table, first);
-        var secondKeys = Keys(table, second);
-        var also = firstKeys.Count > 1 && secondKeys.Count > 1
-            ? $"{firstKeys[1]}{PairSeparator}{secondKeys[1]}"
-            : string.Empty;
+    // Opposite actions as one row: "j/k/↓/↑", the letters first, then their arrow twins in the same order.
+    private static HelpRow Pair(KeyBindingTable table, ActionId first, ActionId second, string description) =>
+        new(Grouped(table, first, second), description, string.Empty, first);
 
-        return new HelpRow(Joined([Main(table, first), Main(table, second)]), description, also, first);
+    // The first key of each action joined ("Ctrl-h/j/k/l"), followed by the arrow twins of those keys that are bound.
+    private static string Grouped(KeyBindingTable table, params ActionId[] actions)
+    {
+        var letters = actions.Select(action => Main(table, action)).ToList();
+        var arrows = actions.Select(action => Arrow(table, action)).Where(sign => sign.Length > 0);
+
+        return Joined([.. letters, .. arrows]);
+    }
+
+    // The arrow sign of the twin of the action's first key, empty when the action has none.
+    private static string Arrow(KeyBindingTable table, ActionId action)
+    {
+        var bound = table.Bindings
+            .Where(binding => binding.Action == action && binding.Mode == KeyMode.Normal)
+            .Select(binding => binding.Sequence)
+            .ToList();
+        if (bound.Count == 0 || ArrowKeys.TwinOf(bound[0]) is not { } twin || !bound.Contains(twin))
+        {
+            return string.Empty;
+        }
+
+        return ArrowKeys.SignOf(twin.Keys[^1].Name) ?? string.Empty;
     }
 }

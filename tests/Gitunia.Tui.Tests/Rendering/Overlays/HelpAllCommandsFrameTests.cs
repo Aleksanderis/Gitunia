@@ -73,7 +73,7 @@ public class HelpAllCommandsFrameTests
                 "│  All Settings    │  <space>brI   │ Interactive rebase from the root commit   │",
                 "│  All Repeat mode │               │ (selection ignored)                       │",
                 "│  Commands        │  <space>brf   │ Fix up the commit into the one before it  │",
-                "│ 1-19/70  Esc close  Tab next section  list keys scroll  m basic keys         │",
+                "│ 1-19/70  Esc close  / search  Tab next section  J/K scroll  m basic keys     │",
                 "╰──────────────────────────────────────────────────────────────────────────────╯"),
             HelpText(Table, "All Graph", 80));
     }
@@ -104,7 +104,7 @@ public class HelpAllCommandsFrameTests
                 "│  All Repeat mode │                                                           │",
                 "│  Commands        │                                                           │",
                 "│> Custom          │                                                           │",
-                "│ Esc close  Tab next section  m basic keys                                    │",
+                "│ Esc close  / search  Tab next section  m basic keys                          │",
                 "╰──────────────────────────────────────────────────────────────────────────────╯"),
             HelpText(Customised(), "Custom", 80));
     }
@@ -135,7 +135,7 @@ public class HelpAllCommandsFrameTests
                 "│  All Settings    │               │ actions menu                              │",
                 "│  All Repeat mode │  Wheel        │ Scroll the pane under the pointer         │",
                 "│> Commands        │  Drag         │ Select a range of rows; drag a divider to │",
-                "│ 1-19/22  Esc close  Tab next section  list keys scroll  m basic keys         │",
+                "│ 1-19/22  Esc close  / search  Tab next section  J/K scroll  m basic keys     │",
                 "╰──────────────────────────────────────────────────────────────────────────────╯"),
             HelpText(Table, "Commands", 80));
     }

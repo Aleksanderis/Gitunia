@@ -61,7 +61,7 @@ public static class ContextMenuFrameBuilder
             var role = entry.IsImplemented ? SegmentRole.Plain : SegmentRole.Faint;
             var keyRole = entry.IsImplemented ? SegmentRole.KeyLabel : SegmentRole.Faint;
             var isSelected = index == selectedEntry;
-            lines.Add(OverlayBox.TwoColumns(entry.Title, entry.Keys, width, glyphs, role, keyRole, isSelected));
+            lines.Add(OverlayBox.TwoColumns(entry.Title, glyphs.IsAscii ? HintBar.AsciiArrows(entry.Keys) : entry.Keys, width, glyphs, role, keyRole, isSelected));
         }
 
         lines.Add(OverlayBox.Bottom(width, glyphs));

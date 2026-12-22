@@ -49,9 +49,18 @@ public static class OpenPromptPopup
             [
                 PromptPopup.Accept(prompt.AcceptLabel),
                 new(
-                    "j/k/h/l",
+                    "j/k/h/l/↓/↑/←/→",
                     HintVerb.Move,
-                    [ActionIds.ListDown, ActionIds.ListUp, ActionIds.ListUp, ActionIds.ListDown]),
+                    [
+                        ActionIds.ListDown,
+                        ActionIds.ListUp,
+                        ActionIds.ListUp,
+                        ActionIds.ListDown,
+                        ActionIds.ListDown,
+                        ActionIds.ListUp,
+                        ActionIds.ListUp,
+                        ActionIds.ListDown,
+                    ]),
                 new("Esc", HintVerb.Cancel, [ActionIds.Cancel]),
             ],
             Highlight: window.Highlight,

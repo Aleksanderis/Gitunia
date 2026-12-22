@@ -34,10 +34,23 @@ public static class KeyedChip
     /// <summary>The pieces a chip is drawn in with the roles of <paramref name="style"/>.</summary>
     public static IReadOnlyList<StyledSegment> Segments(TitleButton button, GraphGlyphSet glyphs, ChipStyle style) =>
         ChipSegments.Split(
-            ButtonLabel.For(button.Label, glyphs.IsAscii),
+            ButtonLabel.For(Shown(button, glyphs), glyphs.IsAscii),
             button.KeyLength,
             style.Plain,
             style.Edge,
             style.Key,
             style.Description);
+
+    // The key with its arrow signs spelled for the ASCII tier; the rest of the label is left alone.
+    private static string Shown(TitleButton button, GraphGlyphSet glyphs)
+    {
+        if (!glyphs.IsAscii || button.KeyLength == 0)
+        {
+            return button.Label;
+        }
+
+        var end = button.KeyLength + 1;
+
+        return $"{HintBar.AsciiArrows(button.Label[..end])}{button.Label[end..]}";
+    }
 }

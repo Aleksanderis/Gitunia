@@ -173,7 +173,7 @@ public class BannerRendererTests
     [Fact]
     public void GivenAShortScreen_WhenComposing_ThenTheStatusBarCarriesTheTextAndTheEdgeStaysTheFrame()
     {
-        var lines = Compose(Model(Rebase), 100, ScreenLayout.MinimumHeightWithBanner - 1);
+        var lines = Compose(Model(Rebase), 120, ScreenLayout.MinimumHeightWithBanner - 1);
 
         Assert.StartsWith("╰", lines[^2].Text, StringComparison.Ordinal);
         Assert.Contains(

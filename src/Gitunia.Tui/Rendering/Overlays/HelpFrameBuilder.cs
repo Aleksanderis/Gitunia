@@ -388,7 +388,7 @@ public static class HelpFrameBuilder
                 lines.Add(OverlayBox.Text(string.Empty, width, glyphs));
             }
 
-            lines.Add(OverlayBox.Text(section.Title, width, glyphs, SegmentRole.Heading));
+            lines.Add(GroupHeader(section.Title, width, glyphs));
             foreach (var row in section.Rows)
             {
                 if (row.GapBefore)
@@ -396,7 +396,8 @@ public static class HelpFrameBuilder
                     lines.Add(OverlayBox.Text(string.Empty, width, glyphs));
                 }
 
-                var keys = TextWidth.Fit(row.Keys, keysWidth, glyphs.Ellipsis);
+                var shown = glyphs.IsAscii ? HintBar.AsciiArrows(row.Keys) : row.Keys;
+                var keys = TextWidth.Fit(shown, keysWidth, glyphs.Ellipsis);
                 var padded = keys + new string(' ', Math.Max(0, keysWidth - TextWidth.Of(keys)));
                 var wrapped = WrapText(row.Text, descriptionWidth);
                 for (var index = 0; index < wrapped.Count; index++)
@@ -408,6 +409,15 @@ public static class HelpFrameBuilder
 
         return lines;
     }
+
+    // Only the title is in the header's role, so its underline stops with the words.
+    private static StyledLine GroupHeader(string title, int width, GraphGlyphSet glyphs) =>
+        OverlayBox.Wrap(
+            new LineBuilder(OverlayBox.InnerWidth(width), glyphs.Ellipsis)
+                .Append(" ", SegmentRole.Plain)
+                .Append(title, SegmentRole.GroupHeading)
+                .Build(),
+            glyphs);
 
     private static StyledLine KeysAndDescription(
         string keys,

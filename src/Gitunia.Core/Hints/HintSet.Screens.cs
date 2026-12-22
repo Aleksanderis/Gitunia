@@ -33,9 +33,12 @@ public static partial class HintSet
         new("Esc", HintVerb.CancelOrClickOutside, [ActionIds.Cancel]),
     ];
 
-    private static readonly KeyHint SettingsMove = new("j/k", HintVerb.Move, [ActionIds.ListDown, ActionIds.ListUp]);
+    private static readonly KeyHint SettingsMove = ListMove;
 
-    private static readonly KeyHint SettingsBack = new("h", HintVerb.Back, [ActionIds.NavigateBack]);
+    private static readonly KeyHint SettingsBack = new(
+        "h/←",
+        HintVerb.Back,
+        [ActionIds.NavigateBack, ActionIds.NavigateBack]);
 
     private static readonly KeyHint SettingsFilterHint = new("/", "filter", [ActionIds.SettingsFilter]);
 
@@ -46,9 +49,9 @@ public static partial class HintSet
     private static readonly KeyHint SettingsEnterOpen = new("Enter", HintVerb.Open, [ActionIds.SettingsActivate]);
 
     private static readonly KeyHint SettingsOpenOrEdit = new(
-        "l/Enter",
+        "l/→/Enter",
         HintVerb.Edit,
-        [ActionIds.SettingsActivate, ActionIds.SettingsActivate]);
+        [ActionIds.SettingsActivate, ActionIds.SettingsActivate, ActionIds.SettingsActivate]);
 
     private static readonly ImmutableArray<KeyHint> SettingsRemoval =
     [
@@ -217,12 +220,22 @@ public static partial class HintSet
             hints.Add(new("Enter", HintVerb.Keep, [ActionIds.InputAccept]));
         }
 
+        if (!isEditingFilter)
+        {
+            hints.Add(new("/", "search", [ActionIds.HelpSearch]));
+        }
+
         if (hasTabs)
         {
             hints.Add(new("Tab", hasMenu ? "next section" : "next tab", [ActionIds.HelpTabNext]));
         }
 
-        if (scrolls)
+        // With sections the list keys move between them, so the shifted keys are named for the scroll.
+        if (scrolls && hasTabs)
+        {
+            hints.Add(new("J/K", HintVerb.Scroll, [ActionIds.HelpScrollDown, ActionIds.HelpScrollUp]));
+        }
+        else if (scrolls)
         {
             hints.Add(new(string.Empty, "list keys scroll", []));
         }

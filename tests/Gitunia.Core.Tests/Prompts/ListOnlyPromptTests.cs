@@ -15,6 +15,8 @@ public class ListOnlyPromptTests
     [InlineData("l", 1)]
     [InlineData("k", 0)]
     [InlineData("h", 0)]
+    [InlineData("Right", 1)]
+    [InlineData("Left", 0)]
     public void GivenTheList_WhenAMoveKeyIsPressed_ThenTheHighlightMovesAndStopsAtTheTop(string key, int expected)
     {
         var opened = Open();
@@ -23,6 +25,19 @@ public class ListOnlyPromptTests
 
         Assert.Equal(expected, update.State.Prompt!.Picker!.Index);
         Assert.Equal(string.Empty, update.State.Prompt.Text);
+    }
+
+    [Theory]
+    [InlineData("Right", 1)]
+    [InlineData("Left", 0)]
+    public void GivenTheSecondRowOrTheTop_WhenAnArrowIsPressed_ThenItMovesLikeItsLetter(string key, int expected)
+    {
+        var moved = PromptReducer.Reduce(Open(), new PromptKeyPressedCommand(new KeyEvent("j"))).State;
+        var start = key == "Left" ? moved : Open();
+
+        var update = PromptReducer.Reduce(start, new PromptKeyPressedCommand(new KeyEvent(key)));
+
+        Assert.Equal(expected, update.State.Prompt!.Picker!.Index);
     }
 
     [Fact]
@@ -47,7 +62,7 @@ public class ListOnlyPromptTests
         Assert.Equal(["a", "b", "c"], popup.Details);
         Assert.Equal(0, popup.Highlight);
         var hints = popup.Hints.Select(hint => $"{hint.Keys} {hint.Label}");
-        Assert.Equal(["Enter choose", "j/k/h/l move", "Esc cancel"], hints);
+        Assert.Equal(["Enter choose", "j/k/h/l/↓/↑/←/→ move", "Esc cancel"], hints);
     }
 
     private static ShellState Open()

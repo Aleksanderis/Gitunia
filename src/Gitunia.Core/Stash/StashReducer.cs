@@ -27,7 +27,7 @@ public static class StashReducer
 
     /// <summary>Shown when the restore has no stash file under the cursor.</summary>
     public const string NoFileNotice =
-        "Select a file of a shown stash first (Enter on the stash, Ctrl-j to its files)";
+        "Select a file of a shown stash first (Enter on the stash, Ctrl-j or Ctrl-Down to its files)";
 
     private static readonly string TooSmallNoRestoreNotice =
         $"The screen is too small to ask: {UiTexts.NothingWas("restored")}";

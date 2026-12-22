@@ -21,8 +21,9 @@ public class HelpBasicsFrameTests
         var text = string.Join('\n', frame.Lines.Select(line => line.Text));
         Assert.True(frame.Lines.Count <= height - 2, $"Frame is {frame.Lines.Count} lines at {height} rows.");
         Assert.DoesNotContain("list keys scroll", text, StringComparison.Ordinal);
-        Assert.Contains("j/k", text, StringComparison.Ordinal);
-        Assert.Contains("Down/Up", text, StringComparison.Ordinal);
+        Assert.Contains("j/k/↓/↑", text, StringComparison.Ordinal);
+        Assert.Contains("Ctrl-h/j/k/l/←/↓/↑/→", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("also", text, StringComparison.Ordinal);
         Assert.Contains("m more keys", text, StringComparison.Ordinal);
     }
 
@@ -35,23 +36,23 @@ public class HelpBasicsFrameTests
             [
                 " Keys: the basics                                                               ",
                 "│ Move and open                                                                │",
-                "│  j/k          │ Move down and up (also Down/Up)                              │",
-                "│  gg/G         │ Jump to the top and the bottom                               │",
-                "│  Enter        │ Open the selected item                                       │",
-                "│  Esc          │ Go back, or close what is open                               │",
+                "│  j/k/↓/↑              │ Move down and up                                     │",
+                "│  gg/G                 │ Jump to the top and the bottom                       │",
+                "│  Enter                │ Open the selected item                               │",
+                "│  Esc                  │ Go back, or close what is open                       │",
                 "│                                                                              │",
                 "│ Switch pane                                                                  │",
-                "│  Tab          │ Next pane                                                    │",
-                "│  Ctrl-h/j/k/l │ The pane to the left, below, above or right                  │",
+                "│  Tab                  │ Next pane                                            │",
+                "│  Ctrl-h/j/k/l/←/↓/↑/→ │ The pane left, below, above or right                 │",
                 "│                                                                              │",
                 "│ Commands and search                                                          │",
-                "│  :            │ Find and run any command by name                             │",
-                "│  <space>      │ Menu of commands: press it, then follow the hints            │",
-                "│  /            │ Search or filter the focused list                            │",
+                "│  :                    │ Find and run any command by name                     │",
+                "│  <space>              │ Menu of commands: press it, then follow the hints    │",
+                "│  /                    │ Search or filter the focused list                    │",
                 "│                                                                              │",
                 "│ Help and quit                                                                │",
-                "│  ?            │ Show or close this help                                      │",
-                "│  q            │ Quit                                                         │",
+                "│  ?                    │ Show or close this help                              │",
+                "│  q                    │ Quit                                                 │",
                 "│ m more keys  Esc close                                                       │",
                 "╰──────────────────────────────────────────────────────────────────────────────╯",
             ],
