@@ -27,7 +27,7 @@ Mouse: the `settings.open` entry of the command palette, reached by the ` : comm
 │              │ Theme: the colours of the interface. Written to   │
 │              │ config.json as "theme". Default: auto.            │
 ├──────────────┴───────────────────────────────────────────────────┤
-│ j/k/↓/↑ move  l/→/Enter edit  h/← back  / filter  Esc close      │
+│      j/k/↓/↑ move  l/→/Enter edit  h/← back  / filter  Esc close │
 ╰──────────────────────────────────────────────────────────────────╯
 ```
 

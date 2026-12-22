@@ -101,7 +101,7 @@ public enum SegmentRole
     Heading,
 
     /// <summary>
-    /// A group header inside the help (<c>Move and open</c>): bold, underlined and in the second accent, so it does not
+    /// A group header inside the help (<c>Move and open</c>): bold and in the second accent (underlined only without colour), so it does not
     /// read as one of the keys under it (#1588).
     /// </summary>
     GroupHeading,

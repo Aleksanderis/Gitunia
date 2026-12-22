@@ -365,4 +365,8 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 
 **UI:** Every `h j k l` binding has its arrow twin, `Ctrl-` pane focus and `Ctrl-w` chords included (#1587, #1588, owner; supersedes "no arrow mirror for Ctrl-h/j/k/l"). Hints show both as keys in the letters' order (`j/k/↓/↑`). Exceptions: text inputs (picker, palette, filter list, where `Ctrl-l` accepts), `<space>` leader mnemonics, the `il` text object; uppercase `H J K L` are separate keys and have none. Where the keys are Ctrl letters and bare arrows (palette, prompt popups) the hint reads `↓/↑/Ctrl-j/k`, so it does not read as `Ctrl` plus an arrow.
 
-**UI:** Help group headers use `GroupHeading` (second accent, bold, underlined; bold underline without colour) so they do not read as keys (#1588, owner).
+**UI:** Help group headers use `GroupHeading` (second accent, bold; bold underline only without colour) so they do not read as keys (#1588, owner; underlining them in colour too was rejected).
+
+**UI:** One component, `BarRow`, lays out every bar row (status bar, operation banner, key lines of settings, reflog, blame, file history, rebase message): status left, hints right, full-width background, hints whole or left out (#1588, owner). Popup footers and the action chip rows are not bars and stay left-aligned (owner).
+
+**UI:** The four pane keys read `Ctrl-hjkl/←↓↑→` in hints and the basic help (each key still clickable), the fold hints read `close/open` instead of `fold`, and the basic help has an `h/l/←/→` row (#1588, owner).

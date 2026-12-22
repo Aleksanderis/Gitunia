@@ -22,12 +22,17 @@ public static class BannerRenderer
 {
     private const string Gap = "  ";
 
+    // A title is cut for its chips down to this width, never further.
+    private const int MinimumTitleColumns = 12;
+
     /// <summary>The banner as one line of <paramref name="width"/> columns plus the columns each chip
     /// occupies.</summary>
     public static BannerLine Build(OperationBanner banner, int width, GraphGlyphSet glyphs)
     {
         List<KeyHint> hints = [.. banner.Chips.Select(chip => new KeyHint(chip.Keys, chip.Label, [chip.Action]))];
-        var title = $" {banner.Title} ";
+        // A long branch name is cut so that the chips, the mouse path of the operation, stay.
+        var titleRoom = Math.Max(MinimumTitleColumns, width - BarRow.Reserved(hints, glyphs) - 2);
+        var title = $" {TextWidth.Fit(banner.Title, titleRoom, glyphs.Ellipsis)} ";
         var detail = banner.Detail.Length > 0 ? $"{Gap}{banner.Detail}" : string.Empty;
         if (TextWidth.Of(title) + TextWidth.Of(detail) + BarRow.Reserved(hints, glyphs) > width)
         {

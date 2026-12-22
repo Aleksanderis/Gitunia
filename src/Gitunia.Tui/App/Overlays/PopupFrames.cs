@@ -3,6 +3,7 @@ using Gitunia.Tui.App.Config;
 using Gitunia.Tui.App.Pick;
 using Gitunia.Tui.Input;
 using Gitunia.Tui.Rendering.Overlays;
+using Gitunia.Tui.Rendering.Styling;
 using Gitunia.Tui.Views;
 
 namespace Gitunia.Tui.App.Overlays;
@@ -60,8 +61,10 @@ public sealed class PopupFrames(
             return PromptLine.Empty;
         }
 
+        var hint = config.Glyphs.IsAscii ? HintBar.AsciiArrows(popup.Hint) : popup.Hint;
+
         return popup.Input is { } input
-            ? PromptLine.Editing($"{popup.Title}: ", input, $"  {popup.Hint}")
-            : new PromptLine($"{popup.Title}  {popup.Hint}", string.Empty);
+            ? PromptLine.Editing($"{popup.Title}: ", input, $"  {hint}")
+            : new PromptLine($"{popup.Title}  {hint}", string.Empty);
     }
 }

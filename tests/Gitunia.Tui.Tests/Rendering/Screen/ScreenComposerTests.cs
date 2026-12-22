@@ -155,9 +155,20 @@ public class ScreenComposerTests
     [Fact]
     public void GivenStillLoadingWithPendingChord_WhenComposing_ThenStatusShowsProgressAndChord()
     {
-        var frame = Frame(Model(12, 3200, isLoading: true, pending: "5g"), Diamond(), 0, 0, 60, 4);
+        var frame = Frame(Model(12, 3200, isLoading: true, pending: "5g"), Diamond(), 0, 0, 62, 4);
 
-        Assert.EndsWith(" NORMAL  5g 12/3200+ Loading...  q quit  : commands  ? help", frame, StringComparison.Ordinal);
+        Assert.EndsWith(" NORMAL   5g  12/3200+ Loading...  q quit  : commands  ? help", frame, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenPendingKeys_WhenComposing_ThenTheyAreAPaddedChipWithAGapAfterIt()
+    {
+        var lines = ScreenComposer.Compose(
+            Model(1, 24, pending: "<space>"), Diamond(), 0, 0, 80, 4, GraphGlyphSet.Unicode);
+
+        var status = lines[^1];
+        Assert.StartsWith(" NORMAL   <space>  1/24 ", status.Text, StringComparison.Ordinal);
+        Assert.Contains(status.Segments, segment => segment is { Text: " <space> ", Role: SegmentRole.StatusMode });
     }
 
     [Fact]

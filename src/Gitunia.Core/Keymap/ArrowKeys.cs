@@ -4,7 +4,7 @@ namespace Gitunia.Core.Keymap;
 
 /// <summary>
 /// The arrow twins of the vim direction keys (#1587): every binding on <c>h</c> <c>j</c> <c>k</c> <c>l</c> (bare, with
-/// Ctrl or Alt, or ending a chord) has the same binding on the arrow key, and wherever the keys are shown the pair
+/// Ctrl or Alt, or ending a chord other than a <c>&lt;space&gt;</c> one) has the same binding on the arrow key, and wherever the keys are shown the pair
 /// reads as one entry, <c>j/↓</c> or <c>Ctrl-h/←</c>.
 /// </summary>
 public static class ArrowKeys

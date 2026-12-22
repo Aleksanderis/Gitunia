@@ -2,6 +2,7 @@ using Gitunia.Core.Blame;
 using Gitunia.Core.FileHistory;
 using Gitunia.Core.Hints;
 using Gitunia.Core.Keymap;
+using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Reflog;
 using Gitunia.Core.Workspaces.Panes;
@@ -171,6 +172,33 @@ public class FooterHintClickTests
         var targets = ChromeBuilder.StatusTargets(model, 60, GraphGlyphSet.Unicode);
 
         Assert.All(targets, target => Assert.True(target.End <= 60));
+    }
+
+    [Fact]
+    public void GivenTheJoinedPaneKeys_WhenClickingEachKeyAndTheLabel_ThenEachRunsItsAction()
+    {
+        var model = new ScreenModel(
+            "repo", null, 1, 1, "NORMAL", string.Empty, 1, 1, false, string.Empty, Hints: HintSet.For(PaneKind.Diff));
+
+        var targets = ChromeBuilder.StatusTargets(model, 200, GraphGlyphSet.Unicode);
+        var text = string.Concat(ChromeBuilder
+            .Status(model, 200, GraphGlyphSet.Unicode).Segments.Select(segment => segment.Text));
+        var start = text.IndexOf("Ctrl-hjkl/←↓↑→ pane", StringComparison.Ordinal);
+        ActionId At(string from) => targets
+            .First(target => target.Contains(0, text.IndexOf(from, start, StringComparison.Ordinal)))
+            .Action!.Value;
+
+        Assert.True(start >= 0);
+        ActionId[] actions =
+        [
+            ActionIds.PaneFocusLeft,
+            ActionIds.PaneFocusDown,
+            ActionIds.PaneFocusUp,
+            ActionIds.PaneFocusRight,
+        ];
+        Assert.Equal(actions, new[] { At("Ctrl-h"), At("jkl/"), At("kl/"), At("l/") });
+        Assert.Equal(actions, new[] { At("←"), At("↓"), At("↑"), At("→") });
+        Assert.Equal(ActionIds.PaneFocusLeft, At("pane"));
     }
 
     private static int FirstKeyColumn(OverlayFrame frame) =>
