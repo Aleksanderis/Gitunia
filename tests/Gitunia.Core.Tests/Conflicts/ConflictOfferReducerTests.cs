@@ -22,7 +22,6 @@ using static Gitunia.Tui.Tests.Rendering.WorkingTree.WorkingTreeEntries;
 namespace Gitunia.Core.Tests.Conflicts;
 
 // The dialog after an action that left conflicts, and the dialog of the discard key on a conflicted file.
-[Trait("Os", "Independent")]
 public class ConflictOfferReducerTests
 {
     private static readonly StashHolder Stash = new("stash@{0}", "0123456789abcdef0123456789abcdef01234567");
