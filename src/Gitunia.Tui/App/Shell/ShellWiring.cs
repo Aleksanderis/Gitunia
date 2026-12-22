@@ -1,3 +1,4 @@
+using Gitunia.Tui.App.Clipboard;
 using Gitunia.Tui.App.Sidebar;
 using Gitunia.Tui.App.WorkingTree;
 using Terminal.Gui.Input;
@@ -12,6 +13,8 @@ namespace Gitunia.Tui.App.Shell;
 /// <param name="shell">The composed shell.</param>
 public sealed class ShellWiring(ShellComposition shell)
 {
+    private FieldClipboard? _fields;
+
     /// <summary>Connects everything.</summary>
     public void Connect()
     {
@@ -105,7 +108,13 @@ public sealed class ShellWiring(ShellComposition shell)
     {
         var terminal = shell.Foundation.Terminal;
         terminal.ShowCaretFrom(new CaretPresenter(shell.Keys.TextEditors, shell.Screen.View));
-        shell.Foundation.Paster.Read += shell.Keys.TextEditors.Paste;
+        _fields = new FieldClipboard(
+            shell.Screen.View,
+            shell.Foundation.Clipboard,
+            shell.Foundation.Paster,
+            shell.Keys.Keys,
+            shell.Overlays.KeyFocus);
+        shell.Foundation.Paster.Read += OnClipboardRead;
         terminal.KeyDown += OnKeyDown;
         terminal.Pasted += shell.Keys.Input.OnPaste;
         terminal.FocusGained += shell.Effects.Runner.CheckActiveTabNow;
@@ -135,6 +144,21 @@ public sealed class ShellWiring(ShellComposition shell)
             return;
         }
 
+        if (_fields?.TryHandle(key) == true)
+        {
+            key.Handled = true;
+
+            return;
+        }
+
         shell.Keys.Input.OnKeyDown(sender, key);
+    }
+
+    private void OnClipboardRead(string text, bool before)
+    {
+        if (_fields?.TryPaste(text) != true)
+        {
+            shell.Keys.TextEditors.Paste(text, before);
+        }
     }
 }

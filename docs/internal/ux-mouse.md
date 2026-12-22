@@ -101,27 +101,6 @@ Views inherit like in the keymap: `Lists` covers Graph, Detail, Sidebar, Diff, t
 | ConflictResult | Sideways wheel forward | `conflict-editor.scroll-right` | Same, to the right |
 | ConflictResult | Wheel up | `list.up` | Result cursor up three lines |
 | ConflictResult | Wheel down | `list.down` | Result cursor down three lines |
-| ConflictButton.Ours | Click | `conflict-editor.ours` | Chip `o ours`: takes our side for the current conflict |
-| ConflictButton.Theirs | Click | `conflict-editor.theirs` | Chip `t theirs` |
-| ConflictButton.Both | Click | `conflict-editor.both` | Chip `m both` |
-| ConflictButton.Base | Click | `conflict-editor.base` | Chip `b base`: takes the common ancestor |
-| ConflictButton.Take | Click | `conflict-editor.take` | Chip `<space>a take` (`take lines` during a Visual selection): takes the active pane's version |
-| ConflictButton.AllOurs | Click | `conflict-editor.all-ours` | Chip `O all ours` |
-| ConflictButton.AllTheirs | Click | `conflict-editor.all-theirs` | Chip `T all theirs` |
-| ConflictButton.Select | Click | `visual.toggle` | Chip `v select lines` (`end selection` while one is open) |
-| ConflictButton.ScrollLeft | Click | `conflict-editor.scroll-left` | Chip `h scroll left`: the version panes 8 columns to the left (#862) |
-| ConflictButton.ScrollRight | Click | `conflict-editor.scroll-right` | Chip `l scroll right` |
-| ConflictButton.Pane | Click | `pane.next` | Chip `Tab next pane`: base, ours, theirs, result; on a narrow terminal it also changes the version panes shown |
-| ConflictButton.Undo | Click | `conflict-editor.undo` | Chip `u undo` |
-| ConflictButton.Redo | Click | `conflict-editor.redo` | Chip `Ctrl-r redo` |
-| ConflictButton.Untake | Click | `conflict-editor.untake` | Chip `<space>u untake` (`untake lines` during a Visual selection) |
-| ConflictButton.Edit | Click | `conflict-editor.edit` | Chip `e edit in result` (`i type` in the result pane): moves into the result at the current conflict and starts typing |
-| ConflictButton.Recreate | Click | `conflict-editor.recreate` | Chip `Ctrl-x re-create`: asks first |
-| ConflictButton.EditDone | Click | `conflict-editor.edit-done` | Chip `Ctrl-g done`, the only chip while the result is typed in |
-| ConflictButton.Next | Click | `conflict-editor.next` | Chip `n next conflict` |
-| ConflictButton.Previous | Click | `conflict-editor.previous` | Chip `N previous conflict` |
-| ConflictButton.Save | Click | `conflict-editor.save` | Chip `Ctrl-s save`: saves and stages (asks first when conflicts are unresolved, and then does not stage) |
-| ConflictButton.Cancel | Click | `navigate.back` | Chip `Esc close`: closes the editor like `Esc` |
 | Settings | Wheel up | `list.up` | Scroll the column under the pointer up 3 rows (the categories or the settings) |
 | Settings | Wheel down | `list.down` | Scroll the column under the pointer down 3 rows |
 | SettingsButton.Edit | Click | `settings.activate` | A click on a setting's control, on an option of an open choice, or a second click on the selected row: edits it like `Enter` (toggle flips, choice opens, option is kept). A first click on a row, and a click on a category, only select |
@@ -156,6 +135,7 @@ Views inherit like in the keymap: `Lists` covers Graph, Detail, Sidebar, Diff, t
 | ListButton.View | Click | `files.open-view-options` | The `view ▾` chip in the title row of either file list, left of the stage all / unstage all button, same as `<space>vv`: opens the dropdown of the path style |
 | WorkingMessage | Click | `working-tree.edit-message` | Focus the message box and start writing (Insert mode), same as `i`; the cursor goes where the pointer is (the position is not part of the action id) |
 | WorkingMessage | Double-click | `working-tree.message-select-word` | Select the word (or the run of spaces or symbols) under the pointer; the first click of the double-click already placed the cursor (#1165) |
+| WorkingMessage | Triple-click | `editor.select-line` | Select the line under the pointer, as `V`-style line selection (`il` while selecting) |
 | WorkingMessage | Wheel up | `working-tree.message-scroll-up` | Move the cursor 3 lines up, scrolling a long message (any mode, like the lists' wheel) |
 | WorkingMessage | Wheel down | `working-tree.message-scroll-down` | Move the cursor 3 lines down |
 | MessageButton.SignOff | Click | `working-tree.toggle-sign-off` | The `[ ] SignOff` checkbox of the message box, same as `Alt-s` |

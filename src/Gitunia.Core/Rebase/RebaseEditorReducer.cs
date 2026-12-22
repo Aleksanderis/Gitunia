@@ -55,6 +55,7 @@ public static class RebaseEditorReducer
         RebaseEditorActionPressed pressed => Press(session, pressed, context),
         RebaseEditorFinished finished => Finished(session, finished),
         RebaseEditorKeyTyped typed => TypeKey(session, typed.Key, context),
+        RebaseEditorTextInput input => TextInput(session, input, context),
         RebaseEditorMessageRead read => MessageRead(session, read),
         RebaseEditorNotStarted notStarted => NotStarted(session, notStarted, context),
         RebaseEditorOpenRequested open => Open(session, open, context),

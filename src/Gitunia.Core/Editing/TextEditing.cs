@@ -1,3 +1,4 @@
+using Gitunia.Core.Text;
 using Gitunia.Core.Clipboard;
 using Gitunia.Core.Effects;
 using Gitunia.Core.Keymap;
@@ -13,7 +14,7 @@ namespace Gitunia.Core.Editing;
 public static class TextEditing
 {
     /// <summary>The notice when there is nothing to copy or cut.</summary>
-    public const string NothingSelectedNotice = "Nothing selected: Shift with the arrows or a drag selects";
+    public const string NothingSelectedNotice = $"{UiTexts.NothingIsSelected}: Shift with the arrows or a drag selects";
 
     private const string LineBreak = "\n";
 
@@ -159,7 +160,7 @@ public static class TextEditing
         }
     }
 
-    private static PostStatusEffect Notice(string text) => new(text, StatusSeverity.Info);
+    private static PostStatusEffect Notice(string text) => new(text, StatusSeverity.Warning);
 
     private static TextEditResult Copy(MessageEditor editor, bool isCut, int first)
     {

@@ -17,7 +17,8 @@ public sealed record CaretField(
     string Text,
     int Caret,
     string Suffix = "",
-    string Placeholder = "")
+    string Placeholder = "",
+    int? Anchor = null)
 {
     /// <summary>A field around the text and caret of <paramref name="field"/>.</summary>
     /// <param name="prefix">Fixed text before the field.</param>
@@ -25,7 +26,7 @@ public sealed record CaretField(
     /// <param name="suffix">Fixed text after the field.</param>
     /// <param name="placeholder">Hint drawn while the text is empty.</param>
     public static CaretField Of(string prefix, TextField field, string suffix = "", string placeholder = "") =>
-        new(prefix, field.Text, field.Caret, suffix, placeholder);
+        new(prefix, field.Text, field.Caret, suffix, placeholder, field.Anchor);
 
     /// <summary>Appends the field to <paramref name="builder"/>: the prefix, the text around the caret cell cut to the remaining columns (the prefix and suffix come first), the suffix.</summary>
     /// <param name="builder">The line.</param>
@@ -36,15 +37,46 @@ public sealed record CaretField(
         var room = Math.Max(1, builder.Remaining - TextWidth.Of(Suffix));
         var split = PromptCaret.Split(Text, Caret, room);
         var cell = split.Cell.Length == 1 && char.IsControl(split.Cell[0]) ? PromptCaret.EndCell : split.Cell;
-        builder
-            .Append(split.Before, roles.TypedText)
-            .Append(cell, roles.Caret)
-            .Append(split.After, roles.TypedText);
+        var field = new TextField(Text, Caret, Anchor);
+        var selection = field.Selection;
+        var at = PromptCaret.Clamp(Text, Caret);
+        AppendText(builder, split.Before, at - split.Before.Length, selection, roles);
+        builder.Append(new StyledSegment(cell, roles.TypedText, Selection: MarkOf(selection, at), IsBarCaret: true, FieldSelection: field.SelectedText));
+        var next = PromptCaret.Next(Text, at);
+        AppendText(builder, split.After, next, selection, roles);
         if (Text.Length == 0 && Placeholder.Length > 0)
         {
             builder.Append($" {Placeholder}", roles.Placeholder);
         }
 
         builder.Append(Suffix, roles.Prefix);
+    }
+
+    private static SegmentSelection MarkOf(ColumnRange? selection, int index) =>
+        selection is { } range && index >= range.Start && index < range.End
+            ? SegmentSelection.Range
+            : SegmentSelection.Inherit;
+
+    // Text starting at an index of the field, cut where the selection begins and ends.
+    private static void AppendText(
+        LineBuilder builder,
+        string text,
+        int start,
+        ColumnRange? selection,
+        FieldRoles roles)
+    {
+        var from = 0;
+        while (from < text.Length)
+        {
+            var mark = MarkOf(selection, start + from);
+            var to = from + 1;
+            while (to < text.Length && MarkOf(selection, start + to) == mark)
+            {
+                to++;
+            }
+
+            builder.Append(new StyledSegment(text[from..to], roles.TypedText, Selection: mark));
+            from = to;
+        }
     }
 }

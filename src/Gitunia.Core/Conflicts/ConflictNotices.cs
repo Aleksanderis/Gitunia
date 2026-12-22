@@ -56,9 +56,6 @@ public static class ConflictNotices
     /// <summary>A copy of a line on a filler row or of a Visual selection without text.</summary>
     public static readonly string NothingToCopy = $"{UiTexts.Nothing("copy")}: no text on this line";
 
-    /// <summary>A copy key with no text selected in the result.</summary>
-    public const string NothingSelected = "Nothing is selected: drag with the mouse, or press i and use Shift with the arrows";
-
     /// <summary>A put key with the cursor in a version pane.</summary>
     public const string PutInResult = "Put works in the result pane (Tab): move there first";
 }

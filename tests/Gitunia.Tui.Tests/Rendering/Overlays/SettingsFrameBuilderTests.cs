@@ -229,8 +229,7 @@ public class SettingsFrameBuilderTests
         var row = frame.Lines.First(line => line.Text.Contains("Page size", StringComparison.Ordinal));
 
         Assert.Contains("[25]", row.Text, StringComparison.Ordinal);
-        Assert.Equal("2", string.Concat(row.Segments.Where(segment => segment.Role == SegmentRole.TitleCursor).Select(segment => segment.Text)));
-        Assert.All(row.Segments.Where(segment => segment.Role == SegmentRole.TitleCursor), segment => Assert.Equal(SegmentSelection.Inherit, segment.Selection));
+        Assert.Equal("2", string.Concat(row.Segments.Where(segment => segment.IsBarCaret).Select(segment => segment.Text)));
     }
 
     [Theory]
@@ -294,7 +293,7 @@ public class SettingsFrameBuilderTests
         var frame = SettingsFrameBuilder.Build(typing, 100, 30, GraphGlyphSet.Unicode)!;
 
         Assert.Contains("> /sr ", frame.Lines[3].Text, StringComparison.Ordinal);
-        Assert.Equal(" ", string.Concat(frame.Lines[3].Segments.Where(segment => segment.Role == SegmentRole.TitleCursor).Select(segment => segment.Text)));
+        Assert.Equal(" ", string.Concat(frame.Lines[3].Segments.Where(segment => segment.IsBarCaret).Select(segment => segment.Text)));
         Assert.Contains("Enter save  Esc keep", frame.Lines[^2].Text, StringComparison.Ordinal);
     }
 

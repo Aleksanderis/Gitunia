@@ -38,7 +38,7 @@ public class ConflictEditorClipboardTests
 
         var selected = state.ExtendResultSelection(0, 2);
 
-        Assert.Equal(new ConflictYank("to", false), selected.YankResultSelection());
+        Assert.Equal(new ConflictYank("top", false), selected.YankResultSelection());
     }
 
     [Fact]
@@ -55,13 +55,13 @@ public class ConflictEditorClipboardTests
     }
 
     [Fact]
-    public void GivenAPasteInNormalMode_WhenPasting_ThenTheTextIsInsertedAtTheCursorWithLineBreaksAndUndoTakesItBack()
+    public void GivenAPasteInNormalMode_WhenPasting_ThenTheTextIsInsertedAfterTheCursorCharacterWithLineBreaksAndUndoTakesItBack()
     {
         var state = State(Single).FocusPane(ConflictPane.Result).MoveToTop();
 
         var pasted = state.ApplyText(new TextPasted("x\ny")).Editor;
 
-        Assert.Equal("x\nytop\n<<<<<<< HEAD\nA1\n=======\nB1\n>>>>>>> other\nend\n", pasted.ToText());
+        Assert.Equal("tx\nyop\n<<<<<<< HEAD\nA1\n=======\nB1\n>>>>>>> other\nend\n", pasted.ToText());
         Assert.Equal(1, pasted.UnresolvedCount);
         Assert.Equal(Single, pasted.Undo().ToText());
     }

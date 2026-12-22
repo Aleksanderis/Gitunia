@@ -11,7 +11,7 @@ using Terminal.Gui.ViewBase;
 namespace Gitunia.Tui.Views;
 
 /// <summary>The repository picker area: draws the composed picker and reports clicks on rows (a click highlights) and the gestures the mouse map decides on.</summary>
-public sealed class PickerView(IScreenContent content, GraphGlyphSet glyphs) : View
+public sealed class PickerView(IScreenContent content, GraphGlyphSet glyphs) : View, IFieldCaretView
 {
     /// <summary>True while something modal owns the screen: mouse input is swallowed.</summary>
     public IMouseGate Gate { get; init; } = new MouseGate();
@@ -25,6 +25,30 @@ public sealed class PickerView(IScreenContent content, GraphGlyphSet glyphs) : V
     /// <summary>Raised for a double-click on a row and for the wheel.</summary>
     public event Action<MouseGesture>? GestureRaised;
 
+    /// <inheritdoc />
+    public FieldOnScreen? Field()
+    {
+        var model = content.Model();
+        if (model.Picker is not { } picker)
+        {
+            return null;
+        }
+
+        var lines = Lines(model, picker);
+        var layout = PickerLayout.Compute(picker, Viewport.Width, Viewport.Height);
+        for (var row = 0; row < lines.Count; row++)
+        {
+            if (lines[row].BarCaret is { } caret)
+            {
+                var point = new System.Drawing.Point(layout.BoxX + caret.Column, layout.BoxY + row);
+
+                return new FieldOnScreen(point, caret.Selection);
+            }
+        }
+
+        return null;
+    }
+
     protected override bool OnDrawingContent(DrawContext? context)
     {
         var model = content.Model();
@@ -33,14 +57,7 @@ public sealed class PickerView(IScreenContent content, GraphGlyphSet glyphs) : V
             return true;
         }
 
-        var lines = PickerComposer.Compose(
-            picker,
-            model.HomeDirectory,
-            Viewport.Width,
-            Viewport.Height,
-            glyphs,
-            model.Keys,
-            model.PickerBranches);
+        var lines = Lines(model, picker);
         var layout = PickerLayout.Compute(picker, Viewport.Width, Viewport.Height);
         for (var row = 0; row < lines.Count; row++)
         {
@@ -123,4 +140,14 @@ public sealed class PickerView(IScreenContent content, GraphGlyphSet glyphs) : V
             GestureRaised?.Invoke(MouseGesture.DoubleClick);
         }
     }
+
+    private IReadOnlyList<StyledLine> Lines(ScreenModel model, PickerState picker) =>
+        PickerComposer.Compose(
+            picker,
+            model.HomeDirectory,
+            Viewport.Width,
+            Viewport.Height,
+            glyphs,
+            model.Keys,
+            model.PickerBranches);
 }

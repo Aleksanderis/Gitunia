@@ -1,5 +1,6 @@
 using Gitunia.App;
 using Gitunia.App.Status;
+using Gitunia.Core.Text;
 using Gitunia.Platform.Clipboard;
 
 namespace Gitunia.Tui.App.Clipboard;
@@ -18,7 +19,10 @@ public sealed class ClipboardPaster(
     IUiInvoker invoker,
     StatusReporter statuses)
 {
-    public const string NothingToPasteMessage = "Nothing to paste: the clipboard is empty or cannot be read.";
+    public static readonly string NothingToPasteMessage =
+        $"{UiTexts.Nothing("paste")}: the clipboard is empty or cannot be read.";
+
+    public const string LastCopyMessage = "The system clipboard cannot be read: pasted the last copy made in Gitunia";
 
     /// <summary>Raised on the UI thread with the text to paste and whether it goes before the cursor.</summary>
     public event Action<string, bool>? Read;
@@ -41,6 +45,11 @@ public sealed class ClipboardPaster(
             statuses.Warning(NothingToPasteMessage);
 
             return;
+        }
+
+        if (string.IsNullOrEmpty(read))
+        {
+            statuses.Post(LastCopyMessage);
         }
 
         Read?.Invoke(text, before);

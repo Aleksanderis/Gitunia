@@ -493,6 +493,12 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `Esc` `h` `Left` | Normal | `navigate.back` | Go back |
 | `Enter` | Insert | `rebase-editor.message-newline` | Rebase todo: new line in the message |
 | `Ctrl-g` | Insert | `rebase-editor.message-save` | Rebase todo: keep the edited message |
+| `Ctrl-c` `Alt-w` | Insert | `editor.copy` | Text editor: copy the selection |
+| `Ctrl-x` | Insert | `editor.cut` | Text editor: cut the selection |
+| `Ctrl-v` | Insert | `editor.paste` | Text editor: paste the clipboard |
+| `Ctrl-z` | Insert | `editor.undo` | Text editor: undo |
+| `Ctrl-y` | Insert | `editor.redo` | Text editor: redo |
+| `Ctrl-a` | Insert | `editor.select-all` | Text editor: select all |
 
 ## ConflictEditor
 
@@ -506,7 +512,8 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `zh` `z<Left>` | Normal, Visual | `conflict-editor.scroll-left` | Conflict editor: scroll the base, ours and theirs panes sideways to the left |
 | `zl` `z<Right>` | Normal, Visual | `conflict-editor.scroll-right` | Conflict editor: scroll the base, ours and theirs panes sideways to the right |
 | `z0` | Normal | `conflict-editor.scroll-home` | Conflict editor: scroll the base, ours and theirs panes back to their first column |
-| `Ctrl-x` | Normal | `conflict-editor.recreate` | Conflict editor: re-create the conflict of the file (asks first) |
+| `<space>R` | Normal | `conflict-editor.recreate` | Conflict editor: re-create the conflict of the file (asks first) |
+| `<space>.` | Normal | `menu.open-for-row` | Open the actions menu of the selected row |
 | `Ctrl-s` | Normal | `conflict-editor.save` | Conflict editor: save the file and stage it when resolved |
 | `Esc` | Normal | `navigate.back` | Go back |
 
@@ -515,13 +522,13 @@ Every default key binding, one table per view. The design rules, notation and mo
 | Keys | Modes | Action | What |
 |---|---|---|---|
 | `Ctrl-s` | Insert | `conflict-editor.save` | Conflict editor: save the file and stage it when resolved |
-| `i` | Normal | `conflict-editor.edit` | Conflict editor: move into the result at this conflict and start typing (Insert mode) |
-| `h` `Left` | Normal | `working-tree.message-left` | Message box and conflict result: cursor left |
-| `l` `Right` | Normal | `working-tree.message-right` | Message box and conflict result: cursor right |
-| `w` | Normal | `working-tree.message-word-next` | Message box and conflict result: next word |
-| `b` | Normal | `working-tree.message-word-previous` | Message box and conflict result: previous word |
-| `0` | Normal | `working-tree.message-line-start` | Message box and conflict result: line start |
-| `$` | Normal | `working-tree.message-line-end` | Message box and conflict result: line end |
+| `i` `Enter` | Normal | `conflict-editor.edit` | Conflict editor: move into the result at this conflict and start typing (Insert mode) |
+| `h` `Left` | Normal, Visual | `working-tree.message-left` | Message box and conflict result: cursor left |
+| `l` `Right` | Normal, Visual | `working-tree.message-right` | Message box and conflict result: cursor right |
+| `w` | Normal, Visual | `working-tree.message-word-next` | Message box and conflict result: next word |
+| `b` | Normal, Visual | `working-tree.message-word-previous` | Message box and conflict result: previous word |
+| `0` | Normal, Visual | `working-tree.message-line-start` | Message box and conflict result: line start |
+| `$` | Normal, Visual | `working-tree.message-line-end` | Message box and conflict result: line end |
 | `a` | Normal | `working-tree.message-append` | Message box and conflict result: insert after the cursor |
 | `A` | Normal | `working-tree.message-append-at-end` | Message box and conflict result: insert at the line end |
 | `I` | Normal | `working-tree.message-insert-at-start` | Message box and conflict result: insert at the line start |
@@ -533,8 +540,19 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `yy` | Normal | `conflict-editor.yank-line` | Conflict editor: copy the line under the cursor (also kept for p and P) |
 | `p` | Normal | `conflict-editor.put-after` | Conflict editor: put the copied or deleted lines below the cursor line (text after the cursor) |
 | `P` | Normal | `conflict-editor.put-before` | Conflict editor: put the copied or deleted lines above the cursor line (text before the cursor) |
-| `Alt-w` | Normal, Insert | `conflict-editor.copy-selection` | Conflict editor: copy the text selected in the result |
-| `Ctrl-x` | Insert | `conflict-editor.cut-selection` | Conflict editor: cut the text selected in the result while typing |
+| `Alt-w` | Normal | `editor.copy` | Text editor: copy the selection |
+| `Ctrl-c` `Alt-w` | Insert, Visual | `editor.copy` | Text editor: copy the selection |
+| `Ctrl-x` | Insert, Visual | `editor.cut` | Text editor: cut the selection |
+| `Ctrl-v` | Insert | `editor.paste` | Text editor: paste the clipboard |
+| `Ctrl-v` `p` | Visual | `editor.paste` | Text editor: paste the clipboard |
+| `Ctrl-z` | Insert | `editor.undo` | Text editor: undo |
+| `Ctrl-y` | Insert | `editor.redo` | Text editor: redo |
+| `Ctrl-a` | Insert | `editor.select-all` | Text editor: select all |
+| `v` | Normal, Visual | `editor.select` | Text editor: select characters |
+| `V` | Normal, Visual | `editor.select-lines` | Text editor: select whole lines |
+| `il` `i<Right>` | Visual | `editor.select-line` | Text editor: select the line |
+| `y` | Visual | `editor.copy` | Text editor: copy the selection |
+| `d` | Visual | `editor.cut` | Text editor: cut the selection |
 
 ## ConflictSide
 
@@ -577,14 +595,14 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>ec` | Normal | `tool.commit-editor` | Commit the staged changes in $EDITOR |
 | `<space>or` | Normal | `repo.refresh` | Refresh the repository |
 | `Esc` | Normal | `navigate.back` | Go back |
-| `h` `Left` | Normal | `working-tree.message-left` | Message box and conflict result: cursor left |
-| `j` `Down` | Normal | `working-tree.message-down` | Message box: cursor down |
-| `k` `Up` | Normal | `working-tree.message-up` | Message box: cursor up |
-| `l` `Right` | Normal | `working-tree.message-right` | Message box and conflict result: cursor right |
-| `w` | Normal | `working-tree.message-word-next` | Message box and conflict result: next word |
-| `b` | Normal | `working-tree.message-word-previous` | Message box and conflict result: previous word |
-| `0` | Normal | `working-tree.message-line-start` | Message box and conflict result: line start |
-| `$` | Normal | `working-tree.message-line-end` | Message box and conflict result: line end |
+| `h` `Left` | Normal, Visual | `working-tree.message-left` | Message box and conflict result: cursor left |
+| `j` `Down` | Normal, Visual | `working-tree.message-down` | Message box: cursor down |
+| `k` `Up` | Normal, Visual | `working-tree.message-up` | Message box: cursor up |
+| `l` `Right` | Normal, Visual | `working-tree.message-right` | Message box and conflict result: cursor right |
+| `w` | Normal, Visual | `working-tree.message-word-next` | Message box and conflict result: next word |
+| `b` | Normal, Visual | `working-tree.message-word-previous` | Message box and conflict result: previous word |
+| `0` | Normal, Visual | `working-tree.message-line-start` | Message box and conflict result: line start |
+| `$` | Normal, Visual | `working-tree.message-line-end` | Message box and conflict result: line end |
 | `a` | Normal | `working-tree.message-append` | Message box and conflict result: insert after the cursor |
 | `A` | Normal | `working-tree.message-append-at-end` | Message box and conflict result: insert at the line end |
 | `I` | Normal | `working-tree.message-insert-at-start` | Message box and conflict result: insert at the line start |
@@ -593,7 +611,21 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `dd` | Normal | `working-tree.message-delete-line` | Message box and conflict result: delete the line |
 | `u` | Normal | `working-tree.message-undo` | Message box: undo |
 | `Ctrl-r` | Normal | `working-tree.message-redo` | Message box: redo |
-| `viw` | Normal | `working-tree.message-select-word` | Message box: select the word at the cursor |
+| `iw` | Visual | `working-tree.message-select-word` | Message box: select the word at the cursor |
+| `Ctrl-c` `Alt-w` | Insert, Visual | `editor.copy` | Text editor: copy the selection |
+| `Ctrl-x` | Insert, Visual | `editor.cut` | Text editor: cut the selection |
+| `Ctrl-v` | Insert | `editor.paste` | Text editor: paste the clipboard |
+| `Ctrl-v` `p` | Visual | `editor.paste` | Text editor: paste the clipboard |
+| `Ctrl-z` | Insert | `editor.undo` | Text editor: undo |
+| `Ctrl-y` | Insert | `editor.redo` | Text editor: redo |
+| `Ctrl-a` | Insert | `editor.select-all` | Text editor: select all |
+| `v` | Normal, Visual | `editor.select` | Text editor: select characters |
+| `V` | Normal, Visual | `editor.select-lines` | Text editor: select whole lines |
+| `il` `i<Right>` | Visual | `editor.select-line` | Text editor: select the line |
+| `y` | Visual | `editor.copy` | Text editor: copy the selection |
+| `d` | Visual | `editor.cut` | Text editor: cut the selection |
+| `p` | Normal | `editor.paste` | Text editor: paste the clipboard |
+| `yy` | Normal | `editor.copy-line` | Text editor: copy the line |
 | `Ctrl-d` | Normal | `working-tree.message-scroll-down` | Message box: scroll down (3 lines) |
 | `Ctrl-u` | Normal | `working-tree.message-scroll-up` | Message box: scroll up (3 lines) |
 | `Enter` | Insert | `working-tree.message-new-line` | Start a new line in the commit message |

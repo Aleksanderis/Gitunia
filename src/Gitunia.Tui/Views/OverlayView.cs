@@ -9,7 +9,7 @@ using Terminal.Gui.ViewBase;
 namespace Gitunia.Tui.Views;
 
 /// <summary>A floating box (help, palette, which-key popup) that is moved and sized to an <see cref="OverlayFrame"/> and hidden when there is none.</summary>
-public sealed class OverlayView : View
+public sealed class OverlayView : View, IFieldCaretView
 {
     private readonly DragTracker _drag = new();
     private OverlayFrame? _frame;
@@ -135,6 +135,20 @@ public sealed class OverlayView : View
         }
 
         return true;
+    }
+
+    /// <inheritdoc />
+    public FieldOnScreen? Field()
+    {
+        for (var row = 0; row < _frame?.Lines.Count; row++)
+        {
+            if (_frame.Lines[row].BarCaret is { } caret)
+            {
+                return new FieldOnScreen(new System.Drawing.Point(caret.Column, row), caret.Selection);
+            }
+        }
+
+        return null;
     }
 
     protected override bool OnDrawingContent(DrawContext? context)

@@ -48,6 +48,13 @@ public sealed partial class MessageEditor
     /// <summary>True while some text is selected.</summary>
     public bool HasSelection => Selection is not null;
 
+    /// <summary>The column of the selection's other end on the cursor's line; null without an anchor.</summary>
+    public int? AnchorColumn => _anchor?.Column;
+
+    /// <summary>Selects from a column of the cursor's line to the cursor, as a one-line field restores it.</summary>
+    /// <param name="column">The column, on a character boundary.</param>
+    public void SelectFrom(int column) => _anchor = new TextPosition(CursorRow, column);
+
     /// <summary>
     /// The first line a change made now could touch: the cursor's line, or the line the selection starts on.
     /// </summary>

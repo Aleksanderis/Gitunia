@@ -38,6 +38,7 @@ public sealed partial class ListViewportCallerRegistryTests
         ["src/Gitunia.Tui/Rendering/Overlays/FileHistoryFrameBuilder.cs"] = WindowContract,
         ["src/Gitunia.Tui/Rendering/Overlays/GroupedRows.cs"] = WindowContract,
         ["src/Gitunia.Tui/Rendering/Overlays/RebaseEditorFrameBuilder.cs"] = WindowContract,
+        ["src/Gitunia.Tui/Rendering/Overlays/RebaseEditorFrameBuilder.Message.cs"] = WindowContract,
         ["src/Gitunia.Tui/Rendering/Overlays/ReflogFrameBuilder.cs"] = WindowContract,
         ["src/Gitunia.Tui/Rendering/Overlays/BlameFrameBuilder.cs"] = WindowContract,
         ["src/Gitunia.Tui/Rendering/Overlays/HelpFrameBuilder.cs"] = WindowContract,

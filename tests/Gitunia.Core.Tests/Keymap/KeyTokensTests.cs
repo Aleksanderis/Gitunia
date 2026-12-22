@@ -12,7 +12,7 @@ public sealed class KeyTokensTests
     [InlineData("status.history", "<space>m")]
     [InlineData("reflog.open", "<space>l")]
     [InlineData("worktree.add", "<space>wa")]
-    [InlineData("conflict-editor.recreate", "Ctrl-x")]
+    [InlineData("conflict-editor.recreate", "<space>R")]
     [InlineData("worktree.unlock", "<space>wu")]
     [InlineData("worktree.prune", "<space>wp")]
     public void GivenTheDefaultKeymap_WhenResolvingAToken_ThenTheDefaultKeyIsNamed(string action, string key)

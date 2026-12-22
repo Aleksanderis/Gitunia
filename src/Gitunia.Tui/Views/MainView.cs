@@ -219,6 +219,20 @@ public sealed class MainView : IDisposable
         return target.Visible ? target.ViewportToScreen(new System.Drawing.Point(column, row)) : null;
     }
 
+    /// <summary>The one-line field on top, its caret in screen cells; null when none is being typed.</summary>
+    public FieldOnScreen? FieldOnScreen()
+    {
+        foreach (var view in new View[] { _parts.Panes.Overlay, _picker, _sidebarFilter, _status })
+        {
+            if (view.Visible && ((IFieldCaretView)view).Field() is { } field)
+            {
+                return field with { Caret = view.ViewportToScreen(field.Caret) };
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Shows the repository picker in place of the graph, or the graph again.</summary>
     public void ShowPicker(bool isOpen)
     {

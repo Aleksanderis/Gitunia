@@ -4,7 +4,7 @@ using Gitunia.Core.Keymap.Models;
 namespace Gitunia.Core.Editing;
 
 /// <summary>
-/// The one key table for editing inside a line, shared by <see cref="PromptTextEditor"/> and <see cref="MessageEditor"/>
+/// The one key table for editing inside a line, shared by <see cref="TextField"/> (through <see cref="MessageEditor"/>)
 /// so a key is added once: arrows, Home and End, word steps (<c>Ctrl</c> or <c>Alt</c> with the arrows,
 /// <c>Alt-b</c>, <c>Alt-f</c>), <c>Ctrl-a</c> and <c>Ctrl-e</c>, and the deleting keys (Backspace, Delete, <c>Ctrl-u</c>,
 /// <c>Ctrl-k</c>, <c>Ctrl-w</c>, <c>Alt-d</c>). Keys that only exist in several lines (Enter, Up, Down, Tab,

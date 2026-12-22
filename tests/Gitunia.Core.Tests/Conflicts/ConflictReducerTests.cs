@@ -486,13 +486,14 @@ public class ConflictReducerTests
         var copied = Press(Opened(Text), ActionIds.ConflictEditorYankLine);
 
         var effect = Assert.IsType<CopyToClipboardEffect>(Assert.Single(copied.Effects));
-        Assert.Equal("A1", effect.Text);
+        Assert.Equal("A1\n", effect.Text);
         Assert.Equal("1 line", effect.Description);
 
         var inResult = Press(copied.State, ActionIds.PaneFocusDown).State;
-        var put = Press(inResult, ActionIds.ConflictEditorPutAfter);
+        var asked = Press(inResult, ActionIds.ConflictEditorPutAfter);
+        Assert.IsType<ReadClipboardEffect>(Assert.Single(asked.Effects));
+        var put = AppReducer.Reduce(asked.State, new ConflictPasted(effect.Text, Tall));
 
-        Assert.Empty(put.Effects);
         Assert.Equal(2, put.State.Shell.Conflict.Editor!.ToText().Split('\n').Count(line => line == "A1"));
     }
 
@@ -506,7 +507,7 @@ public class ConflictReducerTests
 
         var effect = Assert.IsType<CopyToClipboardEffect>(
             Assert.Single(copied.Effects, candidate => candidate is CopyToClipboardEffect));
-        Assert.Equal("a\nb", effect.Text);
+        Assert.Equal("a\nb\n", effect.Text);
         Assert.Equal("2 lines", effect.Description);
         Assert.False(copied.State.Shell.Conflict.Editor!.IsVisual);
     }
@@ -524,13 +525,13 @@ public class ConflictReducerTests
     }
 
     [Fact]
-    public void GivenNothingCopied_WhenPutting_ThenItWarnsAndTheResultStaysAsItWas()
+    public void GivenNothingCopied_WhenPutting_ThenItAsksForTheClipboardAndTheResultStaysAsItWas()
     {
         var inResult = Press(Opened(Text), ActionIds.PaneFocusDown).State;
 
         var update = Press(inResult, ActionIds.ConflictEditorPutBefore);
 
-        Assert.Contains(update.Effects, effect => effect is PostStatusEffect { Severity: StatusSeverity.Warning });
+        Assert.IsType<ReadClipboardEffect>(Assert.Single(update.Effects));
         Assert.False(update.State.Shell.Conflict.Editor!.IsModified);
     }
 
@@ -583,7 +584,7 @@ public class ConflictReducerTests
     }
 
     [Fact]
-    public void GivenASelectionCopiedInNormalMode_WhenPuttingAtTheLineEnd_ThenTheTextIsInsertedNotReplaced()
+    public void GivenASelectionCopiedInNormalMode_WhenPuttingAtTheLineEnd_ThenTheTextGoesAfterTheCursorNotOverTheSelection()
     {
         var typing = Press(Opened(Text), ActionIds.ConflictEditorEdit).State;
         var editor = typing.Shell.Conflict.Editor!.EndEdit();
@@ -594,9 +595,10 @@ public class ConflictReducerTests
         };
 
         var copied = Press(state, ActionIds.EditorCopy).State;
-        var put = Press(copied, ActionIds.ConflictEditorPutAfter);
+        var asked = Press(copied, ActionIds.ConflictEditorPutAfter).State;
+        var put = AppReducer.Reduce(asked, new ConflictPasted("top", Tall));
 
-        Assert.Equal("toptop", put.State.Shell.Conflict.Editor!.ToText().Split('\n')[0]);
+        Assert.Equal("ttopop", put.State.Shell.Conflict.Editor!.ToText().Split('\n')[0]);
     }
 
     private static AppUpdate Press(AppState state, ActionId action) =>

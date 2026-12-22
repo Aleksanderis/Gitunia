@@ -1,16 +1,29 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
 
 namespace Gitunia.Platform.Clipboard;
 
 /// <summary>
-/// Linux reads with <c>wl-paste</c> (Wayland), else <c>xclip</c> or <c>xsel</c> (X11). Windows and macOS are not
-/// supported yet: the read gives null and a paste takes the last copy made in Gitunia.
+/// Reads with <c>wl-paste</c> (Wayland), else <c>xclip</c> or <c>xsel</c> (X11) on Linux, <c>pbpaste</c> on macOS and
+/// PowerShell's <c>Get-Clipboard</c> on Windows. Null when no tool can read it: a paste then takes the last copy made
+/// in Gitunia.
 /// </summary>
 /// <param name="getEnvironmentVariable">Looks up the display variables; null uses the process environment.</param>
 public sealed class SystemClipboard(Func<string, string?>? getEnvironmentVariable = null) : ISystemClipboard
 {
+    // PowerShell takes about a second to start, so its read gets longer than the others.
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan WindowsTimeout = TimeSpan.FromSeconds(5);
+
+    private static readonly string[] PowerShellArguments =
+    [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "[Console]::OutputEncoding=[Text.Encoding]::UTF8; [Console]::Out.Write((Get-Clipboard -Raw))",
+    ];
 
     private static readonly ClipboardTool[] LinuxTools =
     [
@@ -19,19 +32,41 @@ public sealed class SystemClipboard(Func<string, string?>? getEnvironmentVariabl
         new("xsel", ["--clipboard", "--output"], "DISPLAY"),
     ];
 
+    private static readonly ClipboardTool[] MacTools = [new("pbpaste", [])];
+
+    private static readonly ClipboardTool[] WindowsTools =
+    [
+        new("powershell.exe", PowerShellArguments),
+        new("pwsh.exe", PowerShellArguments),
+    ];
+
+    private const char ByteOrderMark = '\uFEFF';
+
     private readonly Func<string, string?> _getEnvironmentVariable =
         getEnvironmentVariable ?? Environment.GetEnvironmentVariable;
 
-    public async Task<string?> ReadAsync(CancellationToken cancellationToken)
+    /// <summary>The programs that read the clipboard on an operating system, the first to try first.</summary>
+    /// <param name="platform">The operating system.</param>
+    public static IReadOnlyList<ClipboardTool> ToolsFor(OSPlatform platform)
     {
-        if (!OperatingSystem.IsLinux())
+        if (platform == OSPlatform.Windows)
         {
-            return null;
+            return WindowsTools;
         }
 
-        foreach (var tool in LinuxTools)
+        if (platform == OSPlatform.OSX)
         {
-            if (string.IsNullOrEmpty(_getEnvironmentVariable(tool.DisplayVariable)))
+            return MacTools;
+        }
+
+        return platform == OSPlatform.Linux ? LinuxTools : [];
+    }
+
+    public async Task<string?> ReadAsync(CancellationToken cancellationToken)
+    {
+        foreach (var tool in ToolsFor(Current()))
+        {
+            if (tool.DisplayVariable is { } variable && string.IsNullOrEmpty(_getEnvironmentVariable(variable)))
             {
                 continue;
             }
@@ -53,6 +88,7 @@ public sealed class SystemClipboard(Func<string, string?>? getEnvironmentVariabl
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
         };
         foreach (var argument in tool.Arguments)
         {
@@ -60,7 +96,7 @@ public sealed class SystemClipboard(Func<string, string?>? getEnvironmentVariabl
         }
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(Timeout);
+        timeout.CancelAfter(OperatingSystem.IsWindows() ? WindowsTimeout : Timeout);
         try
         {
             using var process = Process.Start(startInfo);
@@ -69,6 +105,8 @@ public sealed class SystemClipboard(Func<string, string?>? getEnvironmentVariabl
                 return null;
             }
 
+            // Nothing to type: a tool that asks a question fails instead of waiting.
+            process.StandardInput.Close();
             try
             {
                 var output = process.StandardOutput.ReadToEndAsync(timeout.Token);
@@ -76,7 +114,14 @@ public sealed class SystemClipboard(Func<string, string?>? getEnvironmentVariabl
                 await Task.WhenAll(output, errors).ConfigureAwait(false);
                 await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
 
-                return process.ExitCode == 0 ? await output.ConfigureAwait(false) : null;
+                if (process.ExitCode != 0)
+                {
+                    return null;
+                }
+
+                var text = await output.ConfigureAwait(false);
+
+                return OperatingSystem.IsWindows() ? text.TrimStart(ByteOrderMark).ReplaceLineEndings("\n") : text;
             }
             catch (OperationCanceledException)
             {
@@ -89,5 +134,15 @@ public sealed class SystemClipboard(Func<string, string?>? getEnvironmentVariabl
         {
             return null;
         }
+    }
+
+    private static OSPlatform Current()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return OSPlatform.Windows;
+        }
+
+        return OperatingSystem.IsMacOS() ? OSPlatform.OSX : OSPlatform.Linux;
     }
 }
