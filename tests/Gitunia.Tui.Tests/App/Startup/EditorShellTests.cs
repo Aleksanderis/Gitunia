@@ -1,3 +1,12 @@
+using System.Drawing;
+using Gitunia.Git.Commits.Models;
+using Gitunia.Git.Conflicts.Models;
+using Gitunia.Core.Conflicts;
+using Gitunia.Core.Workspaces.Panes;
+using Gitunia.Core.Workspaces.Repositories;
+using Gitunia.Git.Conflicts;
+using Gitunia.Git.Refs.Models;
+using Gitunia.Git.Status.Models;
 using Gitunia.App;
 using Gitunia.Platform.Clipboard;
 using Gitunia.Core.Editing;
@@ -75,18 +84,16 @@ public sealed class EditorShellTests : IDisposable
     }
 
     [Fact]
-    public void GivenTheDefaultCommandLevel_WhenTheConflictActionsMenuIsAsked_ThenItListsTheAdvancedCommandsToo()
+    public void GivenTheDefaultCommandLevel_WhenTheConflictActionsMenuIsOpened_ThenItListsTheAdvancedCommandsToo()
     {
-        var target = _shell.Panes.Menus.TargetOf(DefaultKeymap.ConflictResultView, ActionIds.MenuOpenForRow)!;
+        OpenConflictEditor();
 
-        var entries = ContextMenuBuilder.Build(
-            DefaultKeymap.Create(),
-            DefaultKeymap.ConflictResultView,
-            target.Actions,
-            grouped: false,
-            target.ListsEveryLevel ? CommandLevel.AdvancedPlus : CommandLevel.Everyday);
+        _shell.Foundation.Panes.Window.Frame = new Rectangle(0, 0, 150, 46);
+        _shell.Foundation.Panes.Window.Layout();
 
-        var listed = entries.Select(entry => entry.Action).ToList();
+        _shell.Keys.Overlays.Handle(ActionIds.MenuOpenForRow, null);
+
+        var listed = _shell.Overlays.Store.State.Palette!.Entries.Select(entry => entry.Action).ToList();
         Assert.Contains(ActionIds.ConflictEditorRedo, listed);
         Assert.Contains(ActionIds.ConflictEditorRecreate, listed);
     }
@@ -101,7 +108,7 @@ public sealed class EditorShellTests : IDisposable
             _shell.Keys.Keys,
             _shell.Overlays.KeyFocus);
         // A field is on screen only once the views have a size.
-        _shell.Foundation.Panes.Window.Frame = new System.Drawing.Rectangle(0, 0, 150, 46);
+        _shell.Foundation.Panes.Window.Frame = new Rectangle(0, 0, 150, 46);
         _shell.Foundation.Panes.Window.Layout();
         _shell.Keys.Input.OnKeyDown(null, new Key(':'));
         _shell.Keys.Input.OnKeyDown(null, Key.A);
@@ -114,6 +121,33 @@ public sealed class EditorShellTests : IDisposable
         Assert.Equal("b", _shell.Foundation.Clipboard.LastCopied);
         Assert.Equal("a", _shell.Overlays.Store.State.Palette?.Query);
         Assert.False(fields.TryHandle(Key.C.WithCtrl));
+    }
+
+    private void OpenConflictEditor()
+    {
+        var tabId = Host.Workspace.ActiveTabId!.Value;
+        var head = new HeadState(HeadKind.Branch, "main", null);
+        var entry = new StatusEntry(
+            StatusEntryKind.Unmerged,
+            "a.txt",
+            null,
+            FileChangeKind.Unmodified,
+            FileChangeKind.Modified,
+            null,
+            ConflictKind.BothModified,
+            null);
+        var snapshot = new StatusSnapshot(new StatusBranch(head, null, null, null), [entry], []);
+        Host.Dispatch(new TabCommand(tabId, new WorkingTreeLoadedCommand(snapshot)));
+        Host.Dispatch(new TabCommand(tabId, new FocusPaneCommand(PaneKind.WorkingUnstaged)));
+        Host.Dispatch(new TabCommand(tabId, new SelectWorkingTreeFileCommand(WorkingTreeSection.Unstaged, 0)));
+        Host.Dispatch(new ConflictOpenRequested(true, new ConflictViewport(10, 6)));
+        var parts = ConflictParser.Parse("<<<<<<< HEAD\na\n=======\nb\n>>>>>>> side\n").Parts!;
+        Host.Dispatch(new ConflictFileRead(
+            tabId,
+            Host.State.Shell.Conflict.Generation,
+            "a.txt",
+            ConflictKind.BothModified,
+            ConflictReadResult.OfText(parts)));
     }
 
     private void Press(ActionId action) =>

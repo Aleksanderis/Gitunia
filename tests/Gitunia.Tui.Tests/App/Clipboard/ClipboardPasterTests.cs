@@ -20,7 +20,7 @@ public class ClipboardPasterTests
     public ClipboardPasterTests()
     {
         _copier = new ClipboardCopier(null, _statuses);
-        _paster = new ClipboardPaster(_system, _copier, new DelegateUi(_posted.Enqueue), _statuses)
+        _paster = new ClipboardPaster(_system, _copier, new DelegateUi(_posted.Enqueue), _statuses, TimeSpan.Zero)
         {
             Target = () => _target,
         };
@@ -62,6 +62,19 @@ public class ClipboardPasterTests
     }
 
     [Fact]
+    public void GivenACopyThatReachedTheClipboard_WhenTheOldTextIsCopiedAgainElsewhere_ThenThatTextIsPasted()
+    {
+        _system.Reads.Enqueue("url");
+        _system.Reads.Enqueue("mine");
+        _copier.Copy("mine", "4 characters");
+        _system.Text = "url";
+
+        Paste(before: false);
+
+        Assert.Equal([("url", false)], _pasted);
+    }
+
+    [Fact]
     public void GivenNothingCopiedAndAnEmptyClipboard_WhenPasting_ThenAWarningIsAllThatHappens()
     {
         Paste(before: false);
@@ -93,6 +106,10 @@ public class ClipboardPasterTests
     {
         public string? Text { get; set; }
 
-        public Task<string?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Text);
+        // Answers given once, before Text.
+        public Queue<string> Reads { get; } = new();
+
+        public Task<string?> ReadAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(Reads.TryDequeue(out var read) ? read : Text);
     }
 }

@@ -128,7 +128,7 @@ public sealed partial class MessageEditor
 
     /// <summary>
     /// Replaces the lines of an open whole-line selection with <paramref name="replacement"/> and puts the cursor on the
-    /// first of them; an empty replacement removes the lines. Does nothing without such a selection.
+    /// first of them; an empty replacement removes the lines. Control characters are dropped as typing drops them. Does nothing without such a selection.
     /// </summary>
     /// <param name="replacement">The new lines.</param>
     public void ReplaceSelectedLines(IReadOnlyList<string> replacement)
@@ -141,7 +141,7 @@ public sealed partial class MessageEditor
         // By the rows of both ends: the selection's own end cannot name an empty last line.
         var first = Math.Min(anchor.Row, CursorRow);
         var last = Math.Max(anchor.Row, CursorRow);
-        ReplaceLines(first, last - first + 1, replacement);
+        ReplaceLines(first, last - first + 1, [.. replacement.Select(WithoutControls)]);
         SetCursor(Math.Min(first, _lines.Count - 1), 0);
     }
 

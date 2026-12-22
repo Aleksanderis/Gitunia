@@ -40,6 +40,17 @@ public class MessageEditorSelectionTests
     }
 
     [Fact]
+    public void GivenASelectedLine_WhenPastingControlCharacters_ThenTheyAreDropped()
+    {
+        var editor = Editor("one");
+        editor.StartVisual(TextVisual.Lines);
+
+        TextEditing.Apply(editor, new TextPasted("a\u001b\0b"), isTyping: false, pageRows: 10);
+
+        Assert.Equal("ab", editor.Text);
+    }
+
+    [Fact]
     public void GivenTheLastLineSelected_WhenPastingACopiedLine_ThenItStaysTheLastLine()
     {
         var editor = Editor("one\ntwo");

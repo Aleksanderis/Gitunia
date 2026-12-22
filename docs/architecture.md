@@ -324,7 +324,7 @@ The pieces every screen should draw with, so that the same thing looks and behav
 | Component | What it does | Surfaces that use it |
 |---|---|---|
 | `OverlayBox` (`Rendering/Overlays`) | Box, title bar, body rows, footer and bottom rule of an overlay. Widths come from `OverlayMetrics` (Core): `Snap` widens a popup that would leave one to three columns beside it, so the app frame never shows next to its border | Every overlay builder (the context menu keeps its own margin) |
-| `CaretField` (`Rendering/Styling`) | A one-line text with its caret drawn as a cursor cell; the typed text is plain, never the key colour | Prompts, picker, palette title, sidebar, help, settings, blame, reflog, find bar |
+| `CaretField` (`Rendering/Styling`) | A one-line text with the place of its bar caret; the typed text is plain, never the key colour | Prompts, picker, palette title, sidebar, help, settings, blame, reflog, find bar |
 | `TextField` (Core) | One-line editing (caret, word motions, `Ctrl-w`) | Prompts, picker, help, settings, searches, filters, jumps |
 | `MessageEditor` (Core) | Multi-line editing | Commit box, conflict result, reword |
 | `ListMotion` (Core) | `j`/`k`, paging, `gg`/`G` | Most lists and reducers |

@@ -8,7 +8,8 @@ namespace Gitunia.Tui.App.Clipboard;
 /// <summary>
 /// Reads the clipboard off the UI thread and raises <see cref="Read"/> on it with the text. It gives the last copy made
 /// in Gitunia instead when the system clipboard cannot be read (over ssh, or without a clipboard tool), and when that
-/// copy never reached it (a terminal that ignores OSC 52), seen as the clipboard not having changed since. A read that
+/// copy never reached it (a terminal that ignores OSC 52): a read shortly after the copy does not return the copied text,
+/// and the clipboard has not changed since. A read that
 /// comes back after the focus moved is dropped.
 /// </summary>
 public sealed class ClipboardPaster
@@ -20,27 +21,36 @@ public sealed class ClipboardPaster
 
     public const string FocusMovedMessage = "Paste dropped: the focus moved while the clipboard was read";
 
+    // Long enough for a terminal to have handled the OSC 52 write.
+    private static readonly TimeSpan DefaultSettle = TimeSpan.FromMilliseconds(300);
+
     private readonly ISystemClipboard _clipboard;
     private readonly ClipboardCopier _copier;
     private readonly IUiInvoker _invoker;
     private readonly StatusReporter _statuses;
+    private readonly TimeSpan _settle;
+
+    // What the clipboard held before the last copy, or null when that copy reached it.
     private Task<string?>? _beforeCopy;
 
     /// <param name="clipboard">The system clipboard.</param>
     /// <param name="copier">Knows the last copy.</param>
     /// <param name="invoker">Gets back to the UI thread.</param>
     /// <param name="statuses">Says when there is nothing to paste.</param>
+    /// <param name="settle">How long after a copy the clipboard is looked at again; null for the default.</param>
     public ClipboardPaster(
         ISystemClipboard clipboard,
         ClipboardCopier copier,
         IUiInvoker invoker,
-        StatusReporter statuses)
+        StatusReporter statuses,
+        TimeSpan? settle = null)
     {
         _clipboard = clipboard;
         _copier = copier;
         _invoker = invoker;
         _statuses = statuses;
-        copier.Copying += () => _beforeCopy = clipboard.ReadAsync(CancellationToken.None);
+        _settle = settle ?? DefaultSettle;
+        copier.Copying += text => _beforeCopy = BeforeUnlandedCopyAsync(clipboard.ReadAsync(CancellationToken.None), text);
     }
 
     /// <summary>Raised on the UI thread with the text to paste and whether it goes before the cursor.</summary>
@@ -52,6 +62,15 @@ public sealed class ClipboardPaster
     /// <summary>Starts a read.</summary>
     /// <param name="before">Passed on with the text.</param>
     public void Paste(bool before) => _ = PasteAsync(before, Target());
+
+    private async Task<string?> BeforeUnlandedCopyAsync(Task<string?> before, string copied)
+    {
+        var previous = await before.ConfigureAwait(false);
+        await Task.Delay(_settle).ConfigureAwait(false);
+        var after = await _clipboard.ReadAsync(CancellationToken.None).ConfigureAwait(false);
+
+        return after == copied ? null : previous;
+    }
 
     private async Task PasteAsync(bool before, object? target)
     {

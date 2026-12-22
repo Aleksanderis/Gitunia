@@ -188,17 +188,7 @@ public sealed partial class MessageEditor
     public void Insert(string text)
     {
         DeleteSelection();
-        var normalized = text.Replace(WindowsLineEnding, NewLine.ToString()).Replace(CarriageReturn, NewLine);
-        var builder = new StringBuilder(normalized.Length);
-        foreach (var character in normalized)
-        {
-            if (character is NewLine or Tab || !char.IsControl(character))
-            {
-                builder.Append(character);
-            }
-        }
-
-        var parts = builder.ToString().Split(NewLine);
+        var parts = WithoutControls(text).Split(NewLine);
         var line = _lines[CursorRow];
         var tail = line[CursorColumn..];
         _lines[CursorRow] = $"{line[..CursorColumn]}{parts[0]}";
@@ -211,6 +201,22 @@ public sealed partial class MessageEditor
         CursorColumn = _lines[CursorRow].Length;
         _lines[CursorRow] += tail;
         RememberColumn();
+    }
+
+    // Line endings become the editor's own and other controls are dropped, so typed and pasted text cannot hold them.
+    private static string WithoutControls(string text)
+    {
+        var normalized = text.Replace(WindowsLineEnding, NewLine.ToString()).Replace(CarriageReturn, NewLine);
+        var builder = new StringBuilder(normalized.Length);
+        foreach (var character in normalized)
+        {
+            if (character is NewLine or Tab || !char.IsControl(character))
+            {
+                builder.Append(character);
+            }
+        }
+
+        return builder.ToString();
     }
 
     /// <summary>Normal mode <c>h</c>: one element left, stopping at the line start.</summary>
