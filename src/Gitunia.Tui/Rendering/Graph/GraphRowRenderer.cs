@@ -326,8 +326,9 @@ public static class GraphRowRenderer
         return BranchColors.PreferredSlot(name);
     }
 
-    // A branch is one box: the HEAD mark and the remote glyph sit inside it, next to the name (#804), with a space of
-    // padding on each side so the text never touches the box edge (#827), unless caps close the box (#854).
+    // A branch is one box: the HEAD mark, the remote glyph and the upstream-gone mark sit inside it, next to the name
+    // (#804, #1602), with a space of padding on each side so the text never touches the box edge (#827), unless caps
+    // close the box (#854).
     private static void AppendLabel(List<StyledSegment> builder, RefLabel label, int colorIndex, GraphGlyphSet glyphs)
     {
         switch (label.Kind)
@@ -335,13 +336,15 @@ public static class GraphRowRenderer
             case RefKind.LocalBranch or RefKind.RemoteBranch:
                 var prefix = BranchPrefix(label, glyphs);
                 var suffix = RemoteSuffix(label, glyphs);
+                // Part of the box text, so it takes the label's readable foreground on every row (#1602).
+                var gone = label.IsUpstreamGone ? glyphs.UpstreamGone : "";
                 // The caps are lane-coloured text on the row background (the LaneCap role), so they meet the box on a
                 // selected row too.
                 AppendCap(builder, glyphs.LabelCapLeft, colorIndex);
                 // The caps already round the box off, so with them the text sits tight against them (#854).
                 var padding = glyphs.HasLabelCaps ? "" : " ";
-                var trailing = TrailingPadding(label, suffix, glyphs);
-                var text = $"{padding}{prefix}{label.Name}{suffix}{trailing}";
+                var trailing = TrailingPadding(label, glyphs);
+                var text = $"{padding}{prefix}{label.Name}{suffix}{gone}{trailing}";
                 builder.Add(new StyledSegment(text, SegmentRole.LaneLabel, colorIndex));
                 AppendCap(builder, glyphs.LabelCapRight, colorIndex);
                 break;
@@ -355,24 +358,17 @@ public static class GraphRowRenderer
                 builder.Add(new StyledSegment(label.Name, SegmentRole.Faint));
                 break;
         }
-
-        if (label.IsUpstreamGone)
-        {
-            builder.Add(new StyledSegment(glyphs.UpstreamGone, SegmentRole.Faint));
-        }
     }
 
     // The remote glyph is a Nerd Font icon: terminals such as kitty, Ghostty and WezTerm draw it over the next cell
     // only when that cell is blank and clip it to one cell otherwise, so it keeps a space before the right cap.
-    private static string TrailingPadding(RefLabel label, string suffix, GraphGlyphSet glyphs)
+    private static string TrailingPadding(RefLabel label, GraphGlyphSet glyphs)
     {
-        // The remote names after the glyph end in text, so only the glyph alone needs the blank cell.
-        if (!glyphs.HasLabelCaps || (suffix.Length > 0 && label.RemoteNames.Length == 0))
-        {
-            return " ";
-        }
+        // The remote names and the upstream-gone mark after the glyph end in text, so only a last glyph needs the
+        // blank cell.
+        var endsWithRemoteGlyph = label.HasRemote && label.RemoteNames.Length == 0 && !label.IsUpstreamGone;
 
-        return "";
+        return !glyphs.HasLabelCaps || endsWithRemoteGlyph ? " " : "";
     }
 
     // The remote glyph, followed by the remote names when the branch has several remotes on different commits (#1495).

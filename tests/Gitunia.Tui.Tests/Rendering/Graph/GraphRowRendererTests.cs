@@ -319,25 +319,73 @@ public class GraphRowRendererTests
         Assert.DoesNotContain(line.Segments, segment => segment.Text is "\uE0B6" or "\uE0B4");
     }
 
+    [Theory]
+    [InlineData(false, LabelCapStyle.None)]
+    [InlineData(false, LabelCapStyle.Rounded)]
+    [InlineData(false, LabelCapStyle.Angled)]
+    [InlineData(true, LabelCapStyle.None)]
+    public void GivenUpstreamGoneBranch_WhenRendering_ThenTheMarkEndsTheBoxText(bool ascii, LabelCapStyle style)
+    {
+        var glyphs = (ascii ? GraphGlyphSet.Ascii : GraphGlyphSet.Unicode).WithLabelCaps(style, hasColors: true);
+
+        var segments = RenderGoneTopic(glyphs);
+
+        var box = Assert.Single(segments, segment => segment.Role == SegmentRole.LaneLabel);
+        var padding = glyphs.HasLabelCaps ? "" : " ";
+        Assert.Equal($"{padding}{glyphs.LocalBranch}topic{glyphs.UpstreamGone}{padding}", box.Text);
+        Assert.Single(segments, segment => segment.Text.Contains(glyphs.UpstreamGone, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false, LabelCapStyle.None)]
+    [InlineData(false, LabelCapStyle.Rounded)]
+    [InlineData(true, LabelCapStyle.None)]
+    public void GivenUpstreamGoneBranchWithARemoteBranchOnItsCommit_WhenRendering_ThenTheMarkFollowsTheRemoteGlyph(
+        bool ascii,
+        LabelCapStyle style)
+    {
+        var glyphs = (ascii ? GraphGlyphSet.Ascii : GraphGlyphSet.Unicode).WithLabelCaps(style, hasColors: true);
+
+        var segments = RenderGoneTopic(
+            glyphs,
+            new CommitDecoration("refs/remotes/fork/topic", "fork/topic", RefKind.RemoteBranch, false));
+
+        var box = Assert.Single(segments, segment => segment.Role == SegmentRole.LaneLabel);
+        var padding = glyphs.HasLabelCaps ? "" : " ";
+        Assert.Equal($"{padding}{glyphs.LocalBranch}topic{glyphs.Remote}{glyphs.UpstreamGone}{padding}", box.Text);
+    }
+
     [Fact]
-    public void GivenUpstreamGoneBranch_WhenRendering_ThenTheMarkFollowsTheBoxAfterASpace()
+    public void GivenUpstreamGoneBranchWithNamedRemotes_WhenRendering_ThenTheMarkFollowsTheNames()
     {
         var commit = CommitFactory.Commit(
             1,
             "release",
             [],
-            new CommitDecoration("refs/heads/topic", "topic", RefKind.LocalBranch, false));
+            new CommitDecoration("refs/heads/topic", "topic", RefKind.LocalBranch, false),
+            new CommitDecoration("refs/remotes/fork/topic", "fork/topic", RefKind.RemoteBranch, false));
         var graph = CommitFactory.Graph(commit);
+        var glyphs = GraphGlyphSet.Unicode.WithLabelCaps(LabelCapStyle.Rounded, hasColors: true);
+        var topic = new HashSet<string> { "topic" };
+        var options = new GraphRowOptions(120, 1, glyphs, UpstreamGoneBranches: topic, RemoteNamedBranches: topic);
 
-        foreach (var glyphs in new[] { GraphGlyphSet.Unicode, GraphGlyphSet.Ascii })
-        {
-            var options = new GraphRowOptions(120, 1, glyphs, UpstreamGoneBranches: new HashSet<string> { "topic" });
+        var line = GraphRowRenderer.Render(graph[0], options, false);
 
-            var line = GraphRowRenderer.Render(graph[0], options, false);
+        var box = Assert.Single(line.Segments, segment => segment.Role == SegmentRole.LaneLabel);
+        Assert.Equal($"{glyphs.LocalBranch}topic{glyphs.Remote} fork{glyphs.UpstreamGone}", box.Text);
+    }
 
-            Assert.Contains($" {glyphs.LocalBranch}topic {glyphs.UpstreamGone}", line.Text, StringComparison.Ordinal);
-            Assert.StartsWith(" ", glyphs.UpstreamGone, StringComparison.Ordinal);
-        }
+    private static List<StyledSegment> RenderGoneTopic(GraphGlyphSet glyphs, params CommitDecoration[] others)
+    {
+        var commit = CommitFactory.Commit(
+            1,
+            "release",
+            [],
+            [new CommitDecoration("refs/heads/topic", "topic", RefKind.LocalBranch, false), .. others]);
+        var graph = CommitFactory.Graph(commit);
+        var options = new GraphRowOptions(120, 1, glyphs, UpstreamGoneBranches: new HashSet<string> { "topic" });
+
+        return [.. GraphRowRenderer.Render(graph[0], options, false).Segments];
     }
 
     [Fact]

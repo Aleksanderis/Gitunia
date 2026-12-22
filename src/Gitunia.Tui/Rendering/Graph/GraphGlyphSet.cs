@@ -17,7 +17,7 @@ namespace Gitunia.Tui.Rendering.Graph;
 /// Empty in the ASCII set, where an unmarked name is the local one.
 /// </param>
 /// <param name="Remote">After the name, inside the label box (the box has one space of padding on each side, so a wide icon does not touch its edge, #827), of a branch that also stands for its remote-tracking branch.</param>
-/// <param name="UpstreamGone">After the label box, separated by a space, of a local branch whose upstream no longer exists.</param>
+/// <param name="UpstreamGone">Inside the label box, after the name and any remote glyph, separated by a space, of a local branch whose upstream no longer exists.</param>
 /// <param name="Picker">The marks of the repository picker (#1203).</param>
 /// <param name="LabelCapLeft">Drawn before a branch label box, in the colour of the box over the row background (#851); empty for a plain box.</param>
 /// <param name="LabelCapRight">Drawn after a branch label box, like <paramref name="LabelCapLeft"/>.</param>
