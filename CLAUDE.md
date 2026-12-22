@@ -14,7 +14,7 @@ Reader docs are in `docs/` (user guide, architecture, git-layer, testing). Maint
 
 - Gitunia is a standalone multi-repo client with tabs. Never depend on the process working directory: every git call takes an explicit repo/worktree path, and all repo state is scoped to a tab. No static or global "current repo".
 - Cross-platform (Linux, Windows, macOS; macOS lowest priority, Linux is built and tested first). No platform-specific APIs outside the platform abstraction; anything platform-specific gets a branch for every supported OS or an explicit "unsupported" path. Paths via `Path` APIs, no hardcoded separators, `/dev/null` or `/tmp`. Details: `docs/architecture.md`.
-- Keep to the Features and "Not included" lists in README.md. Don't add features beyond it without asking.
+- Keep to the Features list in README.md. Don't add features beyond it without asking; that includes submodules, LFS UI, hosting-provider integration and plugins.
 - Native AOT from day one: no reflection or runtime codegen, every dependency AOT/trimming-compatible; run the AOT publish after adding one (rules in `.claude/rules/csharp-style.md`).
 - The Git layer returns typed results and never touches the UI. The state layer (`Gitunia.Core`) is pure (`(AppState, Command) -> (AppState, Effects)`) and runs without a terminal; effects run in `Gitunia.App` (no Terminal.Gui reference) and only `Gitunia.Tui` touches the console. Big loaded data stays in stores outside the immutable state. Every feature follows the model in `docs/architecture.md`, "Effects as data".
 - Never block the UI thread on a git process. Every git call is async, cancellable and has a timeout.
