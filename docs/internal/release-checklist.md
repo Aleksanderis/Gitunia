@@ -13,7 +13,7 @@ Tags are three-part from the next release (`v0.10.0`, then `v0.10.1`, ...). Earl
 
 ## 2. Tag
 
-`git tag v0.10.0` and `git push origin v0.10.0` (agents do this without asking after a run that merged user-visible changes, #1500; otherwise only with the owner's say-so). Never move or delete a pushed tag or a published release: fix forward with the next patch, and ask the owner before deleting a draft. The tag push starts `release.yml`:
+`git tag v0.10.0` and `git push origin v0.10.0` (agents do this without asking after a run that merged user-visible changes, #1500; otherwise only with the owner's say-so). Never tag a commit that already has a `v*` tag: its source archive holds one tag name, so the new tag can change the older archive and break packager checksums (#1613). Never move or delete a pushed tag or a published release: fix forward with the next patch, and ask the owner before deleting a draft. The tag push starts `release.yml`:
 
 1. `check`: validates the tag shape, reuses a green `ci.yml` run for the commit (push to `main` or dispatch), else dispatches one.
 2. `build-x64` (linux-x64, win-x64) and `build-extra` (osx-arm64, linux-arm64, win-arm64): AOT publish with `-p:Version` (osx-arm64 and win-arm64 first run the tests marked `Os=Platform`, linux-arm64 all tests), archive smoke test (`--version`), Linux `.deb`/`.rpm` install tests in clean containers. A red extra leg does not block the draft.

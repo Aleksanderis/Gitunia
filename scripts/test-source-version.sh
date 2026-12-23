@@ -45,4 +45,6 @@ expect_archive 1.3.0-rc-2 v1.3.0-rc-2 "archive of a pre-release tag with a hyphe
 git -C "$repo" checkout -q HEAD~1
 git -C "$repo" tag v1.3
 expect_archive 1.3 v1.3 "archive of a final tag on the pre-release commit"
+rm "$repo/source-version.txt"
+expect 0.0.0-dev "$repo" "tree without source-version.txt"
 echo "source version test passed"
