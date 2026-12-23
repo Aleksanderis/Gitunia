@@ -227,12 +227,27 @@ public sealed class GitRunner
         return process;
     }
 
+    // The check is made when the pool gets to the start, not when the call was made: after a long queue a cancelled call
+    // (a tab closed, the shutdown) must not start git in a repository nobody waits for any more (#1619).
+    private Task<Process> StartOnPoolAsync(
+        IReadOnlyList<string> arguments,
+        GitRunOptions runOptions,
+        CancellationToken cancellationToken) =>
+        Task.Run(
+            () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                return Start(arguments, runOptions);
+            },
+            CancellationToken.None);
+
     private async Task<GitResult> RunCoreAsync(IReadOnlyList<string> arguments, GitRunOptions runOptions, CancellationToken cancellationToken)
     {
         var timeout = runOptions.Timeout ?? _options.EffectiveTimeout;
         using var timeoutSource = new CancellationTokenSource(timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource.Token);
-        using var process = await Task.Run(() => Start(arguments, runOptions), CancellationToken.None).ConfigureAwait(false);
+        using var process = await StartOnPoolAsync(arguments, runOptions, cancellationToken).ConfigureAwait(false);
         try
         {
             using var drainSource = CancellationTokenSource.CreateLinkedTokenSource(linked.Token);
@@ -283,7 +298,7 @@ public sealed class GitRunner
         var timeout = runOptions.Timeout ?? _options.EffectiveTimeout;
         using var timeoutSource = new CancellationTokenSource(Timeout.InfiniteTimeSpan);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource.Token);
-        using var process = await Task.Run(() => Start(arguments, runOptions), CancellationToken.None).ConfigureAwait(false);
+        using var process = await StartOnPoolAsync(arguments, runOptions, cancellationToken).ConfigureAwait(false);
         using var drainSource = CancellationTokenSource.CreateLinkedTokenSource(linked.Token);
         using var watchSource = CancellationTokenSource.CreateLinkedTokenSource(linked.Token);
         var watchTask = CutReadersAfterExitAsync(process, drainSource, watchSource.Token);

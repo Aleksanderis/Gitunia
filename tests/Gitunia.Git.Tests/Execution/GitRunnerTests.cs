@@ -348,6 +348,32 @@ public class GitRunnerTests
         Directory.Delete(directory, recursive: true);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GivenACancelledToken_WhenCallingGit_ThenNoProcessStarts(bool isStreaming)
+    {
+        var runner = IsolatedGit.CreateRunner();
+        var cancelled = new CancellationToken(canceled: true);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            if (!isStreaming)
+            {
+                await runner.RunAsync(AnyDirectory, ["status"], cancellationToken: cancelled);
+
+                return;
+            }
+
+            await foreach (var unused in runner.StreamAsync(AnyDirectory, ["log"], cancellationToken: cancelled))
+            {
+                Assert.Fail("No output is expected.");
+            }
+        });
+
+        Assert.Equal(0, runner.StartedCount);
+    }
+
     [Fact]
     public async Task GivenSlowConsumer_WhenHandlingChunkLongerThanTimeout_ThenNoTimeout()
     {
