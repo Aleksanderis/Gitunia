@@ -1,4 +1,7 @@
 using Gitunia.Git.Execution;
+using Gitunia.Git.Execution.Exceptions;
+using Gitunia.Git.Status.Models;
+using Gitunia.Git.Worktrees;
 using Gitunia.Git.Refs;
 using Gitunia.Git.Refs.Models;
 using Gitunia.Git.Repositories;
@@ -18,6 +21,22 @@ public class RepositoryRefresherTests
     private static readonly RepositoryRefresher Refresher = new(new RefReader(Runner), new StatusReader(Runner), new RepositoryOperationDetector());
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task GivenOneReadFails_WhenRefreshing_ThenTheFailureIsReportedOnlyAfterTheOtherReadsEnded()
+    {
+        var pending = new TaskCompletionSource<StatusSnapshot>();
+        var refresher = new RepositoryRefresher(new FailingRefReader(), new PendingStatusReader(pending.Task), new RepositoryOperationDetector());
+        var directory = Path.GetTempPath();
+        var location = new RepositoryLocation(directory, directory, directory, false, false);
+
+        var refresh = refresher.RefreshAsync(location, null, RepositoryChangeKinds.All, Token);
+
+        Assert.False(refresh.IsCompleted);
+        pending.SetCanceled(Token);
+        var failure = await Assert.ThrowsAsync<GitException>(() => refresh);
+        Assert.Equal("boom", failure.Message);
+    }
 
     [Fact]
     public async Task GivenNoPreviousSnapshot_WhenRefreshing_ThenEverythingIsLoadedAndReportedChanged()
@@ -178,5 +197,23 @@ public class RepositoryRefresherTests
         public RepositoryOperation Operation { get; set; } = RepositoryOperation.None;
 
         public RepositoryOperation Detect(RepositoryLocation location) => Operation;
+    }
+
+    private sealed class FailingRefReader : IRefReader
+    {
+        public Task<ParseResult<GitRef>> ReadRefsAsync(RepositoryLocation location, CancellationToken cancellationToken) =>
+            Task.FromException<ParseResult<GitRef>>(new GitException("boom"));
+
+        public Task<ParseResult<WorktreeInfo>> ReadWorktreesAsync(RepositoryLocation location, CancellationToken cancellationToken) =>
+            Task.FromResult(new ParseResult<WorktreeInfo>([], []));
+
+        public Task<HeadState> ReadHeadAsync(RepositoryLocation location, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
+
+    private sealed class PendingStatusReader(Task<StatusSnapshot> status) : IStatusReader
+    {
+        public Task<StatusSnapshot> ReadStatusAsync(RepositoryLocation location, bool includeIgnored, UntrackedFilesMode untrackedFiles, CancellationToken cancellationToken) =>
+            status;
     }
 }

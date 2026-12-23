@@ -89,7 +89,8 @@ public sealed class GraphLoader
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         // Started before the log so the extra git call overlaps with git producing the first rows.
-        using var tipRead = StartTipRead(location, cancellationToken);
+        var tipRead = StartTipRead(location, cancellationToken);
+        await using var disposeTipRead = tipRead.ConfigureAwait(false);
         GraphLayoutBuilder? builder = null;
         var batch = new List<GraphEntry>(FirstBatchSize);
         var batchSize = FirstBatchSize;

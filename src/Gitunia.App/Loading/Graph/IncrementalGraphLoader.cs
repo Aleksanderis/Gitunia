@@ -40,7 +40,8 @@ public sealed class IncrementalGraphLoader
         }
 
         var splicer = new GraphSplicer(previous);
-        using var tipRead = _graphLoader.StartTipRead(location, cancellationToken);
+        var tipRead = _graphLoader.StartTipRead(location, cancellationToken);
+        await using var disposeTipRead = tipRead.ConfigureAwait(false);
         GraphLayoutBuilder? builder = null;
         var rows = new List<GraphEntry>();
         var joinIndex = -1;

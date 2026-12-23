@@ -30,6 +30,9 @@ public sealed class GitRunner
     // Absolute bound after the exit for RunAsync, for a background child that keeps writing so the grace never lapses.
     private static readonly TimeSpan PostExitLimit = TimeSpan.FromSeconds(5);
 
+    // A kill only asks the process to end; this bounds the wait for it to do so.
+    private static readonly TimeSpan KillLimit = TimeSpan.FromSeconds(5);
+
     // The most the cut waits for a busy thread pool to start a queued read (see DrainingReader).
     private static readonly TimeSpan PoolDeferralLimit = TimeSpan.FromSeconds(2);
 
@@ -261,12 +264,12 @@ public sealed class GitRunner
         }
         catch (OperationCanceledException) when (timeoutSource.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
-            ProcessKiller.KillQuietly(process);
+            await KillAndWaitAsync(process).ConfigureAwait(false);
             throw new GitTimeoutException(arguments, timeout);
         }
         catch
         {
-            ProcessKiller.KillQuietly(process);
+            await KillAndWaitAsync(process).ConfigureAwait(false);
             throw;
         }
     }
@@ -323,9 +326,11 @@ public sealed class GitRunner
             // Early disposal, cancellation, timeout and failures all end here.
             try
             {
-                ProcessKiller.KillQuietly(process);
+                await KillAndWaitAsync(process).ConfigureAwait(false);
                 await watchSource.CancelAsync().ConfigureAwait(false);
                 await watchTask.ConfigureAwait(false);
+
+                // Cancelled with the call: observed here so it never surfaces as unobserved.
                 await Task.WhenAny(exitTask).ConfigureAwait(false);
             }
             finally
@@ -333,6 +338,15 @@ public sealed class GitRunner
                 ArrayPool<byte>.Shared.Return(buffer);
             }
         }
+    }
+
+    // Until the process has ended it holds its working directory (git -C makes that the repository), so a call that
+    // returned before would leave a directory Windows cannot remove (#1619). Does nothing for a process already gone.
+    private static async Task KillAndWaitAsync(Process process)
+    {
+        ProcessKiller.KillQuietly(process);
+        using var limit = new CancellationTokenSource(KillLimit);
+        await Task.WhenAny(process.WaitForExitAsync(limit.Token)).ConfigureAwait(false);
     }
 
     private static async Task FinishStreamAsync(
