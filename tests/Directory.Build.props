@@ -4,5 +4,7 @@
     <Content Include="$(MSBuildThisFileDirectory)xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Every test project checks that its classes carry an Os mark (#1607). -->
     <Compile Include="$(MSBuildThisFileDirectory)Common\OsTraitMarkTests.cs" Link="Common\OsTraitMarkTests.cs" />
+    <!-- Tests block pool threads: give every test process more of them from the start (#1621). -->
+    <Compile Include="$(MSBuildThisFileDirectory)Common\TestThreadPool.cs" Link="Common\TestThreadPool.cs" />
   </ItemGroup>
 </Project>
