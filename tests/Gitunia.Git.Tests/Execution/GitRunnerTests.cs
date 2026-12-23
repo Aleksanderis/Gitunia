@@ -311,6 +311,28 @@ public class GitRunnerTests
         await AssertNeverMarkedAsync(marker);
     }
 
+    // git -C makes the directory git's working directory, which Windows does not let go until the process has ended.
+    [Fact]
+    public async Task GivenAStreamingGitInADirectory_WhenConsumerStopsEarly_ThenTheDirectoryCanBeRemovedAtOnce()
+    {
+        var directory = Directory.CreateTempSubdirectory("gitunia-killed-").FullName;
+        // Larger than the pipe buffer, so git is still writing when the consumer stops.
+        await File.WriteAllTextAsync(Path.Combine(directory, "big.txt"), new string('\n', 4 * 1024 * 1024), TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(directory, "empty.txt"), string.Empty, TestContext.Current.CancellationToken);
+        var runner = IsolatedGit.CreateRunner();
+
+        await foreach (var unused in runner.StreamAsync(
+            directory,
+            ["diff", "--no-index", "empty.txt", "big.txt"],
+            cancellationToken: TestContext.Current.CancellationToken))
+        {
+            Assert.False(unused.IsEmpty);
+            break;
+        }
+
+        Directory.Delete(directory, recursive: true);
+    }
+
     [Fact]
     public async Task GivenSlowConsumer_WhenHandlingChunkLongerThanTimeout_ThenNoTimeout()
     {
