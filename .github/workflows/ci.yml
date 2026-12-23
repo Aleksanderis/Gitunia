@@ -33,7 +33,7 @@ on:
 permissions:
   contents: read
 
-# Legs: linux-x64 and windows-x64 run in `all`. macos-arm64 (#455) runs only when chosen in a dispatch (10x minutes);
+# Legs: linux-x64 and windows-x64 run in `all`. macos-arm64 (#455) runs only when chosen in a dispatch (10x minutes).
 # It runs on macos-latest (#1621): a pinned label gets starved of runners or retired; it fails unless the runner is
 # Apple silicon. The arm64 legs (#1247, linux-arm64 and windows-arm64) build on native arm64 runners (AOT cannot
 # cross-compile) and run on `platform=arm64` dispatches, never in `all`. release.yml builds and tests those legs itself
