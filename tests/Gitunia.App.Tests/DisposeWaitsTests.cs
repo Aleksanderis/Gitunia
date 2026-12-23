@@ -1,9 +1,8 @@
-using Gitunia.App.Loading.Graph;
-using Gitunia.Git.Watching;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Gitunia.App.Creation;
+using Gitunia.App.Loading.Graph;
 using Gitunia.App.Picker;
 using Gitunia.App.Settings;
 using Gitunia.App.Status;
@@ -58,6 +57,7 @@ using Gitunia.Git.IssueTracker.Models;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Git.Status;
 using Gitunia.Git.Status.Models;
+using Gitunia.Git.Watching;
 using Gitunia.Git.Watching.Models;
 using Xunit;
 

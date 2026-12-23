@@ -195,7 +195,6 @@ public sealed class GraphPrefetchTests : IDisposable
             ICollection<string>? warnings = null,
             [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
-            var count = 0;
             try
             {
                 Started.TrySetResult();
@@ -206,18 +205,14 @@ public sealed class GraphPrefetchTests : IDisposable
 
                 foreach (var commit in _commits.Commits)
                 {
-                    // The loader takes its first batch and stops asking; this is the last commit it asks for by then.
-                    if (++count == 150)
-                    {
-                        Suspended.TrySetResult();
-                    }
-
+                    // From the first commit on: the loader hands out its first batch by size or by age, then stops asking.
+                    Suspended.TrySetResult();
                     yield return commit;
                 }
             }
             finally
             {
-                await Exit.Task;
+                await Exit.Task.WaitAsync(Patience, CancellationToken.None);
                 _hasEnded = true;
             }
         }

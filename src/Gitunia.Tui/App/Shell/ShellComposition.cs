@@ -22,7 +22,7 @@ public sealed class ShellComposition : IDisposable
         Keys = new KeyParts(Foundation, Route, Panes, Overlays);
         Handlers = new HandlerParts(Foundation, Panes, Overlays, Keys);
         Screen = new ScreenParts(Foundation, Panes, Overlays, Keys, Handlers);
-        Effects = new EffectParts(Foundation, Panes, Overlays, Keys, Handlers, Screen);
+        Effects = new EffectParts(Foundation, Panes, Keys, Handlers, Screen);
     }
 
     /// <summary>The configuration, the terminal, the state and the widgets.</summary>

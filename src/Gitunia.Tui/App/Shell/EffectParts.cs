@@ -30,19 +30,17 @@ public sealed class EffectParts : IDisposable
 
     /// <param name="foundation">The configuration, the state and the widgets.</param>
     /// <param name="panes">The controllers of the panes.</param>
-    /// <param name="overlays">The prompts, whose search the shutdown ends.</param>
     /// <param name="keys">The key controller and the overlay controller.</param>
     /// <param name="handlers">The action handlers.</param>
     /// <param name="screen">The main view.</param>
     public EffectParts(
         ShellFoundation foundation,
         PaneParts panes,
-        OverlayParts overlays,
         KeyParts keys,
         HandlerParts handlers,
         ScreenParts screen)
     {
-        _search = overlays.Search;
+        _search = handlers.Search;
         var host = foundation.Host;
         var statuses = foundation.Statuses;
         var terminal = foundation.Terminal;

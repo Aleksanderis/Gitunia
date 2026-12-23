@@ -57,7 +57,7 @@ public sealed class ShellWiringTests : IDisposable
     }
 
     [Fact]
-    public void WhenDisposedWithABodySearchRunning_ThenItWaitsForGitToEnd()
+    public async Task WhenDisposedWithABodySearchRunning_ThenItWaitsForGitToEnd()
     {
         var searcher = new FakeCommitMessageSearcher
         {
@@ -85,17 +85,20 @@ public sealed class ShellWiringTests : IDisposable
         }
 
         Assert.True(SpinWait.SpinUntil(() => searcher.CallCount == 1, TimeSpan.FromSeconds(30)));
-        var release = new Thread(() =>
+        var disposing = Task.Run(shell.Dispose, TestContext.Current.CancellationToken);
+        try
         {
-            Thread.Sleep(300);
+            // Well inside the shutdown bound: only the search, whose git has not ended, can keep the shutdown here.
+            var first = await Task.WhenAny(disposing, Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken));
+            Assert.NotSame(disposing, first);
+        }
+        finally
+        {
             searcher.Gate.SetResult();
-        });
-        release.Start();
+        }
 
-        shell.Dispose();
-
+        await disposing.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         Assert.True(searcher.Finished.Task.IsCompleted);
-        release.Join();
     }
 
     [Fact]

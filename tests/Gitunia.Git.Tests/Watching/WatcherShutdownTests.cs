@@ -64,7 +64,7 @@ public class WatcherShutdownTests
         {
             ListingToken = cancellationToken;
             Started.TrySetResult();
-            await Exit.Task;
+            await Exit.Task.WaitAsync(WaitLimit, CancellationToken.None);
             _hasEnded = true;
 
             return [];
