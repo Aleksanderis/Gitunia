@@ -14,9 +14,9 @@ name: release
 # (#1247) legs are not covered by that run: they always build and test (win-arm64 and osx-arm64 only the tests marked
 # Os=Platform, #1607; linux-arm64 all), on native runners (AOT cannot cross-compile),
 # and a red one does not block the x64 assets, so the draft release is made without it. The macOS leg runs on
-# macos-latest (#1621): a pinned label gets starved of runners (macos-15) or retired (macos-14). The leg fails unless the
-# runner is Apple silicon; the binary's minimum macOS comes from the .NET SDK, not the image, and is checked too. A dry
-# run skips the CI guard.
+# macos-latest (#1621): it gets a runner more often than a pinned label (not always: it starves too at times), and a
+# pinned one is retired in the end (macos-14). The leg fails unless the runner is Apple silicon; the binary's minimum
+# macOS comes from the .NET SDK, not the image, and is checked too. A dry run skips the CI guard.
 # Every leg unpacks its own archive and runs `--version` (scripts/smoke-archive.sh); the Linux legs also install the
 # .deb and .rpm packages in clean distro containers and remove them again (scripts/smoke-packages.sh, #1296).
 # The `release` job also writes an overview to its step summary of what winget and Homebrew will do once
