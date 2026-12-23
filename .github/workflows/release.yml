@@ -13,8 +13,10 @@ name: release
 # still builds with warnings as errors and stamps `-p:Version` (the tag without the v). The macOS (#455) and arm64
 # (#1247) legs are not covered by that run: they always build and test (win-arm64 and osx-arm64 only the tests marked
 # Os=Platform, #1607; linux-arm64 all), on native runners (AOT cannot cross-compile),
-# and a red one does not block the x64 assets, so the draft release is made without it. macos-15 is pinned because it
-# is Apple silicon (macos-14 was retired, #1273). A dry run skips the CI guard.
+# and a red one does not block the x64 assets, so the draft release is made without it. The macOS leg runs on
+# macos-latest (#1621): it gets a runner more often than a pinned label (not always: it starves too at times), and a
+# pinned one is retired in the end (macos-14). The leg fails unless the runner is Apple silicon; the binary's minimum
+# macOS comes from the .NET SDK, not the image, and is checked too. A dry run skips the CI guard.
 # Every leg unpacks its own archive and runs `--version` (scripts/smoke-archive.sh); the Linux legs also install the
 # .deb and .rpm packages in clean distro containers and remove them again (scripts/smoke-packages.sh, #1296).
 # The `release` job also writes an overview to its step summary of what winget and Homebrew will do once
@@ -217,7 +219,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, rid: osx-arm64, timeout: 20 }
+          - { os: macos-latest, rid: osx-arm64, timeout: 20 }
           - { os: ubuntu-24.04-arm, rid: linux-arm64, timeout: 25 }
           - { os: windows-11-arm, rid: win-arm64, timeout: 30 }
     defaults:
@@ -227,6 +229,14 @@ jobs:
       VERSION: ${{ needs.check.outputs.version }}
       RID: ${{ matrix.rid }}
     steps:
+      - name: Require Apple silicon (#1621)
+        if: matrix.rid == 'osx-arm64'
+        run: |
+          arch="$(uname -m)"
+          if [ "$arch" != arm64 ]; then
+            echo "::error::osx-arm64 needs an Apple silicon runner, but '${{ matrix.os }}' gave $arch. Pick an arm64 macOS label."
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -279,6 +289,16 @@ jobs:
           dotnet publish src/Gitunia.Tui -c Release -r "$RID" -p:TreatWarningsAsErrors=true -p:Version="$VERSION" -o out 2>&1 | tee publish.log
           test "${PIPESTATUS[0]}" -eq 0
           if grep -E "warning IL[0-9]+" publish.log; then echo "::error::trim/AOT warnings found"; exit 1; fi
+      - name: Check the minimum macOS version (osx-arm64, #1621)
+        if: matrix.rid == 'osx-arm64'
+        run: |
+          minos="$(otool -l out/gitunia | awk '$1 == "minos" { print $2 }')"
+          echo "minos $minos"
+          # 12.0 is what .NET 10 targets and what v0.28.1 shipped with. Raise it only on purpose (release checklist).
+          if [ "$minos" != 12.0 ]; then
+            echo "::error::out/gitunia needs macOS '$minos' or newer, expected 12.0"
+            exit 1
+          fi
       - name: Smoke run
         run: |
           exe=./out/gitunia; if [[ "$RID" == win-* ]]; then exe=./out/gitunia.exe; fi
