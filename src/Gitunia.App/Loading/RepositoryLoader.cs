@@ -98,8 +98,7 @@ public sealed class RepositoryLoader : IDisposable
             });
         }
 
-        await metadata.ConfigureAwait(false);
-        await sidebarData.ConfigureAwait(false);
+        await Task.WhenAll(metadata, sidebarData).ConfigureAwait(false);
     }
 
     /// <summary>

@@ -330,7 +330,7 @@ public sealed class GitRunner
                 await watchSource.CancelAsync().ConfigureAwait(false);
                 await watchTask.ConfigureAwait(false);
 
-                // Cancelled with the call: observed here so it never surfaces as unobserved.
+                // Observes the wait when it was cancelled with the call, so it never surfaces as unobserved.
                 await Task.WhenAny(exitTask).ConfigureAwait(false);
             }
             finally

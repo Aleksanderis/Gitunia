@@ -26,8 +26,10 @@ public sealed class SidebarDataLoader
     {
         var worktreesTask = _refs.ReadWorktreesAsync(location, token);
         var stashesTask = _stashes.ReadStashesAsync(location, token);
-        await PostAsync(worktreesTask, worktrees => new WorktreesLoadedCommand([.. worktrees.Items]), "worktrees", location, tabId, host, statuses, ui).ConfigureAwait(false);
-        await PostAsync(stashesTask, stashes => new StashesLoadedCommand([.. stashes.Items]), "stashes", location, tabId, host, statuses, ui).ConfigureAwait(false);
+        // Together, so the load ends only when both reads have, whatever one of them throws.
+        await Task.WhenAll(
+            PostAsync(worktreesTask, worktrees => new WorktreesLoadedCommand([.. worktrees.Items]), "worktrees", location, tabId, host, statuses, ui),
+            PostAsync(stashesTask, stashes => new StashesLoadedCommand([.. stashes.Items]), "stashes", location, tabId, host, statuses, ui)).ConfigureAwait(false);
     }
 
     private static async Task PostAsync<TResult>(Task<TResult> task, Func<TResult, RepositoryCommand> toCommand, string what, RepositoryLocation location, TabId tabId, Dispatcher host, StatusReporter statuses, IUiInvoker ui)
