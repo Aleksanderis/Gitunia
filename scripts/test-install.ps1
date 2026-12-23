@@ -71,10 +71,18 @@ try {
     Remove-Item Env:GITUNIA_ARCH
     $env:GITUNIA_RELEASE_URL = Join-Path $both 'release.json'
     $processArchitecture = $env:PROCESSOR_ARCHITECTURE
+    # The reporter's Windows PowerShell 5.1 reads OSArchitecture as $null: a type accelerator puts a type without that
+    # property under the same name, for this run of the script.
+    $accelerators = [PSObject].Assembly.GetType('System.Management.Automation.TypeAccelerators')
     try {
+        [void]$accelerators::Add('Runtime.InteropServices.RuntimeInformation', [object])
+        if ($null -ne (Invoke-Expression '[Runtime.InteropServices.RuntimeInformation]::OSArchitecture')) { Fail 'could not make OSArchitecture null' }
         $env:PROCESSOR_ARCHITECTURE = 'x86'
         $out = Get-Content -LiteralPath (Join-Path $root 'scripts\install.ps1') -Raw | Invoke-Expression 6>&1 | Out-String
-    } finally { $env:PROCESSOR_ARCHITECTURE = $processArchitecture }
+    } finally {
+        $env:PROCESSOR_ARCHITECTURE = $processArchitecture
+        [void]$accelerators::Remove('Runtime.InteropServices.RuntimeInformation')
+    }
     if ((Get-Content -LiteralPath $exe -Raw).Trim() -ne "fake exe 2.0.0-$native") { Fail "expected the $native build: $out" }
 
     # Transient download failures: a local HTTP server answers 503 twice per file, then serves the release.
