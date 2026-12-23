@@ -30,8 +30,8 @@ public sealed class GitRunner
     // Absolute bound after the exit for RunAsync, for a background child that keeps writing so the grace never lapses.
     private static readonly TimeSpan PostExitLimit = TimeSpan.FromSeconds(5);
 
-    // A kill only asks the process to end; this bounds the wait for it to do so.
-    private static readonly TimeSpan KillLimit = TimeSpan.FromSeconds(5);
+    // Bounds the wait for a killed or exiting process to be gone.
+    private static readonly TimeSpan GoneLimit = TimeSpan.FromSeconds(5);
 
     // The most the cut waits for a busy thread pool to start a queued read (see DrainingReader).
     private static readonly TimeSpan PoolDeferralLimit = TimeSpan.FromSeconds(2);
@@ -255,6 +255,7 @@ public sealed class GitRunner
             await exitTask.ConfigureAwait(false);
             await watchSource.CancelAsync().ConfigureAwait(false);
             await watchTask.ConfigureAwait(false);
+            await WaitUntilGoneAsync(process).ConfigureAwait(false);
             if (!IsAccepted(process.ExitCode, runOptions))
             {
                 throw new GitCommandFailedException(arguments, process.ExitCode, error, Encoding.UTF8.GetString(output));
@@ -341,12 +342,21 @@ public sealed class GitRunner
     }
 
     // Until the process has ended it holds its working directory (git -C makes that the repository), so a call that
-    // returned before would leave a directory Windows cannot remove (#1619). Does nothing for a process already gone.
+    // returned before would leave a directory Windows cannot remove (#1619).
     private static async Task KillAndWaitAsync(Process process)
     {
         ProcessKiller.KillQuietly(process);
-        using var limit = new CancellationTokenSource(KillLimit);
-        await Task.WhenAny(process.WaitForExitAsync(limit.Token)).ConfigureAwait(false);
+        await WaitUntilGoneAsync(process).ConfigureAwait(false);
+    }
+
+    // Not WaitForExitAsync: on Windows that returns as soon as the exit code is set, when the process can still hold its
+    // handles. Only the blocking wait waits for the process itself, so it runs on the pool unless the process is gone.
+    private static async ValueTask WaitUntilGoneAsync(Process process)
+    {
+        if (!process.WaitForExit(TimeSpan.Zero))
+        {
+            await Task.Run(() => process.WaitForExit(GoneLimit), CancellationToken.None).ConfigureAwait(false);
+        }
     }
 
     private static async Task FinishStreamAsync(
