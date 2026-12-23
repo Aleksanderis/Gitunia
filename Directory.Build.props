@@ -12,7 +12,10 @@
     <PublishDocumentationFile>false</PublishDocumentationFile>
     <NoWarn>$(NoWarn);CS1573;CS1591</NoWarn>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <!-- Plain builds are dev builds; a release passes -p:Version=<tag without v> (release.yml). -->
+    <!-- A release passes -p:Version=<tag without v> (release.yml). Without it, a source archive of a tag takes the version
+         from source-version.txt, which git fills in on export (#1613); a clone or an archive of another commit, where the
+         file holds no plain tag, is a dev build. The lookahead rejects git describe's "<tag>-<n>-g<sha>". -->
+    <Version Condition="'$(Version)' == ''">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)source-version.txt')), '^v(?!.*-\d+-g[0-9a-f]+\s*$)(\d+\.\d+(\.\d+)?(-[0-9A-Za-z.-]+)?)\s*$').Groups.get_Item(1).Value)</Version>
     <Version Condition="'$(Version)' == ''">0.0.0-dev</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <IsAotCompatible Condition="'$(IsTestProject)' != 'true'">true</IsAotCompatible>
