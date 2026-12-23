@@ -380,8 +380,8 @@ jobs:
   flake-loop:
     # Repeats one test project to measure a flake (#1395, #1396, #1369): `gh workflow run ci.yml -f platform=loop ...`.
     # Never part of a pull request or `all`; one job per entry of `loop_shards`, each keeps going after a failure
-    # and prints how many iterations passed, failed or hung. Remove this job (and its inputs and the dotnet-stack steps)
-    # when #1369 and #1395 are closed (see docs/testing.md).
+    # and prints how many iterations passed, failed or hung.
+    # A flaky-test fix is proven with it (see docs/testing.md).
     if: ${{ inputs.platform == 'loop' }}
     strategy:
       fail-fast: false

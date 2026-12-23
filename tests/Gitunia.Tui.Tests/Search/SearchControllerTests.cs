@@ -438,6 +438,40 @@ public class SearchControllerTests
     }
 
     [Fact]
+    public void GivenABodySearchGitHasNotEnded_WhenTheControllerIsDisposed_ThenWaitForStopWaitsForIt()
+    {
+        var searcher = new FakeCommitMessageSearcher { Gate = NewGate(), IgnoreCancellation = true };
+        using var harness = new PromptHarness(Graph(), messages: searcher);
+        harness.Press(new Key('/'));
+        harness.Type("body:x");
+        WaitUntil(harness, _ => searcher.CallCount == 1);
+
+        harness.Search.Dispose();
+
+        Assert.True(searcher.TokenOf(0).IsCancellationRequested);
+        Assert.False(harness.Search.WaitForStop(TimeSpan.Zero));
+        searcher.Gate.SetResult();
+        Assert.True(harness.Search.WaitForStop(TimeSpan.FromSeconds(30)));
+    }
+
+    [Fact]
+    public void GivenAReplacedBodySearchStillEnding_WhenWaitingForStop_ThenItIsWaitedForToo()
+    {
+        var searcher = new FakeCommitMessageSearcher { Gate = NewGate(), IgnoreCancellation = true };
+        using var harness = new PromptHarness(Graph(), messages: searcher);
+        harness.Press(new Key('/'));
+        harness.Type("body:x");
+        WaitUntil(harness, _ => searcher.CallCount == 1);
+
+        // Escape cancels the run and forgets its entry; its git has not ended.
+        harness.Press(Key.Esc);
+
+        Assert.False(harness.Search.WaitForStop(TimeSpan.Zero));
+        searcher.Gate.SetResult();
+        Assert.True(harness.Search.WaitForStop(TimeSpan.FromSeconds(30)));
+    }
+
+    [Fact]
     public void GivenRunningBodySearch_WhenTheTabIsClosed_ThenItsEntryIsRemoved()
     {
         var searcher = new FakeCommitMessageSearcher { Gate = NewGate() };

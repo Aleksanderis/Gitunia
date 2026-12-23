@@ -34,7 +34,7 @@ public sealed class PrefetchedGraph : IDisposable
     /// <summary>Ends the expiry timer: the read now belongs to a tab, whose own cancellation stops it.</summary>
     public void KeepAlive() => _source.CancelAfter(Timeout.InfiniteTimeSpan);
 
-    /// <summary>Cancels the read and kills git.</summary>
+    /// <summary>Only cancels the read: git can stay alive until the owner disposes <see cref="Batches"/>.</summary>
     public void Cancel() => _source.Cancel();
 
     public void Dispose() => _source.Dispose();

@@ -20,13 +20,14 @@ public sealed partial class RepositoryWatcher
             }
 
             _isRescanning = true;
+            _rescan = Task.Run(RescanLoopAsync);
         }
-
-        _ = Task.Run(RescanLoopAsync);
     }
 
     private async Task RescanLoopAsync()
     {
+        // Set when ApplyDirectories ended the loop under the gate: a newer loop may run by now, its flag is not ours.
+        var handedOff = false;
         try
         {
             var token = _disposal.Token;
@@ -51,6 +52,7 @@ public sealed partial class RepositoryWatcher
 
                 if (!ApplyDirectories(directories, drops))
                 {
+                    handedOff = true;
                     return;
                 }
             }
@@ -63,7 +65,10 @@ public sealed partial class RepositoryWatcher
         {
             lock (_gate)
             {
-                _isRescanning = false;
+                if (!handedOff)
+                {
+                    _isRescanning = false;
+                }
             }
         }
     }

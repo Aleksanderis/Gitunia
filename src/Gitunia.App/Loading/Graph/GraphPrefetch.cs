@@ -7,7 +7,8 @@ namespace Gitunia.App.Loading.Graph;
 /// Windows a git process costs ~22 ms to start, so waiting for discovery put one serial spawn in front of the log. The
 /// read runs from the given path (git finds the repository itself), which gives the same log as from the discovered
 /// working tree or git directory. Only the location the owner confirms after a successful discovery can take it, once;
-/// a failed discovery cancels it, and an unclaimed one expires.
+/// a failed discovery cancels it, and an unclaimed one expires. A read nobody takes is ended, not only cancelled: a
+/// stream that waits for its consumer keeps git alive until it is disposed (<see cref="WaitForStop"/>).
 /// </summary>
 public sealed class GraphPrefetch : IDisposable
 {
@@ -18,6 +19,7 @@ public sealed class GraphPrefetch : IDisposable
     private readonly TimeSpan _expiry;
     private readonly TimeProvider _clock;
     private readonly Lock _gate = new();
+    private readonly ShutdownTasks _ending = new();
     private PrefetchedGraph? _pending;
     private RepositoryLocation? _confirmed;
 
@@ -56,9 +58,13 @@ public sealed class GraphPrefetch : IDisposable
 
         // On a pool thread: the start of the async iterator runs up to its first await on the calling thread.
         var first = Task.Run(() => batches.MoveNextAsync().AsTask(), CancellationToken.None);
+        var prefetched = new PrefetchedGraph(batches, first, cut, source);
         lock (_gate)
         {
-            _pending = new PrefetchedGraph(batches, first, cut, source);
+            _pending = prefetched;
+
+            // The expiry only cancels; this ends the read too. Runs at once when it has expired already.
+            source.Token.Register(() => Expire(prefetched));
         }
     }
 
@@ -71,7 +77,7 @@ public sealed class GraphPrefetch : IDisposable
         }
     }
 
-    /// <summary>Discovery failed or the start is abandoned: cancels the read.</summary>
+    /// <summary>Discovery failed or the start is abandoned: cancels the read and ends it off this thread.</summary>
     public void Discard()
     {
         PrefetchedGraph? pending;
@@ -79,14 +85,20 @@ public sealed class GraphPrefetch : IDisposable
         {
             pending = _pending;
             _pending = null;
+            if (pending is not null)
+            {
+                End(pending);
+            }
         }
-
-        // The suspended enumerator is not disposed: cancelling kills git, the rest goes at process exit.
-        pending?.Cancel();
-        pending?.Dispose();
     }
 
     public void Dispose() => Discard();
+
+    /// <summary>
+    /// Waits until the reads nobody took have ended (their git processes are gone, so the repository directory is free)
+    /// or the timeout has passed. For the shutdown, after <see cref="Discard"/>; true when all have ended.
+    /// </summary>
+    public bool WaitForStop(TimeSpan timeout) => _ending.Wait(timeout);
 
     /// <summary>The read for <paramref name="location"/>, once, when it is the confirmed one and still alive.</summary>
     public PrefetchedGraph? Claim(RepositoryLocation location)
@@ -106,12 +118,43 @@ public sealed class GraphPrefetch : IDisposable
             // The expiry may have fired between the check above and ending its timer.
             if (claimed.IsCancelled)
             {
-                claimed.Dispose();
+                End(claimed);
 
                 return null;
             }
 
             return claimed;
+        }
+    }
+
+    private void Expire(PrefetchedGraph expired)
+    {
+        lock (_gate)
+        {
+            // A claimed or discarded read is no longer pending: its new owner ends it.
+            if (ReferenceEquals(_pending, expired))
+            {
+                _pending = null;
+                End(expired);
+            }
+        }
+    }
+
+    // Tracked under the gate, so a WaitForStop that follows a Discard on another thread sees it.
+    private void End(PrefetchedGraph prefetched) => _ending.Run(() => EndAsync(prefetched));
+
+    // The stream must not be disposed while its first step runs, so that step ends first.
+    private static async Task EndAsync(PrefetchedGraph prefetched)
+    {
+        prefetched.Cancel();
+        await ((Task)prefetched.First).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        try
+        {
+            await prefetched.Batches.DisposeAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            prefetched.Dispose();
         }
     }
 }

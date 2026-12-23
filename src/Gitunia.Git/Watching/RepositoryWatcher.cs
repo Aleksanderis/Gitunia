@@ -61,6 +61,8 @@ public sealed partial class RepositoryWatcher : IDisposable
     private readonly Action? _creatingWatchers;
     private volatile HashSet<string>? _ignoredDirectories;
     private bool _isReloadingIgnored;
+    private Task _ignoredReload = Task.CompletedTask;
+    private Task _rescan = Task.CompletedTask;
     private bool _reloadIgnoredAgain;
     private Timer? _ignoredTimer;
     private bool _ignoredReloadDue;
@@ -414,6 +416,31 @@ public sealed partial class RepositoryWatcher : IDisposable
         }
     }
 
+    /// <summary>
+    /// Ends when the directory listings that run git have ended. After <see cref="Dispose"/>, which cancels them without
+    /// waiting, the git processes are then gone and the repository directory is free.
+    /// </summary>
+    public Task WhenStoppedAsync()
+    {
+        lock (_gate)
+        {
+            return Task.WhenAll(_ignoredReload, _rescan);
+        }
+    }
+
+    /// <summary>Blocks until <see cref="WhenStoppedAsync"/> ends or the timeout has passed; true when it ended.</summary>
+    public bool WaitForStop(TimeSpan timeout)
+    {
+        try
+        {
+            return WhenStoppedAsync().Wait(timeout < TimeSpan.Zero ? TimeSpan.Zero : timeout);
+        }
+        catch (AggregateException)
+        {
+            return true; // A faulted listing has ended all the same.
+        }
+    }
+
     private List<WatchTarget> CreatePlan()
     {
         var plan = new List<WatchTarget>();
@@ -579,9 +606,8 @@ public sealed partial class RepositoryWatcher : IDisposable
             }
 
             _isReloadingIgnored = true;
+            _ignoredReload = Task.Run(ReloadIgnoredDirectoriesAsync);
         }
-
-        _ = Task.Run(ReloadIgnoredDirectoriesAsync);
     }
 
     private async Task ReloadIgnoredDirectoriesAsync()

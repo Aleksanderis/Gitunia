@@ -14,6 +14,7 @@ using Gitunia.Core.Settings;
 using Gitunia.Git.Watching.Models;
 using Gitunia.Tui.App.Config;
 using Gitunia.Tui.App.Tabs;
+using Gitunia.Tui.Search;
 
 namespace Gitunia.Tui.App.Shell;
 
@@ -24,6 +25,8 @@ namespace Gitunia.Tui.App.Shell;
 public sealed class EffectParts : IDisposable
 {
     private static readonly TimeSpan SaveDebounce = TimeSpan.FromMilliseconds(500);
+
+    private readonly SearchController _search;
 
     /// <param name="foundation">The configuration, the state and the widgets.</param>
     /// <param name="panes">The controllers of the panes.</param>
@@ -37,6 +40,7 @@ public sealed class EffectParts : IDisposable
         HandlerParts handlers,
         ScreenParts screen)
     {
+        _search = handlers.Search;
         var host = foundation.Host;
         var statuses = foundation.Statuses;
         var terminal = foundation.Terminal;
@@ -129,12 +133,14 @@ public sealed class EffectParts : IDisposable
         StatusPoller.Dispose();
         WorktreePoller.Dispose();
         AutoFetch.Dispose();
+        _search.Dispose();
         Runner.Dispose();
 
         // The poller was cancelled first, so its read is usually gone by now; the waits share the bound the runner started.
         StatusPoller.WaitForStop(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
         WorktreePoller.WaitForStop(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
         AutoFetch.WaitForStop(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
+        _search.WaitForStop(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
         RepoViews.WaitForWrites(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
         RepoViews.Dispose();
         Persistence.Dispose();

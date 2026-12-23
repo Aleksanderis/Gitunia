@@ -24,7 +24,8 @@ public sealed class ShutdownTasks
         return task;
     }
 
-    private void Track(Task task)
+    /// <summary>Tracks <paramref name="task"/>, which already runs, until it ends.</summary>
+    public void Track(Task task)
     {
         lock (_gate)
         {
@@ -42,6 +43,15 @@ public sealed class ShutdownTasks
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
+    }
+
+    /// <summary>Ends when every task tracked now has ended.</summary>
+    public Task WhenAll()
+    {
+        lock (_gate)
+        {
+            return Task.WhenAll(_running);
+        }
     }
 
     /// <summary>Waits until every tracked task has ended or <paramref name="timeout"/> has passed; true when all ended.</summary>

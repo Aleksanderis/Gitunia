@@ -21,6 +21,7 @@ using Gitunia.Tui.App.Tags;
 using Gitunia.Tui.App.WorkingTree;
 using Gitunia.Tui.App.Worktrees;
 using Gitunia.Tui.Input;
+using Gitunia.Tui.Search;
 
 namespace Gitunia.Tui.App.Shell;
 
@@ -41,6 +42,7 @@ public sealed class HandlerParts
         OverlayParts overlays,
         KeyParts keys)
     {
+        Search = overlays.Search;
         var host = foundation.Host;
         var pause = new ConsolePause();
         Statuses = new StatusActionHandler(foundation.Statuses, foundation.Sessions);
@@ -76,6 +78,9 @@ public sealed class HandlerParts
             foundation.Sessions,
             foundation.Config.Keymap.Table);
     }
+
+    /// <summary>The search prompt, whose git work the shutdown ends.</summary>
+    public SearchController Search { get; }
 
     /// <summary>The status actions (dismiss, retry).</summary>
     public StatusActionHandler Statuses { get; }

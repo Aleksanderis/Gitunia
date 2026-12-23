@@ -17,6 +17,7 @@ using Gitunia.Git.Tests.Fixtures;
 using Gitunia.Platform;
 using Gitunia.Platform.Terminal;
 using Gitunia.Tui.App.Shell;
+using Gitunia.Tui.Tests.Fakes;
 using Gitunia.Tui.Rendering.Panes;
 using Terminal.Gui.Drivers;
 using Xunit;
@@ -53,6 +54,51 @@ public sealed class ShellWiringTests : IDisposable
         _shell.Dispose();
 
         Directory.Delete(_root, true);
+    }
+
+    [Fact]
+    public async Task WhenDisposedWithABodySearchRunning_ThenItWaitsForGitToEnd()
+    {
+        var searcher = new FakeCommitMessageSearcher
+        {
+            Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously),
+            IgnoreCancellation = true,
+        };
+        var root = Path.Combine(_root, "search");
+        var capabilities = new ConsoleCapabilities(IsInteractive: true, Color: ColorDepth.TrueColor, Unicode: true);
+        FixedThemeConfig.Write(Path.Combine(root, "config"));
+        var shell = new ShellComposition(
+            TestGit.Services with { CommitMessages = searcher },
+            new TestPlatform(root, capabilities),
+            capabilities,
+            new TuiLaunch(DriverRegistry.Names.ANSI, root));
+        new ShellWiring(shell).Connect();
+        using var repository = TestRepositories.Linear(1);
+        var path = repository.WorkingTreePath;
+        shell.Foundation.Host.Dispatch(
+            new OpenRepositoryCommand(new RepositoryLocation(path, path, Path.Combine(path, ".git"), false, false)));
+        var search = shell.Overlays.Search;
+        Assert.True(search.TryExecute(ActionIds.SearchOpen, null));
+        foreach (var character in "body:x")
+        {
+            search.HandleTextKey(new KeyEvent(character.ToString()));
+        }
+
+        Assert.True(SpinWait.SpinUntil(() => searcher.CallCount == 1, TimeSpan.FromSeconds(30)));
+        var disposing = Task.Run(shell.Dispose, TestContext.Current.CancellationToken);
+        try
+        {
+            // Well inside the shutdown bound: only the search, whose git has not ended, can keep the shutdown here.
+            var first = await Task.WhenAny(disposing, Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken));
+            Assert.NotSame(disposing, first);
+        }
+        finally
+        {
+            searcher.Gate.SetResult();
+        }
+
+        await disposing.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        Assert.True(searcher.Finished.Task.IsCompleted);
     }
 
     [Fact]
