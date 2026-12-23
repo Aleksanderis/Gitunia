@@ -24,7 +24,7 @@ on:
         description: "platform=loop only: iterations per job (a Windows Tui or App iteration takes about 1.5 minutes; the step stops at 60 minutes)"
         default: "6"
       loop_runner:
-        description: "platform=loop only: runner label (windows-latest, macos-15, windows-11-arm, ubuntu-latest)"
+        description: "platform=loop only: runner label (windows-latest, macos-latest, windows-11-arm, ubuntu-latest)"
         default: windows-latest
       loop_shards:
         description: "platform=loop only: parallel jobs, as a JSON array"
@@ -34,9 +34,10 @@ permissions:
   contents: read
 
 # Legs: linux-x64 and windows-x64 run in `all`. macos-arm64 (#455) runs only when chosen in a dispatch (10x minutes);
-# macos-15 is pinned because it is Apple silicon (macos-14 was retired, #1273). The arm64 legs (#1247, linux-arm64 and
-# windows-arm64) build on native arm64 runners (AOT cannot cross-compile) and run on `platform=arm64` dispatches, never
-# in `all`. release.yml builds and tests those legs itself on a tag. A green full run on the released commit (a push to
+# It runs on macos-latest (#1621): a pinned label gets starved of runners or retired; it fails unless the runner is
+# Apple silicon. The arm64 legs (#1247, linux-arm64 and windows-arm64) build on native arm64 runners (AOT cannot
+# cross-compile) and run on `platform=arm64` dispatches, never in `all`. release.yml builds and tests those legs itself
+# on a tag. A green full run on the released commit (a push to
 # main or an `all` dispatch) is what lets a release skip build and test for the x64 legs; release.yml matches the job
 # names `linux-x64` and `windows-x64` and the step name "AOT publish (any IL* warning fails)".
 #
@@ -212,9 +213,16 @@ jobs:
   macos-arm64:
     # An explicit `platform: macos` dispatch only (#455): macOS minutes cost 10x on the free plan.
     if: ${{ inputs.platform == 'macos' }}
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
+      - name: Require Apple silicon (#1621)
+        run: |
+          arch="$(uname -m)"
+          if [ "$arch" != arm64 ]; then
+            echo "::error::macos-arm64 needs an Apple silicon runner, but 'macos-latest' gave $arch. Pick an arm64 macOS label."
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0

@@ -367,3 +367,7 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 **Process:** AUR package `gitunia-bin` (#944): template `packaging/aur/PKGBUILD.in`, filled by `packaging/aur/update.sh` (version plus the SHA-256 of the linux-x64 and linux-arm64 `.tar.gz` from their `.sha256` assets; x86_64 and aarch64 via `source_<arch>`), run by its own workflow `.github/workflows/aur.yml` in an Arch container when a non-pre-release is published (`ci.yml` only drafts releases, and a draft triggers nothing). Installs `/usr/bin/gitunia` and the licence; `depends=git`. Owner steps: AUR account, register `gitunia-bin`, repo secret `AUR_SSH_KEY`. Why: publishing is the owner's moment, and `.SRCINFO` needs `makepkg`.
 
 Superseded 2026-12-23 (#1612): the AUR packages are maintained by the community.
+
+## 2026-11-04 (archived 2026-12-23, superseded by #1621)
+
+**Process:** macOS CI leg moved from `macos-14` to `macos-15` (#1273). `macos-14` (and `macos-14-large`) stopped being offered ("The configuration 'macos-14-arm64-us-default' is not supported"), which cancelled the leg on the v0.6 and v0.7 tag runs, so no osx-arm64 archive shipped. A label probe on 2026-11-08 showed `macos-15`, `macos-26`, `macos-latest` and `macos-15-intel` work for this public repository (no billing error); a dispatch of the leg on `macos-15` was green. Pinned to `macos-15` (Apple silicon, explicit) rather than `macos-latest`, which moves with new images. Revisit when GitHub retires `macos-15`.
