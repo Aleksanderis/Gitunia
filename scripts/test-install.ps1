@@ -1,5 +1,5 @@
 # Tests scripts/install.ps1 against a fake release on disk (no network, user PATH untouched): install, update, checksum
-# mismatch, unsupported architecture, missing asset (#1248), and download retries against a loopback HTTP server (#1281). Run on the Windows CI legs (needs Windows PowerShell or pwsh).
+# mismatch, architecture detection (#1624), unsupported architecture, missing asset (#1248), and download retries against a loopback HTTP server (#1281). Run on the Windows CI legs (needs Windows PowerShell or pwsh).
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("gitunia-install-test-" + [Guid]::NewGuid().ToString('N'))
@@ -57,6 +57,25 @@ try {
     $failed = $false
     try { [void](Invoke-Install (Join-Path $tmp 'r2') 'x64') } catch { $failed = $_.Exception.Message -like '*no win-x64 zip*' }
     if (-not $failed) { Fail 'missing asset accepted' }
+    # Detected architecture, run through `iex` as users do (#1624). The shell's own PROCESSOR_ARCHITECTURE must not
+    # decide: a 32-bit shell says x86. The processor's WMI code is the independent expectation (9 = x64, 12 = arm64).
+    $native = switch ((Get-CimInstance Win32_Processor | Select-Object -First 1).Architecture) { 9 { 'x64' } 12 { 'arm64' } default { Fail "unknown test machine: $_" } }
+    $both = Join-Path $tmp 'both'
+    $assets = foreach ($architecture in 'x64', 'arm64') {
+        New-Release "2.0.0-$architecture" $both $architecture
+        (Get-Content -LiteralPath (Join-Path $both 'release.json') -Raw | ConvertFrom-Json).assets
+    }
+    @{ tag_name = 'v2.0.0'; assets = @($assets) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $both 'release.json')
+    Remove-Item -LiteralPath $exe -ErrorAction SilentlyContinue
+    Remove-Item Env:GITUNIA_ARCH
+    $env:GITUNIA_RELEASE_URL = Join-Path $both 'release.json'
+    $processArchitecture = $env:PROCESSOR_ARCHITECTURE
+    try {
+        $env:PROCESSOR_ARCHITECTURE = 'x86'
+        $out = Get-Content -LiteralPath (Join-Path $root 'scripts\install.ps1') -Raw | Invoke-Expression 6>&1 | Out-String
+    } finally { $env:PROCESSOR_ARCHITECTURE = $processArchitecture }
+    if ((Get-Content -LiteralPath $exe -Raw).Trim() -ne "fake exe 2.0.0-$native") { Fail "expected the $native build: $out" }
+
     # Transient download failures: a local HTTP server answers 503 twice per file, then serves the release.
     $web = Join-Path $tmp 'web'
     New-Release '1.4.0' $web 'x64'
