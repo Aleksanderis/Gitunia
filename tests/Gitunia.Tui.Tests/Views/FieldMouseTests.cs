@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using Gitunia.Core.Editing;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Mouse;
@@ -59,13 +60,13 @@ public sealed class FieldMouseTests
     public void GivenADrag_WhenTheFieldStopsTakingThePointer_ThenNoMoreActionsReachIt()
     {
         using var field = new FieldUnderTest("alpha beta");
-        var takes = true;
-        field.Takes(_ => takes);
+        var takes = new StrongBox<bool>(true);
+        field.Takes(_ => takes.Value);
         field.Send(MouseFlags.LeftButtonPressed, field.ColumnOf(0));
         field.Send(MouseFlags.LeftButtonPressed | MouseFlags.PositionReport, field.ColumnOf(3));
         var before = field.Pointed.Count;
 
-        takes = false;
+        takes.Value = false;
         field.Send(MouseFlags.LeftButtonPressed | MouseFlags.PositionReport, field.ColumnOf(8));
 
         Assert.Equal(2, before);

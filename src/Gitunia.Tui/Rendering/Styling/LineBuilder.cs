@@ -55,11 +55,11 @@ public sealed class LineBuilder(int width, string ellipsis)
     /// <summary>Appends a segment with its marks, if it fits.</summary>
     public LineBuilder Append(StyledSegment segment)
     {
-        var width = TextWidth.Of(segment.Text);
-        if (width > 0 && width <= Remaining)
+        var segmentWidth = TextWidth.Of(segment.Text);
+        if (segmentWidth > 0 && segmentWidth <= Remaining)
         {
             _segments.Add(segment);
-            _used += width;
+            _used += segmentWidth;
         }
 
         return this;

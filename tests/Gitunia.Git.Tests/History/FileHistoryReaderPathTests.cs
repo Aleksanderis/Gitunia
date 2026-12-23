@@ -7,8 +7,6 @@ namespace Gitunia.Git.Tests.History;
 [Trait("Os", "Platform")]
 public sealed class FileHistoryReaderPathTests
 {
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
-
     [Fact]
     public async Task GivenAPathWithSpacesAndNonAsciiLetters_WhenReadingItsHistory_ThenItIsFound()
     {
