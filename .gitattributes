@@ -1,2 +1,4 @@
 * text=auto eol=lf
 docs/internal/decisions.md merge=union
+# Source archives carry their tag here (#1613); Directory.Build.props reads it.
+/source-version.txt export-subst

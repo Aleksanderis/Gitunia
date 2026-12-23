@@ -13,7 +13,7 @@ Tags are three-part from the next release (`v0.10.0`, then `v0.10.1`, ...). Earl
 
 ## 2. Tag
 
-`git tag v0.10.0` and `git push origin v0.10.0` (agents do this without asking after a run that merged user-visible changes, #1500; otherwise only with the owner's say-so). Never move or delete a pushed tag or a published release: fix forward with the next patch, and ask the owner before deleting a draft. The tag push starts `release.yml`:
+`git tag v0.10.0` and `git push origin v0.10.0` (agents do this without asking after a run that merged user-visible changes, #1500; otherwise only with the owner's say-so). Never tag a commit that already has a `v*` tag: its source archive holds one tag name, so the new tag can change the older archive and break packager checksums (#1613). Never move or delete a pushed tag or a published release: fix forward with the next patch, and ask the owner before deleting a draft. The tag push starts `release.yml`:
 
 1. `check`: validates the tag shape, reuses a green `ci.yml` run for the commit (push to `main` or dispatch), else dispatches one.
 2. `build-x64` (linux-x64, win-x64) and `build-extra` (osx-arm64, linux-arm64, win-arm64): AOT publish with `-p:Version` (osx-arm64 and win-arm64 first run the tests marked `Os=Platform`, linux-arm64 all tests), archive smoke test (`--version`), Linux `.deb`/`.rpm` install tests in clean containers. A red extra leg does not block the draft.
@@ -53,7 +53,7 @@ The AUR packages `gitunia` and `gitunia-bin` are maintained by the community; we
 - Tags and asset names stay stable.
 - Published files are never replaced: the checksums in the AUR and Homebrew depend on them. A re-run of `release.yml` only adds missing files to a published release; never upload over one by hand either. Never re-run `release.yml` for v0.28.1 or older (not even "Re-run jobs"): a tag runs its own copy of the workflow, which still replaces published files.
 - New dependencies (run or build time) and build changes (SDK, publish flags, project paths) are named in the release notes.
-- A build from source should pass `-p:Version=<version>`, else it reports `0.0.0-dev` (#1613).
+- A build from a tag's source archive reports that tag's version by itself (#1613). A build from a git clone should pass `-p:Version=<version>`, else it reports `0.0.0-dev`. Tags up to v0.28.1 have no version in their archive.
 
 ## 6. Afterwards
 
