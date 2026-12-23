@@ -156,41 +156,42 @@ public sealed partial class EffectRunner<TSession> : IDisposable, ITabSessions, 
         _keymap = options.Keymap;
         _repoViews = options.RepoViews;
         _shell = options.ShellParts ?? (options.Shell is { } shell ? ShellRoles.From(shell) : ShellRoles.None);
-        _branches = new BranchEffectHandler(services.Branches, host);
+        _branches = new BranchEffectHandler(services.Branches, host, _loads);
         _commits = new CommitEffectHandler(services.CommitWriter, host, options.Keymap, _loads);
         _compare = new CompareEffectHandler(this, host);
         _conflicts = new ConflictEffectHandler(
             services.Conflicts,
             services.ConflictWriter,
             services.ConflictRecreator,
-            host);
+            host,
+            _loads);
         _conflictOffers = new ConflictOfferHandler(services.ConflictLeftovers, this, host, _loads);
         _creation = new CreationEffectHandler(services.Creator, pickerServices.Files, host, _loads);
         _diffPane = new DiffPaneEffectHandler(this);
         _discard = new DiscardEffectHandler(new PatchDiscarder(services.Diff, services.Discarder), this, host, _loads);
         _ignore = new IgnoreEffectHandler(services.IgnoreWriter, this, host, _loads);
         _picker = new PickerEffectHandler(services.Discovery, pickerServices.Files, host, pickerServices.Timings, _loads);
-        _pick = new PickEffectHandler(services.Pick, services.PickCommits, host);
-        _rebase = new RebaseEffectHandler(services.Rebase, services.QuickRebase, host);
-        _rebaseEditor = new RebaseEditorEffectHandler(services.InteractiveRebase, services.CommitDetails, host);
+        _pick = new PickEffectHandler(services.Pick, services.PickCommits, host, _loads);
+        _rebase = new RebaseEffectHandler(services.Rebase, services.QuickRebase, host, _loads);
+        _rebaseEditor = new RebaseEditorEffectHandler(services.InteractiveRebase, services.CommitDetails, host, _loads);
         _fileHistory = new FileHistoryEffectHandler(services.FileHistory, services.Diff, host, _loads);
         _blame = new BlameEffectHandler(services.Blame, services.BlameStore, host, _loads);
-        _reflog = new ReflogEffectHandler(services.Reflog, host);
+        _reflog = new ReflogEffectHandler(services.Reflog, host, _loads);
         _settings = settings is null ? null : new SettingsEffectHandler(settings, host, _loads);
         _sidebar = new SidebarEffectHandler(this, host);
-        _integration = IntegrationEffectHandler.Create(services, host);
+        _integration = IntegrationEffectHandler.Create(services, host, _loads);
         _issueLinks = new IssueLinkEffectHandler(new UrlOpener(), host);
-        _remotes = new RemoteEffectHandler(services.RemoteManager, host);
+        _remotes = new RemoteEffectHandler(services.RemoteManager, host, _loads);
         _staging = new StagingEffectHandler(
             services.IndexWriter,
             new PatchStager(services.Diff, services.IndexWriter),
             this,
             host,
             _loads);
-        _stash = new StashEffectHandler(services.StashWriter, host);
+        _stash = new StashEffectHandler(services.StashWriter, host, _loads);
         _sync = new SyncEffectHandler(services.Remote, services.RemoteManager, services.Ancestry, host, _loads);
         _sync.FetchEnded += OnFetchEnded;
-        _tags = new TagEffectHandler(services.Tags, host);
+        _tags = new TagEffectHandler(services.Tags, host, _loads);
         _updateCheck = new UpdateCheckEffectHandler(options.UpdateChecker, _background, host, _loads);
         _worktrees = new WorktreeEffectHandler(services.Worktrees, services.Discovery, host, _loads);
         _pollOptions = options.Poll ?? PollOptions.Default;
@@ -303,7 +304,7 @@ public sealed partial class EffectRunner<TSession> : IDisposable, ITabSessions, 
         _directoryWatching.Dispose();
         _shutdown.Cancel();
 
-        // The refreshes, the graph loads, the issue links, blame, the staging, discard, commit, sync, worktree, creation, picker and settings work and the stores may still run git or file calls in the repositories: cancel all,
+        // The refreshes, the graph loads, the issue links, blame, the staging, discard, commit, branch, stash, remote, tag, pick, rebase, conflict, sync, worktree, creation, picker and settings work and the stores may still run git or file calls in the repositories: cancel all,
         // then wait for them within one shared bound.
         _cancellation.CancelAll();
         foreach (var session in _sessions.Values)

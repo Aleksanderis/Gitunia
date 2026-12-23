@@ -25,6 +25,9 @@ using Gitunia.Core.Worktrees;
 using Gitunia.App.Tests.Fakes;
 using Gitunia.Core;
 using Gitunia.Core.Blame;
+using Gitunia.Core.Conflicts;
+using Gitunia.Git.Conflicts;
+using Gitunia.Git.Conflicts.Models;
 using Gitunia.Core.Workspaces;
 using Gitunia.Git;
 using Gitunia.Git.Blame;
@@ -114,6 +117,23 @@ public class DisposeWaitsTests
         Assert.Equal(1, issues.WoundDownCount);
         Assert.Equal(1, blame.WoundDownCount);
         Assert.Equal(1, details.WoundDownCount);
+    }
+
+    // The effects that run through EffectWork: the conflict editor's read stands for them, and EffectWork.Start requires
+    // the tracker (#1619).
+    [Fact]
+    public async Task GivenAConflictReadInFlight_WhenTheRunnerIsDisposed_ThenItWaitsForTheCancelledRead()
+    {
+        var fakes = new FakeGitServices();
+        fakes.CommitLog.AddOnTop("root");
+        var conflicts = new BlockingReader();
+        var (effects, tabId, location) = await StartAsync(fakes.Services with { Conflicts = conflicts });
+        effects.Run(new ReadConflictEffect(tabId, location, "a.txt", 1, ConflictKind.BothModified));
+        Assert.True(conflicts.WaitStarted(Limit));
+
+        effects.Dispose();
+
+        Assert.Equal(1, conflicts.WoundDownCount);
     }
 
     private static async Task<(EffectRunner<TabSession> Effects, TabId TabId, RepositoryLocation Location)> StartAsync(
@@ -574,8 +594,16 @@ public class DisposeWaitsTests
     }
 
     // Plays a read whose process takes a while to die: it blocks until cancelled, then needs time to wind down.
-    private sealed class BlockingReader : IStatusReader, IBlameReader, ICommitDetailsReader, IIssueTrackerReader, IDiffReader, ICommitTreeReader, IBlobReader, IFileHistoryReader, ICommitWriter, IIndexWriter, IRemoteWriter, IRepositoryCreator, IWorkingTreeDiscarder, IDisposable
+    private sealed class BlockingReader : IStatusReader, IBlameReader, ICommitDetailsReader, IIssueTrackerReader, IDiffReader, ICommitTreeReader, IBlobReader, IFileHistoryReader, ICommitWriter, IIndexWriter, IRemoteWriter, IRepositoryCreator, IWorkingTreeDiscarder, IConflictReader, IDisposable
     {
+
+        async Task<ConflictReadResult> IConflictReader.ReadAsync(RepositoryLocation location, string path, CancellationToken cancellationToken)
+        {
+            await BlockAsync(cancellationToken);
+
+            throw new InvalidOperationException("unreachable");
+        }
+
         private readonly SemaphoreSlim _started = new(0);
         private int _woundDown;
 

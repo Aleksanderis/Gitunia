@@ -33,8 +33,8 @@ public sealed class WorktreeEffectHandler(
             exception => new WorktreeOperationFailed(
                 effect.TabId,
                 $"{FailureOf(effect)}: {FailureText.Reason(exception)}"),
-            cancellationToken,
-            _tasks);
+            _tasks,
+            cancellationToken);
     }
 
     /// <summary>Starts resolving a worktree path and returns at once. A cancelled read (the tab was closed) posts

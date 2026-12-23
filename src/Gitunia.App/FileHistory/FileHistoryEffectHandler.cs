@@ -41,8 +41,8 @@ public sealed class FileHistoryEffectHandler(IFileHistoryReader reader, IDiffRea
             () => new FileHistoryReadCancelled(),
             exception => new FileHistoryReadFailed(
                 $"Could not read the history of {effect.Path}: {FailureText.Reason(exception)}"),
-            cancellationToken,
-            _tasks);
+            _tasks,
+            cancellationToken);
 
     /// <summary>Starts the diff read, cancelling the previous one, and returns at once.</summary>
     /// <param name="effect">What to read.</param>

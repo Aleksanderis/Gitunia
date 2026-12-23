@@ -12,8 +12,10 @@ namespace Gitunia.App.Remotes;
 /// </summary>
 /// <param name="manager">Runs the remote commands.</param>
 /// <param name="dispatcher">Where the result commands go.</param>
-public sealed class RemoteEffectHandler(IRemoteManager manager, IDispatcher dispatcher)
+public sealed class RemoteEffectHandler(IRemoteManager manager, IDispatcher dispatcher, ShutdownTasks? tasks = null)
 {
+    private readonly ShutdownTasks _tasks = tasks ?? new ShutdownTasks();
+
     /// <summary>Starts the effect and returns at once; the result arrives through the dispatcher.</summary>
     public void Handle(RemoteEffect effect, CancellationToken cancellationToken)
     {
@@ -22,6 +24,7 @@ public sealed class RemoteEffectHandler(IRemoteManager manager, IDispatcher disp
             token => PerformAsync(effect, token),
             () => new RemoteOperationCancelled(effect.TabId),
             exception => Failure(effect, exception),
+            _tasks,
             cancellationToken);
     }
 
