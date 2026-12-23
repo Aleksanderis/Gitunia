@@ -185,7 +185,7 @@ public static class TextEditing
             editor.SetCursor(start.Row, start.Column);
         }
 
-        return new TextEditResult([copy], first, text);
+        return new TextEditResult([copy], first);
     }
 
     // Whole lines end with a line break, so a paste puts them as lines again.
@@ -193,7 +193,7 @@ public static class TextEditing
     {
         var text = $"{editor.Lines[editor.CursorRow]}{LineBreak}";
 
-        return new TextEditResult([new CopyToClipboardEffect(text, "1 line")], first, text);
+        return new TextEditResult([new CopyToClipboardEffect(text, "1 line")], first);
     }
 
     // While typing the text goes in at the caret; in Normal mode it goes after the cursor (or before it), whole lines

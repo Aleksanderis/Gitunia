@@ -22,7 +22,7 @@ public class TextFieldTests
     [Fact]
     public void GivenCaretAtEnd_WhenTyping_ThenTheTextIsAppended()
     {
-        Assert.Equal(new TextField("fix:", 4), new TextField("fix", PromptCaret.End).Apply(new KeyEvent(":")));
+        Assert.Equal(new TextField("fix:", 4), new TextField("fix").Apply(new KeyEvent(":")));
         Assert.Equal(new TextField("a", 1), new TextField(string.Empty, 0).Apply(new KeyEvent("a")));
     }
 
@@ -31,7 +31,7 @@ public class TextFieldTests
     {
         Assert.Equal(new TextField("fx", 1), new TextField("fix", 2).Apply(new KeyEvent(KeyNames.Backspace)));
         Assert.Equal(new TextField("fx", 1), new TextField("fix", 1).Apply(new KeyEvent(KeyNames.Delete)));
-        Assert.Equal(new TextField("a", 1), new TextField($"a{Smile}", PromptCaret.End).Apply(new KeyEvent(KeyNames.Backspace)));
+        Assert.Equal(new TextField("a", 1), new TextField($"a{Smile}").Apply(new KeyEvent(KeyNames.Backspace)));
         Assert.Equal(new TextField("a", 1), new TextField($"a{Smile}", 1).Apply(new KeyEvent(KeyNames.Delete)));
     }
 
@@ -39,7 +39,7 @@ public class TextFieldTests
     public void GivenCaretAtTheEdges_WhenDeletingOutward_ThenNothingChanges()
     {
         Assert.Null(new TextField("fix", 0).Apply(new KeyEvent(KeyNames.Backspace)));
-        Assert.Null(new TextField("fix", PromptCaret.End).Apply(new KeyEvent(KeyNames.Delete)));
+        Assert.Null(new TextField("fix").Apply(new KeyEvent(KeyNames.Delete)));
         Assert.Null(new TextField(string.Empty, 0).Apply(new KeyEvent(KeyNames.Backspace)));
         Assert.Null(new TextField(string.Empty, 0).Apply(new KeyEvent(KeyNames.Left)));
         Assert.Null(new TextField(string.Empty, 0).Apply(new KeyEvent(KeyNames.Right)));
@@ -72,11 +72,11 @@ public class TextFieldTests
     {
         const string text = "foo.bar baz";
 
-        Assert.Equal(new TextField(text, 8), new TextField(text, PromptCaret.End).Apply(new KeyEvent("Left", KeyModifiers.Ctrl)));
+        Assert.Equal(new TextField(text, 8), new TextField(text).Apply(new KeyEvent("Left", KeyModifiers.Ctrl)));
         Assert.Equal(new TextField(text, 3), new TextField(text, 0).Apply(new KeyEvent("Right", KeyModifiers.Ctrl)));
         Assert.Equal(new TextField(text, 4), new TextField(text, 8).Apply(new KeyEvent("b", KeyModifiers.Alt)));
         Assert.Equal(new TextField(text, 7), new TextField(text, 4).Apply(new KeyEvent("f", KeyModifiers.Alt)));
-        Assert.Equal(new TextField("foo.bar ", 8), new TextField(text, PromptCaret.End).Apply(new KeyEvent("w", KeyModifiers.Ctrl)));
+        Assert.Equal(new TextField("foo.bar ", 8), new TextField(text).Apply(new KeyEvent("w", KeyModifiers.Ctrl)));
         Assert.Equal(new TextField("foo. baz", 4), new TextField(text, 4).Apply(new KeyEvent("d", KeyModifiers.Alt)));
     }
 
@@ -86,7 +86,7 @@ public class TextFieldTests
         Assert.Equal(new TextField("bug", 0), new TextField("fix bug", 4).Apply(new KeyEvent("u", KeyModifiers.Ctrl)));
         Assert.Equal(new TextField("fix ", 4), new TextField("fix bug", 4).Apply(new KeyEvent("k", KeyModifiers.Ctrl)));
         Assert.Null(new TextField(string.Empty, 0).Apply(new KeyEvent("u", KeyModifiers.Ctrl)));
-        Assert.Null(new TextField("fix", PromptCaret.End).Apply(new KeyEvent("k", KeyModifiers.Ctrl)));
+        Assert.Null(new TextField("fix").Apply(new KeyEvent("k", KeyModifiers.Ctrl)));
     }
 
     [Fact]

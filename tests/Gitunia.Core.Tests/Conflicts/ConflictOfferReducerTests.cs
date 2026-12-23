@@ -195,7 +195,7 @@ public class ConflictOfferReducerTests
     [Fact]
     public void GivenAFilePickedByARange_WhenTheDialogIsAnswered_ThenTheRangeStillEndsWithTheDiscard()
     {
-        var answer = new ConflictAnswer(new TabId(1), Conflict("c.txt"), null, EndsRange: true);
+        var answer = new ConflictAnswer(new TabId(1), Conflict("c.txt"), EndsRange: true);
 
         var command = answer.Answered(new PromptAnswer(string.Empty, ConflictOfferReducer.Discard));
 

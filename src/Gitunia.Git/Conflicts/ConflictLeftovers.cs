@@ -154,8 +154,13 @@ public sealed class ConflictLeftovers(GitRunner runner) : IConflictLeftovers
 
         var lines = await File.ReadAllLinesAsync(file, cancellationToken).ConfigureAwait(false);
 
-        return lines.FirstOrDefault(line => line.StartsWith(SquashedCommitPrefix, StringComparison.Ordinal))
-            ?[SquashedCommitPrefix.Length..].Trim();
+        var squashed = lines.FirstOrDefault(line => line.StartsWith(SquashedCommitPrefix, StringComparison.Ordinal));
+        if (squashed is null)
+        {
+            return null;
+        }
+
+        return squashed[SquashedCommitPrefix.Length..].Trim();
     }
 
     private Task<GitResult> WriteAsync(

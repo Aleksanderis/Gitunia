@@ -160,7 +160,7 @@ public sealed class CommitMessageInput(Dispatcher host, IActionRoute route) : IT
     // while it is drawn with the cursor.
     private PointerTarget? PointerTarget(int textColumn, int row, int textWidth)
     {
-        if (host.Workspace.ActiveTab is not { Commit.Draft: { } draft } tab)
+        if (host.Workspace.ActiveTab?.Commit.Draft is not { } draft)
         {
             return null;
         }
@@ -170,6 +170,6 @@ public sealed class CommitMessageInput(Dispatcher host, IActionRoute route) : IT
         var shows = CommitRules.ShowsCursor(host.State);
         var offset = shows && line == editor.CursorRow ? MessageEditorRenderer.ScrollOffset(editor, textWidth) : 0;
 
-        return new PointerTarget(tab.Id, line, Math.Max(0, textColumn) + offset);
+        return new PointerTarget(line, Math.Max(0, textColumn) + offset);
     }
 }
