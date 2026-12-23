@@ -15,7 +15,7 @@ name: winget
 # Switch (#1297): while no Gitunia.Gitunia package is accepted yet, a published release submits only when the repository
 # variable WINGET_SUBMIT is "true" (owner sets it once the first package exists, then it can be removed together with
 # the check below). Unset: the job ends green with a notice and a job summary line, nothing is submitted. A manual run
-# ignores the switch. Convention shared with homebrew.yml and aur.yml: pre-releases never run, a missing token is a green
+# ignores the switch. Convention shared with homebrew.yml: pre-releases never run, a missing token is a green
 # notice, and every run that does nothing says so in its job summary.
 on:
   release:

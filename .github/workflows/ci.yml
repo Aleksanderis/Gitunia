@@ -80,6 +80,8 @@ jobs:
           retention-days: 14
       - name: Install script test (fake release on disk, #1248)
         run: scripts/test-install.sh
+      - name: Release upload test (fake gh, #1612)
+        run: scripts/test-release-upload.sh
       - name: Decide whether the AOT publish is needed
         id: aot
         env:

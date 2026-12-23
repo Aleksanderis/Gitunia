@@ -56,7 +56,7 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/Aleksanderis/Gitunia/main/scripts/install.ps1 | iex
 ```
 
-Other ways to install: Linux `.deb`/`.rpm`, Arch/Omarchy `.pkg.tar.zst` (x64 and arm64) (the AUR package `gitunia-bin` is planned, not published yet), Windows `winget install Gitunia.Gitunia` (once its winget-pkgs submission is approved), Homebrew `brew install aleksanderis/tap/gitunia` (macOS and Linux), a Windows or Linux archive (x64 and arm64), a macOS archive (Apple silicon; should work but is not fully tested yet, and unsigned, so Gatekeeper asks you to allow it), or from source. For more details look in the [user guide](docs/user-guide.md#install).
+Other ways to install: Linux `.deb`/`.rpm`, Arch/Omarchy from the AUR with `yay -S gitunia-bin` (release binary) or `yay -S gitunia` (from source), both maintained by the community, Windows `winget install Gitunia.Gitunia` (once its winget-pkgs submission is approved), Homebrew `brew install aleksanderis/tap/gitunia` (macOS and Linux), a Windows or Linux archive (x64 and arm64), a macOS archive (Apple silicon; should work but is not fully tested yet, and unsigned, so Gatekeeper asks you to allow it), or from source. For more details look in the [user guide](docs/user-guide.md#install).
 
 ## Quick start
 

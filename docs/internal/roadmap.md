@@ -71,7 +71,7 @@ Done when: every M7 issue is closed; feature logic is covered by synchronous Cor
 
 Status: in progress (tracking issue #903; the open issues are the source of truth). Comes after M7 (owner, 2026-11-01): the code is reworked before it is published.
 
-Publishing the repository and the release: pre-publication check and contributor docs (#902, done), landing page (#900), package managers (#62: winget #943, AUR #944, Arch package #966, Homebrew #945), macOS signing (#952), the release plan (#749, blocked by M7's tracking issue #990).
+Publishing the repository and the release: pre-publication check and contributor docs (#902, done), landing page (#900), package managers (#62: winget #943, Homebrew #945; the AUR packages are the community's, #1612), macOS signing (#952), the release plan (#749, blocked by M7's tracking issue #990).
 Done when: the repository is public and the first release is installable through the listed package managers.
 
 ## M9 - History and blame

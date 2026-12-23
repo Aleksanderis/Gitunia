@@ -22,11 +22,26 @@ public class UpdateAdviceTests
     }
 
     [Theory]
-    [InlineData(InstallRoute.Pacman)]
     [InlineData(InstallRoute.Apt)]
     [InlineData(InstallRoute.Dnf)]
     public void GivenALinuxPackageRoute_WhenAskingForTheUpdateCommand_ThenTheScriptIsAskedForThePackage(InstallRoute route)
     {
         Assert.EndsWith("GITUNIA_METHOD=package sh", UpdateAdvice.CommandFor(route));
+    }
+
+    [Fact]
+    public void GivenAPacmanRoute_WhenAskingForTheUpdateCommand_ThenTheAurHelperIsNamed()
+    {
+        Assert.Equal("yay -Syu", UpdateAdvice.CommandFor(InstallRoute.Pacman));
+    }
+
+    [Theory]
+    [InlineData(PacmanPackage.AurBinary, "sudo pacman -R gitunia-bin")]
+    [InlineData(PacmanPackage.AurSource, "sudo pacman -R gitunia")]
+    [InlineData(PacmanPackage.OldRelease, "sudo pacman -R gitunia")]
+    [InlineData(PacmanPackage.Unknown, "sudo pacman -R gitunia")]
+    public void GivenAPacmanPackage_WhenAskingForTheRemoveCommand_ThenItNamesThatPackage(PacmanPackage package, string expected)
+    {
+        Assert.Equal(expected, UpdateAdvice.RemovePackageCommandFor(InstallRoute.Pacman, package));
     }
 }

@@ -2,7 +2,7 @@
 
 *Internal note for maintainers. How the pieces fit: `docs/architecture.md`, "Releases"; why: `docs/internal/decisions.md`.*
 
-Tags are three-part from the next release (`v0.10.0`, then `v0.10.1`, ...). Earlier releases are two-part (`v0.9`). Both forms work everywhere: `release.yml` accepts `v0.8`, `v1.2.3` and `v1.2.3-rc.1`; `scripts/homebrew-formula.sh` and `packaging/aur/update.sh` take `x.y` and `x.y.z` (#1278), and the install scripts take the tag as given (strip the `v`, compare as text, pick assets by suffix); `gitunia update` reads `v0.9` as `0.9.0`, so `v0.9 < v0.10.0` and `v0.9 == v0.9.0` (`ReleaseVersion`, #1299).
+Tags are three-part from the next release (`v0.10.0`, then `v0.10.1`, ...). Earlier releases are two-part (`v0.9`). Both forms work everywhere: `release.yml` accepts `v0.8`, `v1.2.3` and `v1.2.3-rc.1`; `scripts/homebrew-formula.sh` takes `x.y` and `x.y.z` (#1278), and the install scripts take the tag as given (strip the `v`, compare as text, pick assets by suffix); `gitunia update` reads `v0.9` as `0.9.0`, so `v0.9 < v0.10.0` and `v0.9 == v0.9.0` (`ReleaseVersion`, #1299).
 
 ## 1. Before tagging
 
@@ -16,37 +16,43 @@ Tags are three-part from the next release (`v0.10.0`, then `v0.10.1`, ...). Earl
 `git tag v0.10.0` and `git push origin v0.10.0` (agents do this without asking after a run that merged user-visible changes, #1500; otherwise only with the owner's say-so). Never move or delete a pushed tag or a published release: fix forward with the next patch, and ask the owner before deleting a draft. The tag push starts `release.yml`:
 
 1. `check`: validates the tag shape, reuses a green `ci.yml` run for the commit (push to `main` or dispatch), else dispatches one.
-2. `build-x64` (linux-x64, win-x64) and `build-extra` (osx-arm64, linux-arm64, win-arm64): AOT publish with `-p:Version` (osx-arm64 and win-arm64 first run the tests marked `Os=Platform`, linux-arm64 all tests), archive smoke test (`--version`), Linux `.deb`/`.rpm`/Arch install tests in clean containers. A red extra leg does not block the draft.
+2. `build-x64` (linux-x64, win-x64) and `build-extra` (osx-arm64, linux-arm64, win-arm64): AOT publish with `-p:Version` (osx-arm64 and win-arm64 first run the tests marked `Os=Platform`, linux-arm64 all tests), archive smoke test (`--version`), Linux `.deb`/`.rpm` install tests in clean containers. A red extra leg does not block the draft.
 3. `release`: makes a **draft** release with generated notes and writes an overview of the downstream steps to its step summary.
 
 To re-run a real release by hand (the tag must exist; dispatch on the tag): `gh workflow run release.yml --ref v0.10.0 -f tag=v0.10.0 -f dry_run=false`.
 
 ## 3. Review the draft
 
-- Asset list: archive and `.sha256` for every platform you expect (arm64 and osx files are missing when an extra leg was red), `.deb`, `.rpm`, Arch package.
-- A draft without the `osx-arm64` or `linux-arm64` archives makes Homebrew (and probably AUR) fail after publishing: fix the red leg and re-run `release.yml` first, or expect to catch those steps up by hand.
+- Asset list: archive and `.sha256` for every platform you expect (arm64 and osx files are missing when an extra leg was red), `.deb`, `.rpm`.
+- A draft without the `osx-arm64` or `linux-arm64` archives makes Homebrew fail after publishing (and the AUR `gitunia-bin` package cannot update): fix the red leg and re-run `release.yml` first, or expect to catch that up by hand.
 - Read and edit the generated notes; read the `release` job's step summary for what the downstream workflows will do.
-- Tick "pre-release" only for a real pre-release: all three downstream workflows skip those.
+- Tick "pre-release" only for a real pre-release: both downstream workflows skip those.
 
 ## 4. Publish
 
-Publishing the draft triggers three workflows (`release: published`):
+Publishing the draft triggers two workflows (`release: published`):
 
 - `winget.yml`: submits with wingetcreate only when `WINGET_SUBMIT` is `true` and `WINGET_TOKEN` is set, and not while an earlier `Gitunia.Gitunia` PR of the owner is open in winget-pkgs. Otherwise it ends green with a notice and does nothing.
 - `homebrew.yml`: commits `Formula/gitunia.rb` to `Aleksanderis/homebrew-tap` using `HOMEBREW_TAP_TOKEN` (no switch; green notice without the token, red if the tap cannot be cloned).
-- `aur.yml`: pushes `gitunia-bin` using `AUR_SSH_KEY` (no switch; green notice while the key is missing).
 
-Every run that does nothing writes the reason to its job summary. After publishing, read the three runs (`gh run list --workflow winget.yml -L 1`, same for `homebrew.yml` and `aur.yml`).
+Every run that does nothing writes the reason to its job summary. After publishing, read both runs (`gh run list --workflow winget.yml -L 1`, same for `homebrew.yml`).
 
 ## 5. Catch up a downstream step by hand
 
-Manual runs work for a published release and skip the pre-release check, but still need their secret (`WINGET_TOKEN`, `HOMEBREW_TAP_TOKEN`, `AUR_SSH_KEY`).
+Manual runs work for a published release and skip the pre-release check, but still need their secret (`WINGET_TOKEN`, `HOMEBREW_TAP_TOKEN`).
 
 - Homebrew: `gh workflow run homebrew.yml -f version=0.10.0` (version without the `v`: `0.9` or `0.10.0`).
-- AUR: `gh workflow run aur.yml -f version=0.10.0`.
 - winget: `gh workflow run winget.yml -f tag=v0.10.0` (with the `v`). Add `-f force=true` to submit although an earlier PR is still open. A manual run ignores `WINGET_SUBMIT`. A release skipped because of an open PR is not retried, so dispatch it once that PR is merged or closed.
 
 Agents never dispatch the winget workflow and never write to winget-pkgs. An agent publishing a release after a run (#1500) opens a winget PR only through `winget.yml`, and only while the owner has `WINGET_SUBMIT=true`.
+
+## Packagers
+
+The AUR packages `gitunia` and `gitunia-bin` are maintained by the community; we have no step on the AUR. What they need from us:
+
+- Tags and asset names stay stable.
+- Published files are never replaced: the checksums in the AUR and Homebrew depend on them. A re-run of `release.yml` only adds missing files to a published release; never upload over one by hand either.
+- New dependencies (run or build time) and build changes (SDK, publish flags, project paths) are named in the release notes.
 
 ## 6. Afterwards
 

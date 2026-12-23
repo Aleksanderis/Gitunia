@@ -8,9 +8,11 @@ namespace Gitunia.Platform.Updates;
 /// <param name="OtherScriptCopyPath">
 /// The path of a self-updating script install in the script's default folder when it is not this binary, null when there is none.
 /// </param>
+/// <param name="PacmanPackage">The pacman package the files beside the binary point to.</param>
 public sealed record InstallFacts(
     string ExecutablePath,
     string? MarkerText,
     HostSystem System,
     string? OsReleaseText,
-    string? OtherScriptCopyPath = null);
+    string? OtherScriptCopyPath = null,
+    PacmanPackage PacmanPackage = PacmanPackage.Unknown);

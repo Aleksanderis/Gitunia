@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
-# Installs the .deb, .rpm and Arch packages of a release in clean distro containers, runs `gitunia --version`
+# Installs the .deb and .rpm packages of a release in clean distro containers, runs `gitunia --version`
 # (must print the stamped version; git must be there as the declared dependency), removes the package and checks the
 # binary is gone (#1296). Needs docker; plain distro images, nothing is built.
 # Usage: scripts/smoke-packages.sh <dist-dir> <version>   (the packages of the machine's own architecture)
-# Used by the Linux legs of release.yml. Arch Linux publishes an x86_64 image only: on arm64 that package is skipped
-# with a notice.
+# Used by the Linux legs of release.yml.
 set -euo pipefail
 if [ "$#" -ne 2 ]; then echo "usage: $0 <dist-dir> <version>" >&2; exit 2; fi
 dist="$(cd "$1" && pwd)"; version="$2"
 command -v docker >/dev/null || { echo "docker not found" >&2; exit 1; }
 case "$(uname -m)" in
-  x86_64) deb_arch=amd64; rpm_arch=x86_64; arch_arch=x86_64 ;;
-  aarch64|arm64) deb_arch=arm64; rpm_arch=aarch64; arch_arch=aarch64 ;;
+  x86_64) deb_arch=amd64; rpm_arch=x86_64 ;;
+  aarch64|arm64) deb_arch=arm64; rpm_arch=aarch64 ;;
   *) echo "unsupported machine $(uname -m)" >&2; exit 1 ;;
 esac
 failed=0
@@ -31,7 +30,7 @@ if command -v gitunia >/dev/null 2>&1; then echo "gitunia still installed after 
 
 run() { # <label> <image> <package file glob in the dist dir> <install command> <remove command>
   local label="$1" image="$2" glob="$3" install="$4" remove="$5" pkg
-  # nfpm rewrites a pre-release version in each file name differently (`~` in .deb and .rpm, no hyphen in Arch), so
+  # nfpm rewrites a pre-release version in the file name (`~` in .deb and .rpm), so
   # the package is found by glob and the version is checked in what `gitunia --version` prints.
   pkg="$(cd "$dist" && compgen -G "$glob" | head -1 || true)"
   if [ -z "$pkg" ]; then echo "FAIL: $label: no $glob in $dist" >&2; failed=1; return; fi
@@ -47,10 +46,4 @@ for image in ubuntu:24.04 debian:stable; do
 done
 run ".rpm on fedora" fedora:latest "gitunia-*.${rpm_arch}.rpm" \
   'dnf install -y -q "$PKG"' 'dnf remove -y -q gitunia'
-if [ "$arch_arch" = x86_64 ]; then
-  run "Arch package on archlinux" archlinux:latest "gitunia-*-${arch_arch}.pkg.tar.zst" \
-    'pacman -Sy --noconfirm && pacman -U --noconfirm "$PKG"' 'pacman -R --noconfirm gitunia'
-else
-  echo "notice: no archlinux image for $arch_arch, Arch package not installed"
-fi
 exit "$failed"

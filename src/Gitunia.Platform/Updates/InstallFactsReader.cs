@@ -7,6 +7,13 @@ public sealed class InstallFactsReader(string? executablePath = null, string? ho
     private const string ScriptHomeFolder = ".local";
     private const string ScriptHomeSubfolder = "bin";
     private const string OsReleasePath = "/etc/os-release";
+    private const string ParentFolder = "..";
+    private const string ShareFolder = "share";
+    private const string LicenseFolder = "licenses";
+    private const string DocumentationFolder = "doc";
+    private const string LicenseFileName = "LICENSE";
+    private const string SourcePackageName = "gitunia";
+    private const string BinaryPackageName = "gitunia-bin";
 
     private readonly string? _executablePath = executablePath ?? Environment.ProcessPath;
     private readonly string _homeDirectory = homeDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -40,7 +47,27 @@ public sealed class InstallFactsReader(string? executablePath = null, string? ho
             ReadOrNull(Path.Combine(directory, InstallMarker.FileName)),
             system,
             osRelease,
-            FindOtherScriptCopy(executable, system));
+            FindOtherScriptCopy(executable, system),
+            FindPacmanPackage(directory));
+    }
+
+    // The AUR packages put their licence under share/licenses/<name>; our old Arch package used share/doc/gitunia.
+    private static PacmanPackage FindPacmanPackage(string binaryDirectory)
+    {
+        var share = Path.Combine(binaryDirectory, ParentFolder, ShareFolder);
+        if (File.Exists(Path.Combine(share, LicenseFolder, BinaryPackageName, LicenseFileName)))
+        {
+            return PacmanPackage.AurBinary;
+        }
+
+        if (File.Exists(Path.Combine(share, LicenseFolder, SourcePackageName, LicenseFileName)))
+        {
+            return PacmanPackage.AurSource;
+        }
+
+        return File.Exists(Path.Combine(share, DocumentationFolder, SourcePackageName, LicenseFileName))
+            ? PacmanPackage.OldRelease
+            : PacmanPackage.Unknown;
     }
 
     // The script's default folder on Linux and macOS (Windows installs per user and has no second copy to warn about).

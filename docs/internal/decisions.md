@@ -225,7 +225,7 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 
 **Architecture:** The shell is composed in stages and cycles are cut with shared state objects (#988). `TuiApplication` only runs `ShellComposition`; the runner and the shell effects need each other, so the open tabs' sessions live in a `TabSessionRegistry` both read, and a refresh that a handler or the shell asks for goes through the new `TabRefreshRequested` command and `RefreshTabEffect(Announce)` instead of a call on the runner. The overlay cover pushes "an overlay is open" into a `MouseGate` the widgets read, because the widgets are built before the overlays. Considered and rejected: a late-bound shell effects object or `Lazy`/delegate wiring (the rule against late wiring would hold only in the letter).
 
-**Process:** AUR package `gitunia-bin` (#944): template `packaging/aur/PKGBUILD.in`, filled by `packaging/aur/update.sh` (version plus the SHA-256 of the linux-x64 and linux-arm64 `.tar.gz` from their `.sha256` assets; x86_64 and aarch64 via `source_<arch>`), run by its own workflow `.github/workflows/aur.yml` in an Arch container when a non-pre-release is published (`ci.yml` only drafts releases, and a draft triggers nothing). Installs `/usr/bin/gitunia` and the licence; `depends=git`. Owner steps: AUR account, register `gitunia-bin`, repo secret `AUR_SSH_KEY`. Why: publishing is the owner's moment, and `.SRCINFO` needs `makepkg`.
+
 ## 2026-11-02
 
 **Git layer:** Blame reads the lines and the blame separately: `cat-file blob` (or the working tree file) for the text, `blame --incremental` for the commits. `--porcelain` prints only when the whole blame is done, so the incremental form is the only one that lets a 50k-line file show its lines at once.
@@ -378,3 +378,7 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 **Testing:** Every test class is marked logic (`Os=Independent`, Linux only) or platform (`Os=Platform`, every system), and an unmarked class fails its project (#1607, owner). Real git that only feeds our logic is logic. Supersedes the "unmarked means it runs on Windows" default of #637.
 
 **Process:** `release.yml` also reuses a green `push` run of `ci.yml` on `main` (#1607, owner): such a run does everything an `all` dispatch does, and the `check` job requires the AOT publish step of both x64 legs to have run. Supersedes the dispatch-only part of the #1295 entry.
+
+## 2026-12-23
+
+**Process:** The AUR packages `gitunia` (from source) and `gitunia-bin` (release binary) are maintained by the community (#1612, owner). Our AUR automation and our own Arch `.pkg.tar.zst` are removed; supersedes the `gitunia-bin` AUR entry (#944, archived), the Arch part of the Linux packages entry (#942, #966), the AUR part of #1279 and #1297, and the pacman advice of #1291 and #1473. Why: our job could not push to packages we do not own, and our Arch package never updated itself and had the same name as the AUR one. A published release only gets missing files, never replaced ones, because packagers pin checksums.

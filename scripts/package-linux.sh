@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the .deb, .rpm and Arch .pkg.tar.zst packages (plus .sha256 files) from the AOT binary with nfpm.
+# Builds the .deb and .rpm packages (plus .sha256 files) from the AOT binary with nfpm.
 # Usage: scripts/package-linux.sh <publish-dir> <version> <out-dir> [amd64|arm64]   (default amd64; run from the repository root; needs nfpm on PATH)
 # Used by the linux-x64 and linux-arm64 legs of release.yml (#942, #1247, #1295).
 set -euo pipefail
@@ -20,11 +20,11 @@ export VERSION="$version" ARCH="$arch"
 BINARY="$(cd "$src" && pwd)/gitunia"
 export BINARY
 
-for format in deb rpm archlinux; do
+for format in deb rpm; do
   nfpm package --config scripts/nfpm.yaml --packager "$format" --target "$out"
 done
 
-for f in "$out"/*.deb "$out"/*.rpm "$out"/*.pkg.tar.zst; do
+for f in "$out"/*.deb "$out"/*.rpm; do
   name="$(basename "$f")"
   (cd "$out" && sha256sum "$name" > "$name.sha256")
   echo "$f"

@@ -18,8 +18,17 @@ public sealed class UpdateCommand(ReleaseClient client, ExecutableSwapper swappe
     /// <summary>Runs the command and returns its exit code (<see cref="UpdateExitCode"/>). Never throws but for cancellation.</summary>
     public async Task<int> RunAsync(UpdateRequest request, CancellationToken cancellationToken)
     {
+        var route = request.Facts is null ? InstallRoute.Unknown : InstallRouteDetector.Detect(request.Facts);
         if (!ReleaseVersion.TryParse(request.CurrentVersion, out var current) || current.IsDevelopmentBuild)
         {
+            // The AUR package built from source carries no version, and it is updated by pacman like any other copy.
+            if (route == InstallRoute.Pacman && !request.CheckOnly)
+            {
+                await ExplainPacmanUpdateAsync(request.Facts);
+
+                return UpdateExitCode.Success;
+            }
+
             await output.WriteLineAsync($"gitunia update: this is a development build ({request.CurrentVersion}), not a release.");
 
             return UpdateExitCode.Failed;
@@ -51,7 +60,6 @@ public sealed class UpdateCommand(ReleaseClient client, ExecutableSwapper swappe
             return UpdateExitCode.UpdateAvailable;
         }
 
-        var route = request.Facts is null ? InstallRoute.Unknown : InstallRouteDetector.Detect(request.Facts);
         if (route != InstallRoute.Script || request.Facts is null)
         {
             await ExplainManualUpdateAsync(route, request, latest);
@@ -64,6 +72,13 @@ public sealed class UpdateCommand(ReleaseClient client, ExecutableSwapper swappe
 
     private async Task ExplainManualUpdateAsync(InstallRoute route, UpdateRequest request, ReleaseInfo latest)
     {
+        if (route == InstallRoute.Pacman)
+        {
+            await ExplainPacmanUpdateAsync(request.Facts);
+
+            return;
+        }
+
         var command = UpdateAdvice.CommandFor(route);
         if (command is not null)
         {
@@ -83,10 +98,27 @@ public sealed class UpdateCommand(ReleaseClient client, ExecutableSwapper swappe
         await output.WriteLineAsync($"Download it, unpack it and replace gitunia yourself: {download}");
     }
 
+    // Pacman copies come from the AUR (or from our old Arch package), so our install script is not named as a way to update.
+    private async Task ExplainPacmanUpdateAsync(InstallFacts? facts)
+    {
+        await WriteOtherCopyAdviceAsync(InstallRoute.Pacman, facts);
+        if (facts?.PacmanPackage == PacmanPackage.OldRelease)
+        {
+            await output.WriteLineAsync("This copy is our old Arch package, which is no longer published. Switch to the community AUR package:");
+            await output.WriteLineAsync($"  {UpdateAdvice.RemovePackageCommandFor(InstallRoute.Pacman, facts.PacmanPackage)}");
+            await output.WriteLineAsync($"  {UpdateAdvice.AurInstallCommand}");
+
+            return;
+        }
+
+        await output.WriteLineAsync("This copy was installed with pacman. Update it with your AUR helper, or the way you installed it, for example:");
+        await output.WriteLineAsync($"  {UpdateAdvice.PacmanUpdateCommand}");
+    }
+
     // The self-updating copy exists but the shell started this one: say so first, then how to make the shell pick the other.
     private async Task WriteOtherCopyAdviceAsync(InstallRoute route, InstallFacts? facts)
     {
-        var remove = UpdateAdvice.RemovePackageCommandFor(route);
+        var remove = facts is null ? null : UpdateAdvice.RemovePackageCommandFor(route, facts.PacmanPackage);
         if (remove is null || facts?.OtherScriptCopyPath is not { } other)
         {
             return;
