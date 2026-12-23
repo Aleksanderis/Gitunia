@@ -207,7 +207,7 @@ public class StashEffectHandlerTests
     private static async Task<AppCommand> RunWithTokenAsync(StashEffect effect, CancellationToken cancellationToken)
     {
         var dispatcher = new RecordingDispatcher();
-        new StashEffectHandler(TestGit.Services.StashWriter, dispatcher).Handle(effect, cancellationToken);
+        new StashEffectHandler(TestGit.Services.StashWriter, dispatcher, new ShutdownTasks()).Handle(effect, cancellationToken);
 
         return await dispatcher.NextAsync(TestContext.Current.CancellationToken);
     }

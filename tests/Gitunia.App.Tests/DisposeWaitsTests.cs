@@ -119,8 +119,7 @@ public class DisposeWaitsTests
         Assert.Equal(1, details.WoundDownCount);
     }
 
-    // The effects that run through EffectWork: the conflict editor's read stands for them, and EffectWork.Start requires
-    // the tracker (#1619).
+    // One of the effects that run through EffectWork; the handlers cannot be built without a tracker (#1619).
     [Fact]
     public async Task GivenAConflictReadInFlight_WhenTheRunnerIsDisposed_ThenItWaitsForTheCancelledRead()
     {
@@ -596,14 +595,6 @@ public class DisposeWaitsTests
     // Plays a read whose process takes a while to die: it blocks until cancelled, then needs time to wind down.
     private sealed class BlockingReader : IStatusReader, IBlameReader, ICommitDetailsReader, IIssueTrackerReader, IDiffReader, ICommitTreeReader, IBlobReader, IFileHistoryReader, ICommitWriter, IIndexWriter, IRemoteWriter, IRepositoryCreator, IWorkingTreeDiscarder, IConflictReader, IDisposable
     {
-
-        async Task<ConflictReadResult> IConflictReader.ReadAsync(RepositoryLocation location, string path, CancellationToken cancellationToken)
-        {
-            await BlockAsync(cancellationToken);
-
-            throw new InvalidOperationException("unreachable");
-        }
-
         private readonly SemaphoreSlim _started = new(0);
         private int _woundDown;
 
@@ -622,6 +613,16 @@ public class DisposeWaitsTests
             }
 
             return true;
+        }
+
+        async Task<ConflictReadResult> IConflictReader.ReadAsync(
+            RepositoryLocation location,
+            string path,
+            CancellationToken cancellationToken)
+        {
+            await BlockAsync(cancellationToken);
+
+            throw new InvalidOperationException("unreachable");
         }
 
         public async Task<StatusSnapshot> ReadStatusAsync(RepositoryLocation location, bool includeIgnored, UntrackedFilesMode untrackedFiles, CancellationToken cancellationToken)

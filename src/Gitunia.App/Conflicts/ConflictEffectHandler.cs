@@ -21,10 +21,8 @@ public sealed class ConflictEffectHandler(
     IConflictWriter writer,
     IConflictRecreator recreator,
     IDispatcher dispatcher,
-    ShutdownTasks? tasks = null)
+    ShutdownTasks tasks)
 {
-    private readonly ShutdownTasks _tasks = tasks ?? new ShutdownTasks();
-
     /// <summary>Starts the effect and returns at once; the result arrives through the dispatcher.</summary>
     /// <param name="effect">What to do.</param>
     /// <param name="cancellationToken">Ends the work when the tab closes.</param>
@@ -69,7 +67,7 @@ public sealed class ConflictEffectHandler(
             work,
             () => new ConflictOperationCancelled(effect.TabId),
             exception => Failure(effect, exception),
-            _tasks,
+            tasks,
             token);
 
     private async Task<ConflictCommand> ReadAsync(ReadConflictEffect effect, CancellationToken token)

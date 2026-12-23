@@ -1469,7 +1469,8 @@ public class ConflictEditorInputTests
                 new ConflictReader(Runner),
                 new ConflictWriter(),
                 recreator ?? new ConflictRecreator(Runner),
-                _host);
+                _host,
+                new ShutdownTasks());
             Controller = new ConflictFacade(this, _host, new ConflictEditorInput(_host, GraphGlyphSet.Unicode));
             _host.EffectRaised += Route;
             _host.Dispatch(new ScreenResizedCommand(new ScreenExtent(_screen.Width, _screen.Height), Now));

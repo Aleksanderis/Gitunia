@@ -19,10 +19,8 @@ public sealed class RebaseEditorEffectHandler(
     IInteractiveRebaseWriter writer,
     ICommitDetailsReader details,
     IDispatcher dispatcher,
-    ShutdownTasks? tasks = null)
+    ShutdownTasks tasks)
 {
-    private readonly ShutdownTasks _tasks = tasks ?? new ShutdownTasks();
-
     /// <summary>Starts the effect and returns at once; the result arrives through the dispatcher.</summary>
     public void Handle(RebaseEditorEffect effect, CancellationToken cancellationToken)
     {
@@ -31,7 +29,7 @@ public sealed class RebaseEditorEffectHandler(
             token => WorkAsync(effect, token),
             () => Cancelled(effect),
             exception => Failed(effect, exception),
-            _tasks,
+            tasks,
             cancellationToken);
     }
 

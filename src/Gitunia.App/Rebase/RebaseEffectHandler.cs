@@ -12,10 +12,12 @@ namespace Gitunia.App.Rebase;
 /// <param name="rebase">Counts the merges and runs the rebase onto a commit.</param>
 /// <param name="quick">Plans and runs fixup, reword and drop.</param>
 /// <param name="dispatcher">Where the result commands go.</param>
-public sealed class RebaseEffectHandler(IRebaseWriter rebase, IQuickRebaseWriter quick, IDispatcher dispatcher, ShutdownTasks? tasks = null)
+public sealed class RebaseEffectHandler(
+    IRebaseWriter rebase,
+    IQuickRebaseWriter quick,
+    IDispatcher dispatcher,
+    ShutdownTasks tasks)
 {
-    private readonly ShutdownTasks _tasks = tasks ?? new ShutdownTasks();
-
     /// <summary>Starts the effect and returns at once; the result arrives through the dispatcher.</summary>
     public void Handle(RebaseEffect effect, CancellationToken cancellationToken)
     {
@@ -24,7 +26,7 @@ public sealed class RebaseEffectHandler(IRebaseWriter rebase, IQuickRebaseWriter
             token => WorkAsync(effect, token),
             () => new RebaseCancelled(effect.TabId),
             exception => Failure(effect, FailureText.Reason(exception)),
-            _tasks,
+            tasks,
             cancellationToken);
     }
 

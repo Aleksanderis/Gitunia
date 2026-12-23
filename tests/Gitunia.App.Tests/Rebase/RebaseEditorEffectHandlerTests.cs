@@ -309,7 +309,7 @@ public class RebaseEditorEffectHandlerTests
             new SequenceEditorCommand(["cp"]),
             environment);
         var dispatcher = new RecordingDispatcher();
-        new RebaseEditorEffectHandler(interactive, new CommitDetailsReader(runner), dispatcher)
+        new RebaseEditorEffectHandler(interactive, new CommitDetailsReader(runner), dispatcher, new ShutdownTasks())
             .Handle(effect, cancellation.Token);
 
         return await dispatcher.NextAsync(TestContext.Current.CancellationToken);

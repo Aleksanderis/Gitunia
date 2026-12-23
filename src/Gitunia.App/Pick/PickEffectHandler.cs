@@ -12,10 +12,12 @@ namespace Gitunia.App.Pick;
 /// <param name="writer">Runs the cherry-pick or revert.</param>
 /// <param name="reader">Reads the commits before anything runs.</param>
 /// <param name="dispatcher">Where the result commands go.</param>
-public sealed class PickEffectHandler(IPickWriter writer, IPickCommitReader reader, IDispatcher dispatcher, ShutdownTasks? tasks = null)
+public sealed class PickEffectHandler(
+    IPickWriter writer,
+    IPickCommitReader reader,
+    IDispatcher dispatcher,
+    ShutdownTasks tasks)
 {
-    private readonly ShutdownTasks _tasks = tasks ?? new ShutdownTasks();
-
     /// <summary>Starts the effect and returns at once; the result arrives through the dispatcher.</summary>
     public void Handle(PickEffect effect, CancellationToken cancellationToken)
     {
@@ -24,7 +26,7 @@ public sealed class PickEffectHandler(IPickWriter writer, IPickCommitReader read
             token => WorkAsync(effect, token),
             () => new PickCancelled(effect.TabId),
             exception => Failure(effect, FailureText.Reason(exception)),
-            _tasks,
+            tasks,
             cancellationToken);
     }
 

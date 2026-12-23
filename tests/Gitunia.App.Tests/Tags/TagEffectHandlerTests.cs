@@ -208,7 +208,7 @@ public class TagEffectHandlerTests
         CancellationToken cancellationToken)
     {
         var dispatcher = new RecordingDispatcher();
-        new TagEffectHandler(writer ?? TestGit.Services.Tags, dispatcher).Handle(effect, cancellationToken);
+        new TagEffectHandler(writer ?? TestGit.Services.Tags, dispatcher, new ShutdownTasks()).Handle(effect, cancellationToken);
 
         return await dispatcher.NextAsync(TestContext.Current.CancellationToken);
     }

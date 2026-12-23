@@ -19,12 +19,13 @@ public sealed class IntegrationEffectHandler(
     ResetWork reset,
     MergeWork merge,
     OperationWork operations,
-    ShutdownTasks? tasks = null)
+    ShutdownTasks tasks)
 {
-    private readonly ShutdownTasks _tasks = tasks ?? new ShutdownTasks();
-
     /// <summary>The handler over the real services.</summary>
-    public static IntegrationEffectHandler Create(GitServices services, IDispatcher dispatcher, ShutdownTasks? tasks = null) =>
+    public static IntegrationEffectHandler Create(
+        GitServices services,
+        IDispatcher dispatcher,
+        ShutdownTasks tasks) =>
         new(
             dispatcher,
             new ResetWork(services.Reset, services.Status, new RepositoryOperationDetector()),
@@ -40,7 +41,7 @@ public sealed class IntegrationEffectHandler(
             token => PerformAsync(effect, token),
             () => new IntegrationCancelled(effect.TabId),
             exception => WithOutput(Failure(effect, FailureText.Reason(exception)), effect, exception),
-            _tasks,
+            tasks,
             cancellationToken);
     }
 

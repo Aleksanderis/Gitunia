@@ -100,7 +100,7 @@ public class ReflogEffectHandlerTests
         CancellationToken cancellationToken)
     {
         var dispatcher = new RecordingDispatcher();
-        new ReflogEffectHandler(reader ?? TestGit.Services.Reflog, dispatcher).Handle(effect, cancellationToken);
+        new ReflogEffectHandler(reader ?? TestGit.Services.Reflog, dispatcher, new ShutdownTasks()).Handle(effect, cancellationToken);
 
         return await dispatcher.NextAsync(TestContext.Current.CancellationToken);
     }

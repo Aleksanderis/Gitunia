@@ -304,7 +304,9 @@ public sealed partial class EffectRunner<TSession> : IDisposable, ITabSessions, 
         _directoryWatching.Dispose();
         _shutdown.Cancel();
 
-        // The refreshes, the graph loads, the issue links, blame, the staging, discard, commit, branch, stash, remote, tag, pick, rebase, conflict, sync, worktree, creation, picker and settings work and the stores may still run git or file calls in the repositories: cancel all,
+        // The refreshes, the graph loads, the issue links, blame, the staging, discard, commit, branch, stash, remote, tag,
+        // pick, rebase, conflict, sync, worktree, creation, picker and settings work and the stores may still run git or
+        // file calls in the repositories: cancel all,
         // then wait for them within one shared bound.
         _cancellation.CancelAll();
         foreach (var session in _sessions.Values)

@@ -425,7 +425,7 @@ public class IntegrationEffectHandlerTests
         CancellationToken cancellationToken)
     {
         var dispatcher = new RecordingDispatcher();
-        IntegrationEffectHandler.Create(TestGit.Services, dispatcher).Handle(effect, cancellationToken);
+        IntegrationEffectHandler.Create(TestGit.Services, dispatcher, new ShutdownTasks()).Handle(effect, cancellationToken);
 
         return await dispatcher.NextAsync(TestContext.Current.CancellationToken);
     }

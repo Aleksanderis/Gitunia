@@ -349,8 +349,9 @@ public sealed class GitRunner
         await WaitUntilGoneAsync(process).ConfigureAwait(false);
     }
 
-    // Not WaitForExitAsync: on Windows that returns as soon as the exit code is set, when the process can still hold its
-    // handles. Only the blocking wait waits for the process itself, so it runs on the pool unless the process is gone.
+    // Not WaitForExitAsync: on Windows that returns as soon as the exit code is set, when the process can still hold
+    // its handles. Only the blocking wait waits for the process itself, so it runs on the pool unless the process is
+    // gone.
     private static async ValueTask WaitUntilGoneAsync(Process process)
     {
         if (!process.WaitForExit(TimeSpan.Zero))

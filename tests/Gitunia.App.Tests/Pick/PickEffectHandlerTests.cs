@@ -236,7 +236,7 @@ public class PickEffectHandlerTests
     private static async Task<AppCommand> RunWithTokenAsync(PickEffect effect, CancellationToken cancellationToken)
     {
         var dispatcher = new RecordingDispatcher();
-        new PickEffectHandler(TestGit.Services.Pick, TestGit.Services.PickCommits, dispatcher)
+        new PickEffectHandler(TestGit.Services.Pick, TestGit.Services.PickCommits, dispatcher, new ShutdownTasks())
             .Handle(effect, cancellationToken);
 
         return await dispatcher.NextAsync(TestContext.Current.CancellationToken);

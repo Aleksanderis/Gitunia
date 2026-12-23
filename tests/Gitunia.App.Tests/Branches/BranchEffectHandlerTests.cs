@@ -351,7 +351,7 @@ public class BranchEffectHandlerTests
     private static async Task<AppCommand> RunWithTokenAsync(BranchEffect effect, CancellationToken cancellationToken)
     {
         var dispatcher = new RecordingDispatcher();
-        new BranchEffectHandler(TestGit.Services.Branches, dispatcher).Handle(effect, cancellationToken);
+        new BranchEffectHandler(TestGit.Services.Branches, dispatcher, new ShutdownTasks()).Handle(effect, cancellationToken);
 
         return await dispatcher.NextAsync(TestContext.Current.CancellationToken);
     }

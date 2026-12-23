@@ -282,7 +282,7 @@ public class RebaseEffectHandlerTests
             new SequenceEditorCommand(["cp"]),
             _ => null);
         var dispatcher = new RecordingDispatcher();
-        new RebaseEffectHandler(TestGit.Services.Rebase, new QuickRebaseWriter(runner, interactive), dispatcher)
+        new RebaseEffectHandler(TestGit.Services.Rebase, new QuickRebaseWriter(runner, interactive), dispatcher, new ShutdownTasks())
             .Handle(effect, cancellationToken);
 
         return await dispatcher.NextAsync(TestContext.Current.CancellationToken);

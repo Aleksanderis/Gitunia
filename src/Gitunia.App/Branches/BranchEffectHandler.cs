@@ -13,10 +13,8 @@ namespace Gitunia.App.Branches;
 /// </summary>
 /// <param name="writer">Runs the branch commands.</param>
 /// <param name="dispatcher">Where the result commands go.</param>
-public sealed class BranchEffectHandler(IBranchWriter writer, IDispatcher dispatcher, ShutdownTasks? tasks = null)
+public sealed class BranchEffectHandler(IBranchWriter writer, IDispatcher dispatcher, ShutdownTasks tasks)
 {
-    private readonly ShutdownTasks _tasks = tasks ?? new ShutdownTasks();
-
     /// <summary>Starts the effect and returns at once; the result arrives through the dispatcher.</summary>
     public void Handle(BranchEffect effect, CancellationToken cancellationToken)
     {
@@ -27,7 +25,7 @@ public sealed class BranchEffectHandler(IBranchWriter writer, IDispatcher dispat
             exception => new BranchOperationFailed(
                 effect.TabId,
                 $"{FailureOf(effect)}: {FailureText.Reason(exception)}"),
-            _tasks,
+            tasks,
             cancellationToken);
     }
 
