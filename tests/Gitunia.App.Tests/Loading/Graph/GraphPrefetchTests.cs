@@ -136,13 +136,13 @@ public sealed class GraphPrefetchTests : IDisposable
     }
 
     [Fact]
-    public async Task GivenAReadWaitingForItsConsumer_WhenDiscarding_ThenTheStreamIsEndedNotOnlyCancelled()
+    public async Task GivenAYieldingReadNobodyTakes_WhenDiscarding_ThenTheStreamIsEndedNotOnlyCancelled()
     {
         var log = new SlowEndingCommitLog();
         using var prefetch = new GraphPrefetch(new GraphLoader(log));
         var location = FakeStatusReader.LocationOf("suspended");
         prefetch.Start(Path.GetTempPath());
-        await log.Suspended.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
+        await log.Yielding.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
 
         prefetch.Discard();
 
@@ -153,14 +153,14 @@ public sealed class GraphPrefetchTests : IDisposable
     }
 
     [Fact]
-    public async Task GivenAReadWaitingForItsConsumer_WhenItExpires_ThenTheStreamIsEnded()
+    public async Task GivenAYieldingReadNobodyTakes_WhenItExpires_ThenTheStreamIsEnded()
     {
         var log = new SlowEndingCommitLog();
         var clock = new ManualClock();
         var expiry = TimeSpan.FromSeconds(10);
         using var prefetch = new GraphPrefetch(new GraphLoader(log), expiry, clock);
         prefetch.Start(Path.GetTempPath());
-        await log.Suspended.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
+        await log.Yielding.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
         log.Exit.SetResult();
 
         clock.Advance(expiry);
@@ -182,7 +182,7 @@ public sealed class GraphPrefetchTests : IDisposable
 
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public TaskCompletionSource Suspended { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Yielding { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TaskCompletionSource Exit { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -205,8 +205,9 @@ public sealed class GraphPrefetchTests : IDisposable
 
                 foreach (var commit in _commits.Commits)
                 {
-                    // From the first commit on: the loader hands out its first batch by size or by age, then stops asking.
-                    Suspended.TrySetResult();
+                    // The stream yields from here on: the loader takes one batch (by size or by age) and stops asking, at
+                    // once or a moment after this signal.
+                    Yielding.TrySetResult();
                     yield return commit;
                 }
             }
