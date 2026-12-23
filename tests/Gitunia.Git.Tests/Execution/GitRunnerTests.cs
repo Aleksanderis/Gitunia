@@ -12,6 +12,8 @@ public class GitRunnerTests
 {
     private const int GitFatalExitCode = 128;
 
+    private static readonly string[] BigDiff = ["diff", "--no-index", "empty.txt", "big.txt"];
+
     private static readonly string AnyDirectory = Path.GetTempPath();
 
     // The runner's timer also covers process start-up, which can exceed a few hundred ms under CPU load; the fake must have recorded its id before the kill.
@@ -311,6 +313,67 @@ public class GitRunnerTests
         await AssertNeverMarkedAsync(marker);
     }
 
+    // git -C makes the directory git's working directory, which Windows does not let go until the killed process has ended.
+    [Fact]
+    public async Task GivenAStreamingGitInADirectory_WhenCancelled_ThenTheDirectoryCanBeRemovedAtOnce()
+    {
+        var directory = await DirectoryWithABigDiffAsync();
+        using var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            // The first chunk leaves git blocked on a full pipe.
+            await foreach (var unused in IsolatedGit.CreateRunner().StreamAsync(directory, BigDiff, cancellationToken: source.Token))
+            {
+                await source.CancelAsync();
+            }
+        });
+
+        Directory.Delete(directory, recursive: true);
+    }
+
+    [Fact]
+    public async Task GivenARunningGitInADirectory_WhenCancelled_ThenTheDirectoryCanBeRemovedAtOnce()
+    {
+        var directory = await DirectoryWithABigDiffAsync();
+        using var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        // The first trace line comes before git has read the files, so it is still running when cancelled.
+        var options = new GitRunOptions(
+            Environment: new Dictionary<string, string?> { ["GIT_TRACE"] = "1" },
+            OnStandardErrorLine: _ => source.Cancel());
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => IsolatedGit.CreateRunner().RunAsync(directory, BigDiff, options, source.Token));
+
+        Directory.Delete(directory, recursive: true);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GivenACancelledToken_WhenCallingGit_ThenNoProcessStarts(bool isStreaming)
+    {
+        var runner = IsolatedGit.CreateRunner();
+        var cancelled = new CancellationToken(canceled: true);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            if (!isStreaming)
+            {
+                await runner.RunAsync(AnyDirectory, ["status"], cancellationToken: cancelled);
+
+                return;
+            }
+
+            await foreach (var unused in runner.StreamAsync(AnyDirectory, ["log"], cancellationToken: cancelled))
+            {
+                Assert.Fail("No output is expected.");
+            }
+        });
+
+        Assert.Equal(0, runner.StartedCount);
+    }
+
     [Fact]
     public async Task GivenSlowConsumer_WhenHandlingChunkLongerThanTimeout_ThenNoTimeout()
     {
@@ -520,6 +583,16 @@ public class GitRunnerTests
     }
 
     private static GitRunner RunnerFor(FakeGitExecutable fake) => new(new GitRunnerOptions(fake.ExecutablePath));
+
+    // Larger than a pipe buffer; no repository, so nothing in the directory is read-only.
+    private static async Task<string> DirectoryWithABigDiffAsync()
+    {
+        var directory = Directory.CreateTempSubdirectory("gitunia-killed-").FullName;
+        await File.WriteAllTextAsync(Path.Combine(directory, "big.txt"), new string('\n', 4 * 1024 * 1024), TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(directory, "empty.txt"), string.Empty, TestContext.Current.CancellationToken);
+
+        return directory;
+    }
 
     private static string MarkerPath() => Path.Combine(Path.GetTempPath(), $"gitunia-marker-{Guid.NewGuid().ToString("N")}");
 

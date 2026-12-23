@@ -11,9 +11,9 @@ namespace Gitunia.App.Loading.Graph;
 /// The read of the refs of the commits that carry one, started together with a log read: the layout needs the branch
 /// names for the colours of its lanes. A failure of this read must not stop the graph from loading, so it ends in a
 /// null result and the lanes are coloured by their first commit. Disposing cancels a read that is still running (the
-/// log read failed or the consumer stopped early).
+/// log read failed or the consumer stopped early) and ends when it has, so no git of it outlives the log read.
 /// </summary>
-public sealed class BranchTipRead : IDisposable
+public sealed class BranchTipRead : IAsyncDisposable
 {
     private readonly CancellationTokenSource _cancellation;
     private readonly int _colorCount;
@@ -50,9 +50,12 @@ public sealed class BranchTipRead : IDisposable
         return new GraphLayoutBuilder(tips, _colorCount, BranchColors.ExtraNamesOf(decorations));
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        _cancellation.Cancel();
+        await _cancellation.CancelAsync().ConfigureAwait(false);
+
+        // Cancelled or failed, the outcome no longer matters here.
+        await ((Task)Decorations).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         _cancellation.Dispose();
     }
 

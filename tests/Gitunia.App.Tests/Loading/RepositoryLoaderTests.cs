@@ -16,7 +16,9 @@ using Gitunia.Git.Execution.Exceptions;
 using Gitunia.Git.Refs;
 using Gitunia.Git.Worktrees;
 using Gitunia.Git.Refs.Models;
+using Gitunia.Git.Stash;
 using Gitunia.Git.Repositories.Models;
+using Gitunia.Git.Status;
 using Gitunia.Git.Status.Models;
 using Xunit;
 
@@ -354,6 +356,60 @@ public class RepositoryLoaderTests
         Assert.Equal(3, harness.Session.Graph.Count);
     }
 
+    // The shutdown waits for the load, so the load must not end while one of its reads still runs git.
+    [Fact]
+    public async Task GivenHeadReadFails_WhenTheStatusReadStillRuns_ThenTheLoadEndsOnlyWithIt()
+    {
+        using var harness = new Harness();
+        harness.CommitLog.AddOnTop("root");
+        harness.Refs.HeadFailure = new GitException("boom");
+        var pending = new TaskCompletionSource<StatusSnapshot>();
+        var graphLoader = new GraphLoader(harness.CommitLog);
+        using var loader = new RepositoryLoader(
+            harness.Refs,
+            new PendingStatusReader(pending.Task),
+            graphLoader,
+            new SidebarDataLoader(harness.Refs, harness.Stashes));
+
+        var load = loader.RunAsync(harness.Location, harness.Session, harness.Host, harness.Statuses, InlineUi.Instance, harness.Session.Cancellation.Token);
+
+        Assert.False(load.IsCompleted);
+        pending.SetCanceled(TestContext.Current.CancellationToken);
+        await load;
+    }
+
+    // Not a git failure, so the failing part itself does not catch it: the load still has to wait for the other part.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GivenOnePartFailsUnexpectedly_WhenTheOtherStillRuns_ThenTheLoadEndsOnlyWithIt(bool metadataFails)
+    {
+        using var harness = new Harness();
+        harness.CommitLog.AddOnTop("root");
+        var failure = new IOException("boom");
+        var pending = new TaskCompletionSource<ParseResult<StashEntry>>();
+        if (metadataFails)
+        {
+            harness.Refs.HeadFailure = failure;
+        }
+        else
+        {
+            harness.Refs.WorktreesFailure = failure;
+        }
+
+        using var loader = new RepositoryLoader(
+            harness.Refs,
+            harness.Status,
+            new GraphLoader(harness.CommitLog),
+            new SidebarDataLoader(harness.Refs, new PendingStashReader(pending.Task)));
+
+        var load = loader.RunAsync(harness.Location, harness.Session, harness.Host, harness.Statuses, InlineUi.Instance, harness.Session.Cancellation.Token);
+
+        Assert.False(load.IsCompleted);
+        pending.SetCanceled(TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<IOException>(() => load);
+    }
+
     private static void AddCommits(Harness harness, int count)
     {
         for (var number = 1; number <= count; number++)
@@ -432,6 +488,18 @@ public class RepositoryLoaderTests
         private void OnExpandRequested()
         {
         }
+    }
+
+    private sealed class PendingStatusReader(Task<StatusSnapshot> status) : IStatusReader
+    {
+        public Task<StatusSnapshot> ReadStatusAsync(RepositoryLocation location, bool includeIgnored, UntrackedFilesMode untrackedFiles, CancellationToken cancellationToken) =>
+            status;
+    }
+
+    private sealed class PendingStashReader(Task<ParseResult<StashEntry>> stashes) : IStashReader
+    {
+        public Task<ParseResult<StashEntry>> ReadStashesAsync(RepositoryLocation location, CancellationToken cancellationToken) =>
+            stashes;
     }
 
     // Notes when a ref read starts, then reads from the fake.

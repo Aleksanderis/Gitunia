@@ -30,6 +30,9 @@ public sealed class GitRunner
     // Absolute bound after the exit for RunAsync, for a background child that keeps writing so the grace never lapses.
     private static readonly TimeSpan PostExitLimit = TimeSpan.FromSeconds(5);
 
+    // Bounds the wait for a killed or exiting process to be gone.
+    private static readonly TimeSpan GoneLimit = TimeSpan.FromSeconds(5);
+
     // The most the cut waits for a busy thread pool to start a queued read (see DrainingReader).
     private static readonly TimeSpan PoolDeferralLimit = TimeSpan.FromSeconds(2);
 
@@ -224,12 +227,27 @@ public sealed class GitRunner
         return process;
     }
 
+    // The check is made when the pool gets to the start, not when the call was made: after a long queue a cancelled call
+    // (a tab closed, the shutdown) must not start git in a repository nobody waits for any more (#1619).
+    private Task<Process> StartOnPoolAsync(
+        IReadOnlyList<string> arguments,
+        GitRunOptions runOptions,
+        CancellationToken cancellationToken) =>
+        Task.Run(
+            () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                return Start(arguments, runOptions);
+            },
+            CancellationToken.None);
+
     private async Task<GitResult> RunCoreAsync(IReadOnlyList<string> arguments, GitRunOptions runOptions, CancellationToken cancellationToken)
     {
         var timeout = runOptions.Timeout ?? _options.EffectiveTimeout;
         using var timeoutSource = new CancellationTokenSource(timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource.Token);
-        using var process = await Task.Run(() => Start(arguments, runOptions), CancellationToken.None).ConfigureAwait(false);
+        using var process = await StartOnPoolAsync(arguments, runOptions, cancellationToken).ConfigureAwait(false);
         try
         {
             using var drainSource = CancellationTokenSource.CreateLinkedTokenSource(linked.Token);
@@ -252,6 +270,7 @@ public sealed class GitRunner
             await exitTask.ConfigureAwait(false);
             await watchSource.CancelAsync().ConfigureAwait(false);
             await watchTask.ConfigureAwait(false);
+            await WaitUntilGoneAsync(process).ConfigureAwait(false);
             if (!IsAccepted(process.ExitCode, runOptions))
             {
                 throw new GitCommandFailedException(arguments, process.ExitCode, error, Encoding.UTF8.GetString(output));
@@ -261,12 +280,12 @@ public sealed class GitRunner
         }
         catch (OperationCanceledException) when (timeoutSource.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
-            ProcessKiller.KillQuietly(process);
+            await KillAndWaitAsync(process).ConfigureAwait(false);
             throw new GitTimeoutException(arguments, timeout);
         }
         catch
         {
-            ProcessKiller.KillQuietly(process);
+            await KillAndWaitAsync(process).ConfigureAwait(false);
             throw;
         }
     }
@@ -279,7 +298,7 @@ public sealed class GitRunner
         var timeout = runOptions.Timeout ?? _options.EffectiveTimeout;
         using var timeoutSource = new CancellationTokenSource(Timeout.InfiniteTimeSpan);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource.Token);
-        using var process = await Task.Run(() => Start(arguments, runOptions), CancellationToken.None).ConfigureAwait(false);
+        using var process = await StartOnPoolAsync(arguments, runOptions, cancellationToken).ConfigureAwait(false);
         using var drainSource = CancellationTokenSource.CreateLinkedTokenSource(linked.Token);
         using var watchSource = CancellationTokenSource.CreateLinkedTokenSource(linked.Token);
         var watchTask = CutReadersAfterExitAsync(process, drainSource, watchSource.Token);
@@ -323,15 +342,36 @@ public sealed class GitRunner
             // Early disposal, cancellation, timeout and failures all end here.
             try
             {
-                ProcessKiller.KillQuietly(process);
+                await KillAndWaitAsync(process).ConfigureAwait(false);
                 await watchSource.CancelAsync().ConfigureAwait(false);
                 await watchTask.ConfigureAwait(false);
+
+                // Observes the wait when it was cancelled with the call, so it never surfaces as unobserved.
                 await Task.WhenAny(exitTask).ConfigureAwait(false);
             }
             finally
             {
                 ArrayPool<byte>.Shared.Return(buffer);
             }
+        }
+    }
+
+    // Until the process has ended it holds its working directory (git -C makes that the repository), so a call that
+    // returned before would leave a directory Windows cannot remove (#1619).
+    private static async Task KillAndWaitAsync(Process process)
+    {
+        ProcessKiller.KillQuietly(process);
+        await WaitUntilGoneAsync(process).ConfigureAwait(false);
+    }
+
+    // Not WaitForExitAsync: on Windows that returns as soon as the exit code is set, when the process can still hold
+    // its handles. Only the blocking wait waits for the process itself, so it runs on the pool unless the process is
+    // gone.
+    private static async ValueTask WaitUntilGoneAsync(Process process)
+    {
+        if (!process.WaitForExit(TimeSpan.Zero))
+        {
+            await Task.Run(() => process.WaitForExit(GoneLimit), CancellationToken.None).ConfigureAwait(false);
         }
     }
 

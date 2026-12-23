@@ -195,7 +195,8 @@ public class ConflictEffectHandlerTests
             reader ?? TestGit.Services.Conflicts,
             writer ?? TestGit.Services.ConflictWriter,
             recreator ?? TestGit.Services.ConflictRecreator,
-            dispatcher);
+            dispatcher,
+            new ShutdownTasks());
         handler.Handle(effect, cancellationToken);
 
         return await dispatcher.NextAsync(TestContext.Current.CancellationToken);

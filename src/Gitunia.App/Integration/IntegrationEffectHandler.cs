@@ -18,15 +18,20 @@ public sealed class IntegrationEffectHandler(
     IDispatcher dispatcher,
     ResetWork reset,
     MergeWork merge,
-    OperationWork operations)
+    OperationWork operations,
+    ShutdownTasks tasks)
 {
     /// <summary>The handler over the real services.</summary>
-    public static IntegrationEffectHandler Create(GitServices services, IDispatcher dispatcher) =>
+    public static IntegrationEffectHandler Create(
+        GitServices services,
+        IDispatcher dispatcher,
+        ShutdownTasks tasks) =>
         new(
             dispatcher,
             new ResetWork(services.Reset, services.Status, new RepositoryOperationDetector()),
             new MergeWork(services.Merge),
-            new OperationWork(services.OperationWriter));
+            new OperationWork(services.OperationWriter),
+            tasks);
 
     /// <summary>Starts the effect and returns at once; the result arrives through the dispatcher.</summary>
     public void Handle(IntegrationEffect effect, CancellationToken cancellationToken)
@@ -36,6 +41,7 @@ public sealed class IntegrationEffectHandler(
             token => PerformAsync(effect, token),
             () => new IntegrationCancelled(effect.TabId),
             exception => WithOutput(Failure(effect, FailureText.Reason(exception)), effect, exception),
+            tasks,
             cancellationToken);
     }
 

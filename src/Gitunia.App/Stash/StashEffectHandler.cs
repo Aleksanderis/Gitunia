@@ -11,7 +11,7 @@ namespace Gitunia.App.Stash;
 /// </summary>
 /// <param name="writer">Runs the stash commands.</param>
 /// <param name="dispatcher">Where the result commands go.</param>
-public sealed class StashEffectHandler(IStashWriter writer, IDispatcher dispatcher)
+public sealed class StashEffectHandler(IStashWriter writer, IDispatcher dispatcher, ShutdownTasks tasks)
 {
     /// <summary>Starts the effect and returns at once; the result arrives through the dispatcher.</summary>
     public void Handle(StashEffect effect, CancellationToken cancellationToken)
@@ -23,6 +23,7 @@ public sealed class StashEffectHandler(IStashWriter writer, IDispatcher dispatch
             exception => new StashOperationFailed(
                 effect.TabId,
                 $"{FailureLead(effect)}: {FailureText.Reason(exception)}"),
+            tasks,
             cancellationToken);
     }
 

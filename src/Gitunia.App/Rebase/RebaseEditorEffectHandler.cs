@@ -18,7 +18,8 @@ namespace Gitunia.App.Rebase;
 public sealed class RebaseEditorEffectHandler(
     IInteractiveRebaseWriter writer,
     ICommitDetailsReader details,
-    IDispatcher dispatcher)
+    IDispatcher dispatcher,
+    ShutdownTasks tasks)
 {
     /// <summary>Starts the effect and returns at once; the result arrives through the dispatcher.</summary>
     public void Handle(RebaseEditorEffect effect, CancellationToken cancellationToken)
@@ -28,6 +29,7 @@ public sealed class RebaseEditorEffectHandler(
             token => WorkAsync(effect, token),
             () => Cancelled(effect),
             exception => Failed(effect, exception),
+            tasks,
             cancellationToken);
     }
 

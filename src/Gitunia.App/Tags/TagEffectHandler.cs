@@ -14,7 +14,7 @@ namespace Gitunia.App.Tags;
 /// </summary>
 /// <param name="writer">Runs the tag commands.</param>
 /// <param name="dispatcher">Where the result commands go.</param>
-public sealed class TagEffectHandler(ITagWriter writer, IDispatcher dispatcher)
+public sealed class TagEffectHandler(ITagWriter writer, IDispatcher dispatcher, ShutdownTasks tasks)
 {
     private const string TagPushNoun = "Tag push";
     private const string TagDeleteNoun = "Remote tag delete";
@@ -50,6 +50,7 @@ public sealed class TagEffectHandler(ITagWriter writer, IDispatcher dispatcher)
             work,
             () => new TagOperationCancelled(effect.TabId),
             exception => Failure(effect, exception),
+            tasks,
             token);
 
     private async Task<TagCommand> CreateAsync(CreateTagEffect effect, CancellationToken token)

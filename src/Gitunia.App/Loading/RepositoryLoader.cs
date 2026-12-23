@@ -98,8 +98,7 @@ public sealed class RepositoryLoader : IDisposable
             });
         }
 
-        await metadata.ConfigureAwait(false);
-        await sidebarData.ConfigureAwait(false);
+        await Task.WhenAll(metadata, sidebarData).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -212,11 +211,15 @@ public sealed class RepositoryLoader : IDisposable
 
     private async Task LoadMetadataAsync(RepositoryLocation location, TabId tabId, Dispatcher host, StatusReporter statuses, IUiInvoker ui, CancellationToken token)
     {
+        var reads = new List<Task>();
         try
         {
             var headTask = _refs.ReadHeadAsync(location, token);
+            reads.Add(headTask);
             var refsTask = _refs.ReadRefsAsync(location, token);
+            reads.Add(refsTask);
             var statusTask = _status.ReadStatusAsync(location, false, UntrackedFilesMode.All, token);
+            reads.Add(statusTask);
             var head = await headTask.ConfigureAwait(false);
             ui.Post(() => host.Dispatch(new TabCommand(tabId, new HeadLoadedCommand(head))));
             var refs = await refsTask.ConfigureAwait(false);
@@ -232,6 +235,12 @@ public sealed class RepositoryLoader : IDisposable
         {
             // The graph load reports its own failure; this part would otherwise leave the tab label and branch silently empty.
             ui.Post(() => statuses.Error($"{Path.GetFileName(Path.TrimEndingDirectorySeparator(location.RootPath))}: could not read the repository status: {FailureText.Reason(exception)}"));
+        }
+        finally
+        {
+            // A failed read leaves the others running git in the repository: the load ends only when they have (#1619).
+            // Their outcome is not news, the first failure is the one reported.
+            await Task.WhenAll(reads).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
 }

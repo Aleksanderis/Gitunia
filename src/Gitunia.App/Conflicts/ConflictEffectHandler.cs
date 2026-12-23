@@ -20,7 +20,8 @@ public sealed class ConflictEffectHandler(
     IConflictReader reader,
     IConflictWriter writer,
     IConflictRecreator recreator,
-    IDispatcher dispatcher)
+    IDispatcher dispatcher,
+    ShutdownTasks tasks)
 {
     /// <summary>Starts the effect and returns at once; the result arrives through the dispatcher.</summary>
     /// <param name="effect">What to do.</param>
@@ -66,6 +67,7 @@ public sealed class ConflictEffectHandler(
             work,
             () => new ConflictOperationCancelled(effect.TabId),
             exception => Failure(effect, exception),
+            tasks,
             token);
 
     private async Task<ConflictCommand> ReadAsync(ReadConflictEffect effect, CancellationToken token)

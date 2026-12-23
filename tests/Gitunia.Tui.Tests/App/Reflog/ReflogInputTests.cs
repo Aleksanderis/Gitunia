@@ -534,7 +534,7 @@ public class ReflogInputTests
             _host = new Dispatcher(AppState.Empty, _pump);
             Statuses = new StatusReporter(_host);
             Reset = new ResetActions(_host, new FixedSelection(this));
-            _handler = new ReflogEffectHandler(reader ?? TestGit.Services.Reflog, _host);
+            _handler = new ReflogEffectHandler(reader ?? TestGit.Services.Reflog, _host, new ShutdownTasks());
             _starter = new ReflogEntryStarter(_host, Reset, new RecordingGraph(this));
             var input = new ReflogInput(_host, new FixedSelection(this), GraphGlyphSet.Unicode);
             Reflog = new ReflogFacade(_host, input);

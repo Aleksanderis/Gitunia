@@ -164,7 +164,7 @@ public class RemoteEffectHandlerTests
     private static async Task<AppCommand> RunWithTokenAsync(RemoteEffect effect, CancellationToken cancellationToken)
     {
         var dispatcher = new RecordingDispatcher();
-        new RemoteEffectHandler(TestGit.Services.RemoteManager, dispatcher).Handle(effect, cancellationToken);
+        new RemoteEffectHandler(TestGit.Services.RemoteManager, dispatcher, new ShutdownTasks()).Handle(effect, cancellationToken);
 
         return await dispatcher.NextAsync(TestContext.Current.CancellationToken);
     }

@@ -1,4 +1,6 @@
 using Gitunia.App.Loading.Graph;
+using Gitunia.Git;
+using Gitunia.Git.Commits;
 using Gitunia.Core.Graph;
 using Gitunia.Git.Commits.Models;
 using Gitunia.Git.Execution.Exceptions;
@@ -52,6 +54,19 @@ public class GraphLoaderTests
         Assert.Equal(BranchColors.PreferredSlot("alpha"), originAlpha);
         Assert.Equal(originAlpha, localAlpha);
         Assert.NotEqual(originAlpha, beta);
+    }
+
+    [Fact]
+    public async Task GivenTheLogReadFails_WhenTheTipReadStillRuns_ThenTheStreamEndsOnlyWithIt()
+    {
+        var commitLog = new FakeCommitLogReader { Failure = new GitException("boom") };
+        var tips = new TaskCompletionSource<Dictionary<ObjectId, IReadOnlyList<CommitDecoration>>>();
+
+        var load = LoadAsync(new PendingTipReader(commitLog, tips.Task));
+
+        Assert.False(load.IsCompleted);
+        tips.SetCanceled(TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<GitException>(() => load);
     }
 
     [Fact]
@@ -280,7 +295,7 @@ public class GraphLoaderTests
         return batches;
     }
 
-    private static async Task<List<IReadOnlyList<GraphEntry>>> LoadAsync(FakeCommitLogReader commitLog, int? maximumCommits = null)
+    private static async Task<List<IReadOnlyList<GraphEntry>>> LoadAsync(ICommitLogReader commitLog, int? maximumCommits = null)
     {
         var batches = new List<IReadOnlyList<GraphEntry>>();
         await foreach (var batch in new GraphLoader(commitLog).StreamAsync(FakeStatusReader.LocationOf("graph"), CommitOrder.Topological, maximumCommits, CancellationToken.None))
@@ -289,5 +304,23 @@ public class GraphLoaderTests
         }
 
         return batches;
+    }
+
+    private sealed class PendingTipReader(FakeCommitLogReader inner, Task<Dictionary<ObjectId, IReadOnlyList<CommitDecoration>>> tips) : ICommitLogReader
+    {
+        public IAsyncEnumerable<CommitInfo> ReadAsync(
+            RepositoryLocation location,
+            CommitOrder order,
+            IReadOnlyList<string> revisions,
+            ICollection<string>? warnings = null,
+            CancellationToken cancellationToken = default) =>
+            inner.ReadAsync(location, order, revisions, warnings, cancellationToken);
+
+        public Task<int> CountAsync(RepositoryLocation location, CancellationToken cancellationToken) =>
+            inner.CountAsync(location, cancellationToken);
+
+        public Task<Dictionary<ObjectId, IReadOnlyList<CommitDecoration>>> ReadTipDecorationsAsync(
+            RepositoryLocation location,
+            CancellationToken cancellationToken) => tips;
     }
 }
