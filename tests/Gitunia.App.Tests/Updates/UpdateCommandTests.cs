@@ -149,6 +149,7 @@ public sealed class UpdateCommandTests : IDisposable
         var exitCode = await RunAsync("0.0.0-dev", PacmanFacts(PacmanPackage.AurSource), checkOnly);
 
         Assert.Equal(expected, exitCode);
+        Assert.Equal(checkOnly, _output.ToString().Contains("no release version to compare", StringComparison.Ordinal));
         Assert.Contains("yay -Syu", _output.ToString());
         Assert.Empty(_server.Requests);
     }

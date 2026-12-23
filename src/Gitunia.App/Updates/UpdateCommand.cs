@@ -24,6 +24,11 @@ public sealed class UpdateCommand(ReleaseClient client, ExecutableSwapper swappe
             // The AUR package built from source carries no version, and it is updated by pacman like any other copy.
             if (route == InstallRoute.Pacman)
             {
+                if (request.CheckOnly)
+                {
+                    await output.WriteLineAsync($"gitunia update: this build ({request.CurrentVersion}) has no release version to compare.");
+                }
+
                 await ExplainPacmanUpdateAsync(request.Facts);
 
                 // A check that compared nothing is a failed check.

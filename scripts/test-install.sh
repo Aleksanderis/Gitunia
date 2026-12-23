@@ -87,7 +87,9 @@ grep -q "nothing was changed" <<<"$out" || fail "no unchanged message: $out"
 [ ! -e "$tmp/bin/gitunia" ] || fail "something was installed"
 if grep -q "pacman -R" <<<"$out"; then fail "removal named without an installed package: $out"; fi
 touch "$tmp/oldpkg"
-out="$(env GITUNIA_METHOD=package GITUNIA_OS=Linux GITUNIA_ARCH=x86_64 PATH="$tmp/stubs:$PATH" sh "$root/scripts/install.sh" 2>&1 || true)"
+if out="$(env GITUNIA_METHOD=package GITUNIA_RELEASE_URL="file://$tmp/r2/release.json" GITUNIA_OS=Linux GITUNIA_ARCH=x86_64 \
+  GITUNIA_INSTALL_DIR="$tmp/bin" PATH="$tmp/stubs:$PATH" sh "$root/scripts/install.sh" 2>&1)"; then fail "package method ran on pacman: $out"; fi
+[ ! -e "$tmp/pacman.log" ] || fail "pacman was run"
 grep -q "sudo pacman -R gitunia$" <<<"$out" || fail "no removal step for an installed gitunia package: $out"
 rm "$tmp/oldpkg"
 # The package path with a fake apt-get and sudo (no root): installs the verified file, and a bad checksum stops the script
