@@ -21,7 +21,9 @@ public sealed class UpdateCommand(ReleaseClient client, ExecutableSwapper swappe
         var route = request.Facts is null ? InstallRoute.Unknown : InstallRouteDetector.Detect(request.Facts);
         if (!ReleaseVersion.TryParse(request.CurrentVersion, out var current) || current.IsDevelopmentBuild)
         {
-            // The AUR package built from source carries no version, and it is updated by pacman like any other copy.
+            // A pacman-owned build without a release version: built from a clone, from an archive of an untagged commit,
+            // or from the source archive of v0.28.1 or older (a newer tag's archive carries its version). pacman updates
+            // it too.
             if (route == InstallRoute.Pacman)
             {
                 if (request.CheckOnly)
