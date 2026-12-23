@@ -20,7 +20,7 @@ It puts the binary in `~/.local/bin` (no root), so `gitunia update` can replace 
 irm https://raw.githubusercontent.com/Aleksanderis/Gitunia/main/scripts/install.ps1 | iex
 ```
 
-It installs `gitunia.exe` to `%LOCALAPPDATA%\Gitunia`, adds it to your user `PATH` (no admin rights) and updates when run again. Set options first, in the same PowerShell session: `$env:GITUNIA_FORCE = '1'; irm <url> | iex` (also `GITUNIA_INSTALL_DIR` and `GITUNIA_NO_PATH`).
+It installs the x64 or arm64 `gitunia.exe`, matching your Windows (`GITUNIA_ARCH` overrides), to `%LOCALAPPDATA%\Gitunia`, adds it to your user `PATH` (no admin rights) and updates when run again. Set options first, in the same PowerShell session: `$env:GITUNIA_FORCE = '1'; irm <url> | iex` (also `GITUNIA_INSTALL_DIR` and `GITUNIA_NO_PATH`).
 
 Other ways:
 

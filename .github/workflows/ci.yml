@@ -356,6 +356,10 @@ jobs:
           path: TestResults
           if-no-files-found: ignore
           retention-days: 14
+      - name: Install script test (Windows PowerShell 5.1 and pwsh, fake release on disk, #1248)
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-install.ps1
+          pwsh -NoProfile -File scripts/test-install.ps1
       - name: AOT publish (any IL* warning fails)
         run: |
           dotnet publish src/Gitunia.Tui -c Release -r win-arm64 -p:TreatWarningsAsErrors=true -o out 2>&1 | tee publish.log

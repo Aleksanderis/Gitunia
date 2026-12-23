@@ -12,7 +12,7 @@
 #   GITUNIA_NO_PATH      1 = do not touch the user PATH
 #   GITUNIA_RELEASE_URL  release JSON to read (default: the GitHub API's latest release; a local file path works, for tests)
 #   GITUNIA_RETRY_DELAY  seconds before the first download retry, grows per retry (default 2; 0 in tests)
-#   GITUNIA_ARCH         x64 | arm64 (default: detected; for tests)
+#   GITUNIA_ARCH         x64 | arm64 (default: the machine's architecture)
 #
 # Everything is in one function called on the last line, so a cut-off download runs nothing.
 function Get-GituniaFile([string]$Source, [string]$Destination) {
@@ -56,6 +56,17 @@ function Add-ToUserPath([string]$Folder) {
     Write-Host "Added $Folder to your user PATH (open a new terminal for other windows to see it)."
 }
 
+# The machine's own architecture, from the registry: [RuntimeInformation]::OSArchitecture reads as $null in some Windows
+# PowerShell 5.1 setups (#1624), and $env:PROCESSOR_ARCHITECTURE names the shell's (x86, or x64 emulated on arm64).
+function Get-GituniaArchitecture {
+    $name = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment').PROCESSOR_ARCHITECTURE
+    switch ($name) {
+        'AMD64' { 'x64' }
+        'ARM64' { 'arm64' }
+        default { throw "unsupported architecture: $name (releases exist for x64 and arm64)" }
+    }
+}
+
 function Install-Gitunia {
     # Under `irm | iex` this runs in the caller's session: set the preference here and put it back afterwards.
     $previousPreference = $ErrorActionPreference
@@ -66,13 +77,7 @@ function Install-Gitunia {
 function Invoke-InstallCore {
     $repository = 'Aleksanderis/Gitunia'
     $releaseUrl = if ($env:GITUNIA_RELEASE_URL) { $env:GITUNIA_RELEASE_URL } else { "https://api.github.com/repos/$repository/releases/latest" }
-    $architecture = if ($env:GITUNIA_ARCH) { $env:GITUNIA_ARCH } else {
-        switch ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()) {
-            'X64' { 'x64' }
-            'Arm64' { 'arm64' }
-            default { throw "unsupported architecture: $_ (releases exist for x64 and arm64)" }
-        }
-    }
+    $architecture = if ($env:GITUNIA_ARCH) { $env:GITUNIA_ARCH } else { Get-GituniaArchitecture }
     if ($architecture -ne 'x64' -and $architecture -ne 'arm64') { throw "unsupported architecture: $architecture" }
 
     $work = Join-Path ([IO.Path]::GetTempPath()) ("gitunia-install-" + [Guid]::NewGuid().ToString('N'))
