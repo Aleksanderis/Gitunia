@@ -361,3 +361,9 @@ Format: dated heading, entries appended at the end, each starting with a bold to
 ## 2026-11-01 (archived 2026-12-22, superseded by #937, #1295 and #1607)
 
 **Process:** The release guard (#921, owner) starts the full CI run itself: it reuses a green `workflow_dispatch` run for the tagged commit, else awaits an active one or starts `ci.yml` (platform all) on the tag and watches it; only a red run fails the release. Supersedes the "run `gh workflow run ci.yml` before tagging" step of the #899 entry. Why: the first tag failed at the guard; tests still run once per release.
+
+## 2026-11-01
+
+**Process:** AUR package `gitunia-bin` (#944): template `packaging/aur/PKGBUILD.in`, filled by `packaging/aur/update.sh` (version plus the SHA-256 of the linux-x64 and linux-arm64 `.tar.gz` from their `.sha256` assets; x86_64 and aarch64 via `source_<arch>`), run by its own workflow `.github/workflows/aur.yml` in an Arch container when a non-pre-release is published (`ci.yml` only drafts releases, and a draft triggers nothing). Installs `/usr/bin/gitunia` and the licence; `depends=git`. Owner steps: AUR account, register `gitunia-bin`, repo secret `AUR_SSH_KEY`. Why: publishing is the owner's moment, and `.SRCINFO` needs `makepkg`.
+
+Superseded 2026-12-23 (#1612): the AUR packages are maintained by the community.

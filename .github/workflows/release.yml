@@ -16,10 +16,10 @@ name: release
 # and a red one does not block the x64 assets, so the draft release is made without it. macos-15 is pinned because it
 # is Apple silicon (macos-14 was retired, #1273). A dry run skips the CI guard.
 # Every leg unpacks its own archive and runs `--version` (scripts/smoke-archive.sh); the Linux legs also install the
-# .deb, .rpm and Arch packages in clean distro containers and remove them again (scripts/smoke-packages.sh, #1296).
-# The `release` job also writes an overview to its step summary of what winget, Homebrew and AUR will do once
+# .deb and .rpm packages in clean distro containers and remove them again (scripts/smoke-packages.sh, #1296).
+# The `release` job also writes an overview to its step summary of what winget and Homebrew will do once
 # the draft is published (#1300). It makes a draft release (the publisher reads the notes first); on a re-run after a partial
-# failure it replaces the assets of the existing release.
+# failure it replaces the assets of that draft. A published release only gets missing files (scripts/release-upload.sh, #1612).
 
 on:
   push:
@@ -191,7 +191,7 @@ jobs:
           ext=tar.gz; if [[ "$RID" == win-* ]]; then ext=zip; fi
           archive="dist/gitunia-$VERSION-$RID.$ext"
           scripts/smoke-archive.sh "$archive" "$VERSION"
-      - name: Package .deb, .rpm and Arch (#942)
+      - name: Package .deb and .rpm (#942)
         if: startsWith(matrix.rid, 'linux-')
         run: |
           # Pinned nfpm, built from source by the runner's Go (module checksums verified by the Go checksum database).
@@ -301,7 +301,7 @@ jobs:
           ext=tar.gz; if [[ "$RID" == win-* ]]; then ext=zip; fi
           archive="dist/gitunia-$VERSION-$RID.$ext"
           scripts/smoke-archive.sh "$archive" "$VERSION"
-      - name: Package .deb, .rpm and Arch (linux-arm64)
+      - name: Package .deb and .rpm (linux-arm64)
         if: matrix.rid == 'linux-arm64'
         run: |
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.43.0
@@ -341,9 +341,8 @@ jobs:
           SWITCH: ${{ vars.WINGET_SUBMIT }}
           HAS_WINGET_TOKEN: ${{ secrets.WINGET_TOKEN != '' }}
           HAS_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
-          HAS_AUR_KEY: ${{ secrets.AUR_SSH_KEY != '' }}
         run: |
-          # What happens once the draft is published: winget.yml, homebrew.yml and aur.yml run on the published
+          # What happens once the draft is published: winget.yml and homebrew.yml run on the published
           # release (#1297). Secrets are only checked for presence (never printed). The pre-release flag is the publisher's
           # choice at publish time, so it is stated as a condition, not predicted.
           # A failed open-PR lookup is reported as unknown, never as "no open PR".
@@ -361,26 +360,18 @@ jobs:
             winget="skipped: $winget"
           fi
           if [ "$HAS_TAP_TOKEN" = "true" ]; then brew="will try to update the tap"; else brew="skipped: secret HOMEBREW_TAP_TOKEN is not set"; fi
-          if [ "$HAS_AUR_KEY" = "true" ]; then aur="will try to push gitunia-bin"; else aur="skipped: secret AUR_SSH_KEY is not set"; fi
           {
             echo "### After you publish $TAG (as of this run)"
             [ "$DRY_RUN" = "true" ] && echo "_Dry run: no release is made; this is what a real release would do._"
             echo ""
-            echo "If you mark the release as a pre-release, all three are skipped."
+            echo "If you mark the release as a pre-release, both are skipped."
             echo ""
             echo "- winget: $winget"
             echo "- Homebrew: $brew"
-            echo "- AUR: $aur"
           } | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Create draft release
+      - name: Create or fill the release
         if: ${{ env.DRY_RUN != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          # Re-runs after a partial failure replace the assets of the existing release instead of failing.
-          # --verify-tag makes a missing tag an error: this job never creates one.
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes --title "$TAG"
-          fi
+        # A published release is never changed except for missing files (#1612).
+        run: scripts/release-upload.sh "$TAG" dist

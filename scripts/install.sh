@@ -4,9 +4,10 @@
 #   curl -fsSL https://raw.githubusercontent.com/Aleksanderis/Gitunia/main/scripts/install.sh | sh
 #
 # Linux (x64, arm64): puts the release archive's binary into ~/.local/bin (no root), so `gitunia update` can replace it
-# itself (#1473). The native package (pacman, apt or dnf, needs root or sudo) is opt-in with GITUNIA_METHOD=package; a
-# package copy is updated by the package manager or this script, never by `gitunia update`. Every download is checked
-# against its .sha256 file. Running it again updates; it does nothing when the installed version is already the latest.
+# itself (#1473). The native package (apt or dnf, needs root or sudo) is opt-in with GITUNIA_METHOD=package; a
+# package copy is updated by the package manager or this script, never by `gitunia update`. On a pacman system there is no
+# release package: GITUNIA_METHOD=package changes nothing and names the community AUR packages (#1612). Every download is
+# checked against its .sha256 file. Running it again updates; it does nothing when the installed version is already the latest.
 # macOS (arm64): archive only, when the release has one.
 #
 # Environment (all optional):
@@ -80,11 +81,11 @@ can_be_root() { [ "$(id -u)" = "0" ] || have sudo; }
 install_package() {
   # $1 = release JSON, $2 = work dir, $3 = x64 | arm64. Returns 1 when no native package fits this system.
   json="$1"; work="$2"; arch="$3"
-  if [ "$arch" = "x64" ]; then pacman_suffix="-x86_64.pkg.tar.zst"; deb_suffix="_amd64.deb"; rpm_suffix=".x86_64.rpm"
-  else pacman_suffix="-aarch64.pkg.tar.zst"; deb_suffix="_arm64.deb"; rpm_suffix=".aarch64.rpm"; fi
+  if [ "$arch" = "x64" ]; then deb_suffix="_amd64.deb"; rpm_suffix=".x86_64.rpm"
+  else deb_suffix="_arm64.deb"; rpm_suffix=".aarch64.rpm"; fi
 
   can_be_root || return 1
-  if have pacman; then suffix="$pacman_suffix"; elif have apt-get; then suffix="$deb_suffix"
+  if have apt-get; then suffix="$deb_suffix"
   elif have dnf; then suffix="$rpm_suffix"; else return 1; fi
   url="$(asset_url "$json" "$suffix")"
   [ -n "$url" ] || return 1
@@ -95,8 +96,7 @@ install_package() {
   say "Installing $(basename "$file") (asks for your password if needed)"
   # A fitting package that fails to install is an error, not a reason to fall back silently.
   hint="(no root or sudo rights? run again without GITUNIA_METHOD=package)"
-  if have pacman; then as_root pacman -U --noconfirm "$file" || fail "pacman could not install $file $hint"
-  elif have apt-get; then as_root apt-get install -y "$file" || fail "apt-get could not install $file $hint"
+  if have apt-get; then as_root apt-get install -y "$file" || fail "apt-get could not install $file $hint"
   else as_root dnf install -y "$file" || fail "dnf could not install $file $hint"; fi
 }
 
@@ -126,7 +126,10 @@ install_archive() {
   if [ -n "$other" ] && [ "$other" != "$target/gitunia" ] && [ -x "$other" ]; then
     say "Note: another copy exists at $other, and it is not updated by this install or by 'gitunia update'."
     say "      Whichever comes first on your PATH runs. To keep only this copy, remove the other one,"
-    say "      For a package: sudo pacman -R gitunia | sudo apt remove gitunia | sudo dnf remove gitunia (otherwise: its own package manager)."
+    # The AUR packages are gitunia and gitunia-bin: ask pacman which one owns the copy.
+    pacman_name=""
+    if have pacman; then pacman_name="$(pacman -Qqo "$other" 2>/dev/null || true)"; fi
+    say "      For a package: sudo pacman -R ${pacman_name:-gitunia} | sudo apt remove gitunia | sudo dnf remove gitunia (otherwise: its own package manager)."
     case ":$PATH:" in
       *":$(dirname "$other"):"*":$target:"*) say "      The other copy comes first on your PATH, so it still runs until you remove it." ;;
     esac
@@ -156,6 +159,20 @@ main() {
       rid="osx-arm64" ;;
     *) fail "unsupported system: $os (Windows: use install.ps1 or winget)" ;;
   esac
+
+  # Before any download or "already installed" check: on pacman systems the packages are the community's (#1612).
+  if [ "$os" = "Linux" ] && [ "${GITUNIA_METHOD:-archive}" = "package" ] && have pacman; then
+    say "Gitunia publishes no pacman package. The AUR packages are maintained by the community:"
+    # Our old package (up to v0.28.1) and the AUR source one share the name gitunia, which gitunia-bin conflicts with.
+    if [ "$(pacman -Qq gitunia 2>/dev/null || true)" = "gitunia" ]; then
+      say "A package named gitunia is installed. If it is our old one, or to switch to gitunia-bin, remove it first:"
+      say "  sudo pacman -R gitunia"
+    fi
+    say "  yay -S gitunia-bin    (release binary)"
+    say "  yay -S gitunia        (built from source)"
+    say "Or run this again without GITUNIA_METHOD=package to install into ~/.local/bin."
+    fail "nothing was changed"
+  fi
 
   have git || say "Note: Gitunia needs git 2.43 or newer on your PATH; git was not found."
 

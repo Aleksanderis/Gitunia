@@ -100,4 +100,21 @@ public sealed class InstallFactsReaderTests : IDisposable
         Assert.NotNull(facts);
         Assert.Null(facts.OtherScriptCopyPath);
     }
+
+    [Theory]
+    [InlineData("licenses/gitunia-bin", PacmanPackage.AurBinary)]
+    [InlineData("licenses/gitunia", PacmanPackage.AurSource)]
+    [InlineData("doc/gitunia", PacmanPackage.OldRelease)]
+    [InlineData("doc/other", PacmanPackage.Unknown)]
+    public void GivenAPackagesFilesUnderShare_WhenReading_ThenThePacmanPackageIsTold(string folder, PacmanPackage expected)
+    {
+        var bin = Directory.CreateDirectory(Path.Combine(_directory, "bin")).FullName;
+        var share = Directory.CreateDirectory(Path.Combine([_directory, "share", .. folder.Split('/')])).FullName;
+        File.WriteAllText(Path.Combine(share, "LICENSE"), "MIT");
+
+        var facts = new InstallFactsReader(Path.Combine(bin, "gitunia")).Read();
+
+        Assert.NotNull(facts);
+        Assert.Equal(expected, facts.PacmanPackage);
+    }
 }

@@ -3,7 +3,7 @@
 # repo itself. Without the secret the job ends green with a notice, so releases are not blocked; with a secret but no
 # reachable tap (repo missing, token expired) it fails, so a stale tap is visible. A release without the osx-arm64
 # archive makes it fail too (the formula needs all three hashes).
-# Convention shared with winget.yml and aur.yml (#1297): pre-releases never run, a missing token is a green notice, and a
+# Convention shared with winget.yml (#1297): pre-releases never run, a missing token is a green notice, and a
 # run that does nothing says so in its job summary. No switch here: the tap and token exist.
 # Manual run for a version: `gh workflow run homebrew.yml -f version=0.8`.
 name: homebrew

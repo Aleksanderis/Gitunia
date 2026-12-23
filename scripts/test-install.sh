@@ -61,7 +61,8 @@ grep -q "no osx-arm64 archive" <<<"$out" || fail "no missing-asset message: $out
 # The default method is the archive even when pacman and sudo exist (#1473); an existing copy elsewhere on the PATH is named.
 mkdir -p "$tmp/stubs" "$tmp/syscopy"
 printf '#!/bin/sh\nexec "$@"\n' > "$tmp/stubs/sudo"
-printf '#!/bin/sh\necho "pacman $*" >> "%s/pacman.log"\n' "$tmp" > "$tmp/stubs/pacman"
+# -Qqo (which package owns a file) only reads, so it is answered and not logged.
+printf '#!/bin/sh\nif [ "$1" = -Qq ]; then [ -e "%s/oldpkg" ] && echo gitunia; exit; fi\nif [ "$1" = -Qqo ]; then echo gitunia-bin; exit 0; fi\necho "pacman $*" >> "%s/pacman.log"\n' "$tmp" "$tmp" > "$tmp/stubs/pacman"
 printf '#!/bin/sh\necho "gitunia 0.1.0"\n' > "$tmp/syscopy/gitunia"
 chmod +x "$tmp/stubs/sudo" "$tmp/stubs/pacman" "$tmp/syscopy/gitunia"
 rm -rf "$tmp/bin"; rm -f "$tmp/pacman.log"
@@ -70,31 +71,52 @@ out="$(env GITUNIA_RELEASE_URL="file://$tmp/r2/release.json" GITUNIA_OS=Linux GI
 [ ! -e "$tmp/pacman.log" ] || fail "the default ran the package manager"
 [ "$(cat "$tmp/bin/gitunia.install-source")" = "script" ] || fail "default did not install the archive"
 grep -q "another copy exists at $tmp/syscopy/gitunia" <<<"$out" || fail "no other-copy note: $out"
-grep -q "pacman -R gitunia" <<<"$out" || fail "no removal hint: $out"
+grep -q "pacman -R gitunia-bin |" <<<"$out" || fail "no removal hint: $out"
 grep -q "comes first on your PATH" <<<"$out" || fail "no shadow note: $out"
 out="$(env GITUNIA_RELEASE_URL="file://$tmp/r2/release.json" GITUNIA_OS=Linux GITUNIA_ARCH=x86_64 \
   GITUNIA_INSTALL_DIR="$tmp/bin" PATH="$tmp/bin:$tmp/stubs:$PATH" sh "$root/scripts/install.sh" 2>&1)" || fail "default rerun failed: $out"
 grep -q "already installed" <<<"$out" || fail "default rerun did not skip: $out"
 rm -rf "$tmp/bin"
-# The package path with a fake pacman and sudo (no root): installs the verified file, and a bad checksum stops the script
-# before the package manager runs (the reviewer's set -e case).
-printf 'fake package' > "$tmp/r2/gitunia-1.3.0-1-x86_64.pkg.tar.zst"
-(cd "$tmp/r2" && sha256sum gitunia-1.3.0-1-x86_64.pkg.tar.zst > gitunia-1.3.0-1-x86_64.pkg.tar.zst.sha256)
-sed -i "s|\] }|  ,{ \"browser_download_url\": \"file://$tmp/r2/gitunia-1.3.0-1-x86_64.pkg.tar.zst\" },\n  { \"browser_download_url\": \"file://$tmp/r2/gitunia-1.3.0-1-x86_64.pkg.tar.zst.sha256\" }\n] }|" "$tmp/r2/release.json"
-rm -f "$tmp/bin/gitunia"
+# GITUNIA_METHOD=package on a pacman system changes nothing and points to the AUR (#1612).
+if out="$(env GITUNIA_METHOD=package GITUNIA_RELEASE_URL="file://$tmp/r2/release.json" GITUNIA_OS=Linux GITUNIA_ARCH=x86_64 \
+  GITUNIA_INSTALL_DIR="$tmp/bin" PATH="$tmp/stubs:$PATH" sh "$root/scripts/install.sh" 2>&1)"; then fail "package method ran on pacman: $out"; fi
+grep -q "yay -S gitunia-bin" <<<"$out" || fail "no AUR binary package: $out"
+grep -q "yay -S gitunia " <<<"$out" || fail "no AUR source package: $out"
+grep -q "nothing was changed" <<<"$out" || fail "no unchanged message: $out"
+[ ! -e "$tmp/pacman.log" ] || fail "pacman was run"
+[ ! -e "$tmp/bin/gitunia" ] || fail "something was installed"
+if grep -q "pacman -R" <<<"$out"; then fail "removal named without an installed package: $out"; fi
+touch "$tmp/oldpkg"
+if out="$(env GITUNIA_METHOD=package GITUNIA_RELEASE_URL="file://$tmp/r2/release.json" GITUNIA_OS=Linux GITUNIA_ARCH=x86_64 \
+  GITUNIA_INSTALL_DIR="$tmp/bin" PATH="$tmp/stubs:$PATH" sh "$root/scripts/install.sh" 2>&1)"; then fail "package method ran on pacman: $out"; fi
+[ ! -e "$tmp/pacman.log" ] || fail "pacman was run"
+grep -q "sudo pacman -R gitunia$" <<<"$out" || fail "no removal step for an installed gitunia package: $out"
+rm "$tmp/oldpkg"
+# The package path with a fake apt-get and sudo (no root): installs the verified file, and a bad checksum stops the script
+# before the package manager runs (the reviewer's set -e case). Skipped where a real pacman would refuse it.
+if ! command -v pacman >/dev/null 2>&1; then
+  mkdir -p "$tmp/aptstubs"
+  cp "$tmp/stubs/sudo" "$tmp/aptstubs/sudo"
+  printf '#!/bin/sh\necho "apt-get $*" >> "%s/apt.log"\n' "$tmp" > "$tmp/aptstubs/apt-get"
+  chmod +x "$tmp/aptstubs/apt-get"
+  deb=gitunia_1.3.0_amd64.deb
+  printf 'fake package' > "$tmp/r2/$deb"
+  (cd "$tmp/r2" && sha256sum "$deb" > "$deb.sha256")
+  sed -i "s|\] }|  ,{ \"browser_download_url\": \"file://$tmp/r2/$deb\" },\n  { \"browser_download_url\": \"file://$tmp/r2/$deb.sha256\" }\n] }|" "$tmp/r2/release.json"
 
-run_package() {
-  env "$@" GITUNIA_RELEASE_URL="file://$tmp/r2/release.json" GITUNIA_OS=Linux GITUNIA_ARCH=x86_64 \
-    PATH="$tmp/stubs:$PATH" sh "$root/scripts/install.sh" 2>&1
-}
-out="$(run_package GITUNIA_METHOD=package)" || fail "package install failed: $out"
-grep -q "^pacman -U --noconfirm .*gitunia-1.3.0-1-x86_64.pkg.tar.zst$" "$tmp/pacman.log" || fail "pacman not called as expected: $(cat "$tmp/pacman.log")"
+  run_package() {
+    env GITUNIA_METHOD=package GITUNIA_RELEASE_URL="file://$tmp/r2/release.json" GITUNIA_OS=Linux GITUNIA_ARCH=x86_64 \
+      PATH="$tmp/aptstubs:$PATH" sh "$root/scripts/install.sh" 2>&1
+  }
+  out="$(run_package)" || fail "package install failed: $out"
+  grep -q "^apt-get install -y .*$deb$" "$tmp/apt.log" || fail "apt-get not called as expected: $(cat "$tmp/apt.log")"
 
-rm "$tmp/pacman.log"
-printf '%064d  x\n' 0 > "$tmp/r2/gitunia-1.3.0-1-x86_64.pkg.tar.zst.sha256"
-if out="$(run_package GITUNIA_METHOD=package)"; then fail "package checksum mismatch accepted: $out"; fi
-grep -q "checksum mismatch" <<<"$out" || fail "no package checksum message: $out"
-[ ! -e "$tmp/pacman.log" ] || fail "pacman ran despite a bad checksum"
+  rm "$tmp/apt.log"
+  printf '%064d  x\n' 0 > "$tmp/r2/$deb.sha256"
+  if out="$(run_package)"; then fail "package checksum mismatch accepted: $out"; fi
+  grep -q "checksum mismatch" <<<"$out" || fail "no package checksum message: $out"
+  [ ! -e "$tmp/apt.log" ] || fail "apt-get ran despite a bad checksum"
+fi
 # Transient download failures: a fake curl in front of the real one fails the first N calls for each URL.
 real_curl="$(command -v curl)" || fail "need curl for the retry test"
 PATH="$tmp/shim:$PATH"

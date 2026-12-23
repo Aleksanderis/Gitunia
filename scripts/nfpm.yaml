@@ -1,4 +1,4 @@
-# nfpm config for the .deb, .rpm and Arch packages (#942, #966); used by scripts/package-linux.sh, which sets VERSION, BINARY and ARCH (amd64 or arm64, #1247).
+# nfpm config for the .deb and .rpm packages (#942); used by scripts/package-linux.sh, which sets VERSION, BINARY and ARCH (amd64 or arm64, #1247).
 # Smallest install: the binary and the licence. git is declared, not bundled.
 name: gitunia
 arch: ${ARCH}

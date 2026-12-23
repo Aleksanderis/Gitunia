@@ -14,22 +14,29 @@ public static class UpdateAdvice
     public const string PackageInstallScriptCommand =
         "curl -fsSL https://raw.githubusercontent.com/Aleksanderis/Gitunia/main/scripts/install.sh | GITUNIA_METHOD=package sh";
 
+    /// <summary>An AUR helper's upgrade of everything; how a pacman copy is updated is up to whoever installed it.</summary>
+    public const string PacmanUpdateCommand = "yay -Syu";
+
+    /// <summary>Installs the community AUR package with the release binary, for a copy from our old Arch package.</summary>
+    public const string AurInstallCommand = "yay -S gitunia-bin";
+
     /// <summary>The command to show, null when Gitunia replaces itself (<see cref="InstallRoute.Script"/>) or the route is unknown.</summary>
     public static string? CommandFor(InstallRoute route) => route switch
     {
         InstallRoute.Homebrew => "brew upgrade gitunia",
         InstallRoute.Winget => "winget upgrade Gitunia.Gitunia",
-        InstallRoute.Pacman => PackageInstallScriptCommand,
+        InstallRoute.Pacman => PacmanUpdateCommand,
         InstallRoute.Apt => PackageInstallScriptCommand,
         InstallRoute.Dnf => PackageInstallScriptCommand,
         _ => null,
     };
 
     /// <summary>
-    /// The command that removes a Linux package so the self-updating install can take its place, null for the other routes.
+    /// The command that removes a Linux package so another install can take its place, null for the other routes.
     /// </summary>
-    public static string? RemovePackageCommandFor(InstallRoute route) => route switch
+    public static string? RemovePackageCommandFor(InstallRoute route, PacmanPackage package = PacmanPackage.Unknown) => route switch
     {
+        InstallRoute.Pacman when package == PacmanPackage.AurBinary => "sudo pacman -R gitunia-bin",
         InstallRoute.Pacman => "sudo pacman -R gitunia",
         InstallRoute.Apt => "sudo apt remove gitunia",
         InstallRoute.Dnf => "sudo dnf remove gitunia",

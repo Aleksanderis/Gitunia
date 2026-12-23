@@ -32,7 +32,6 @@ public sealed class UpdateCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData("ID=arch\n", "sudo pacman -R gitunia")]
     [InlineData("ID=ubuntu\n", "sudo apt remove gitunia")]
     [InlineData("ID=fedora\n", "sudo dnf remove gitunia")]
     public async Task GivenAPackageManagedLinuxInstall_WhenUpdating_ThenTheSwitchToTheSelfUpdatingInstallIsExplained(
@@ -64,7 +63,7 @@ public sealed class UpdateCommandTests : IDisposable
         Assert.StartsWith("Gitunia 1.3.0 is available", text);
         var other = text.IndexOf("/home/me/.local/bin/gitunia", StringComparison.Ordinal);
         Assert.True(other > 0);
-        Assert.True(other < text.IndexOf("GITUNIA_METHOD=package", StringComparison.Ordinal));
+        Assert.True(other < text.IndexOf("yay -Syu", StringComparison.Ordinal));
         Assert.Contains("this one (/usr/bin/gitunia) runs instead", text);
         Assert.Contains("sudo pacman -R gitunia", text);
         Assert.Contains("hash -r", text);
@@ -91,12 +90,68 @@ public sealed class UpdateCommandTests : IDisposable
     public async Task GivenAPackageCopyAndNoScriptCopy_WhenUpdating_ThenNothingAboutAnotherCopyIsPrinted()
     {
         FakeRelease.ServeLinux(_server, "1.3.0");
-        var facts = new InstallFacts("/usr/bin/gitunia", null, HostSystem.Linux, "ID=arch\n");
+        var facts = new InstallFacts("/usr/bin/gitunia", null, HostSystem.Linux, "ID=ubuntu\n");
 
         await RunAsync("1.2.3", facts, checkOnly: false);
 
         Assert.DoesNotContain("hash -r", _output.ToString());
         Assert.Contains("remove the package and run the script:", _output.ToString());
+    }
+
+    [Theory]
+    [InlineData(PacmanPackage.AurBinary)]
+    [InlineData(PacmanPackage.AurSource)]
+    [InlineData(PacmanPackage.Unknown)]
+    public async Task GivenAPacmanCopy_WhenUpdating_ThenTheAurHelperIsNamedAndNotOurScript(PacmanPackage package)
+    {
+        FakeRelease.ServeLinux(_server, "1.3.0");
+
+        var exitCode = await RunAsync("1.2.3", PacmanFacts(package), checkOnly: false);
+
+        var text = _output.ToString();
+        Assert.Equal(UpdateExitCode.Success, exitCode);
+        Assert.Contains("AUR helper, or the way you installed it", text);
+        Assert.Contains("yay -Syu", text);
+        Assert.DoesNotContain("install.sh", text);
+    }
+
+    [Fact]
+    public async Task GivenACopyFromOurOldArchPackage_WhenUpdating_ThenTheSwitchToTheAurIsShown()
+    {
+        FakeRelease.ServeLinux(_server, "1.3.0");
+
+        await RunAsync("1.2.3", PacmanFacts(PacmanPackage.OldRelease), checkOnly: false);
+
+        var lines = _output.ToString().Split('\n').Select(line => line.Trim()).ToList();
+        Assert.Contains("sudo pacman -R gitunia", lines);
+        Assert.Contains("yay -S gitunia-bin", lines);
+        Assert.DoesNotContain("install.sh", _output.ToString());
+    }
+
+    [Fact]
+    public async Task GivenAnAurBinaryCopyAndAScriptCopy_WhenUpdating_ThenTheRemovalNamesGituniaBin()
+    {
+        FakeRelease.ServeLinux(_server, "1.3.0");
+        var facts = PacmanFacts(PacmanPackage.AurBinary) with { OtherScriptCopyPath = "/home/me/.local/bin/gitunia" };
+
+        await RunAsync("1.2.3", facts, checkOnly: false);
+
+        Assert.Contains("sudo pacman -R gitunia-bin", _output.ToString());
+    }
+
+    [Theory]
+    [InlineData(false, UpdateExitCode.Success)]
+    [InlineData(true, UpdateExitCode.Failed)]
+    public async Task GivenAPacmanCopyBuiltWithoutAVersion_WhenUpdating_ThenTheAurAdviceIsShownWithoutAskingTheServer(
+        bool checkOnly,
+        int expected)
+    {
+        var exitCode = await RunAsync("0.0.0-dev", PacmanFacts(PacmanPackage.AurSource), checkOnly);
+
+        Assert.Equal(expected, exitCode);
+        Assert.Equal(checkOnly, _output.ToString().Contains("no release version to compare", StringComparison.Ordinal));
+        Assert.Contains("yay -Syu", _output.ToString());
+        Assert.Empty(_server.Requests);
     }
 
     [Fact]
@@ -315,6 +370,9 @@ public sealed class UpdateCommandTests : IDisposable
         Assert.Null(request.Headers.Authorization);
         Assert.DoesNotContain(request.Headers, header => header.Key is "Cookie" or "Authorization");
     }
+
+    private static InstallFacts PacmanFacts(PacmanPackage package) =>
+        new("/usr/bin/gitunia", null, HostSystem.Linux, "ID=arch\n", PacmanPackage: package);
 
     private InstallFacts ScriptFacts() => new(_executable, InstallMarker.ScriptValue, HostSystem.Linux, null);
 
