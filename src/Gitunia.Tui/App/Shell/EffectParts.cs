@@ -14,6 +14,7 @@ using Gitunia.Core.Settings;
 using Gitunia.Git.Watching.Models;
 using Gitunia.Tui.App.Config;
 using Gitunia.Tui.App.Tabs;
+using Gitunia.Tui.Search;
 
 namespace Gitunia.Tui.App.Shell;
 
@@ -25,18 +26,23 @@ public sealed class EffectParts : IDisposable
 {
     private static readonly TimeSpan SaveDebounce = TimeSpan.FromMilliseconds(500);
 
+    private readonly SearchController _search;
+
     /// <param name="foundation">The configuration, the state and the widgets.</param>
     /// <param name="panes">The controllers of the panes.</param>
+    /// <param name="overlays">The prompts, whose search the shutdown ends.</param>
     /// <param name="keys">The key controller and the overlay controller.</param>
     /// <param name="handlers">The action handlers.</param>
     /// <param name="screen">The main view.</param>
     public EffectParts(
         ShellFoundation foundation,
         PaneParts panes,
+        OverlayParts overlays,
         KeyParts keys,
         HandlerParts handlers,
         ScreenParts screen)
     {
+        _search = overlays.Search;
         var host = foundation.Host;
         var statuses = foundation.Statuses;
         var terminal = foundation.Terminal;
@@ -129,12 +135,14 @@ public sealed class EffectParts : IDisposable
         StatusPoller.Dispose();
         WorktreePoller.Dispose();
         AutoFetch.Dispose();
+        _search.Dispose();
         Runner.Dispose();
 
         // The poller was cancelled first, so its read is usually gone by now; the waits share the bound the runner started.
         StatusPoller.WaitForStop(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
         WorktreePoller.WaitForStop(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
         AutoFetch.WaitForStop(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
+        _search.WaitForStop(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
         RepoViews.WaitForWrites(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
         RepoViews.Dispose();
         Persistence.Dispose();

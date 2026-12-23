@@ -315,12 +315,16 @@ public sealed partial class EffectRunner<TSession> : IDisposable, ITabSessions, 
             session.CancelReads();
         }
 
+        // A graph read started for the command line's repository that no tab took.
+        _services.RepositoryLoader.DiscardPrefetch();
+
         var started = Stopwatch.GetTimestamp();
         foreach (var refresher in stopping)
         {
             refresher.WaitForStop(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
         }
 
+        _services.RepositoryLoader.WaitForPrefetchStop(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
         _loads.Wait(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
         _creation.CancelAndWait(ShutdownTasks.DefaultWait - Stopwatch.GetElapsedTime(started));
         _shutdown.Dispose();

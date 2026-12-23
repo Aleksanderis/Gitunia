@@ -1,3 +1,5 @@
+using Gitunia.App.Loading.Graph;
+using Gitunia.Git.Watching;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -135,12 +137,71 @@ public class DisposeWaitsTests
         Assert.Equal(1, conflicts.WoundDownCount);
     }
 
+    [Fact]
+    public void GivenAPrefetchedGraphNoTabTook_WhenTheRunnerIsDisposed_ThenItWaitsForTheCancelledRead()
+    {
+        var fakes = new FakeGitServices();
+        var log = new BlockingReader();
+        var loader = new RepositoryLoader(
+            fakes.Services.Refs,
+            fakes.Services.Status,
+            new GraphLoader(log),
+            new SidebarDataLoader(fakes.Services.Refs, fakes.Services.Stashes));
+        var effects = new EffectRunner<TabSession>(
+            fakes.Services with { RepositoryLoader = loader },
+            new Dispatcher(AppState.Empty),
+            InlineUi.Instance,
+            new TabSessionFactory(),
+            new EffectRunnerOptions<TabSession>());
+        loader.PrefetchGraph(Path.GetTempPath());
+        Assert.True(log.WaitStarted(Limit));
+
+        effects.Dispose();
+
+        Assert.Equal(1, log.WoundDownCount);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GivenAWatcherListingInFlight_WhenTheRunnerIsDisposed_ThenItWaitsForTheCancelledListing(bool isTabClosedFirst)
+    {
+        using var repository = TestRepositories.Linear(1);
+        var fakes = new FakeGitServices();
+        fakes.CommitLog.AddOnTop("root");
+        var lister = new BlockingReader();
+        var (effects, tabId, _) = await StartAsync(
+            fakes.Services with { WatchedDirectories = lister },
+            watcher: new RepositoryWatcherOptions(
+                TimeSpan.FromMilliseconds(10),
+                TimeSpan.FromMilliseconds(100),
+                TimeSpan.FromSeconds(60),
+                UseFileWatchers: true),
+            location: new RepositoryLocation(
+                repository.WorkingTreePath,
+                repository.WorkingTreePath,
+                Path.Combine(repository.WorkingTreePath, ".git"),
+                false,
+                false));
+        Assert.True(lister.WaitStarted(Limit));
+        if (isTabClosedFirst)
+        {
+            effects.Run(new CancelLoadEffect(tabId));
+        }
+
+        effects.Dispose();
+
+        Assert.Equal(1, lister.WoundDownCount);
+    }
+
     private static async Task<(EffectRunner<TabSession> Effects, TabId TabId, RepositoryLocation Location)> StartAsync(
         GitServices services,
-        EffectRunnerOptions<TabSession>? options = null)
+        EffectRunnerOptions<TabSession>? options = null,
+        RepositoryWatcherOptions? watcher = null,
+        RepositoryLocation? location = null)
     {
         var pump = new UiPump(TestContext.Current.CancellationToken);
-        var location = FakeStatusReader.LocationOf("first");
+        location ??= FakeStatusReader.LocationOf("first");
         var scratch = WorkspaceReducer.Reduce(Workspace.Empty, new OpenRepositoryCommand(location)).Workspace;
         var tabId = scratch.Tabs[0].Id;
         var host = new Dispatcher(AppState.Empty);
@@ -152,7 +213,7 @@ public class DisposeWaitsTests
             (options ?? new EffectRunnerOptions<TabSession>()) with
             {
                 Statuses = new StatusReporter(host),
-                Watcher = TestGit.QuietWatcherOptions,
+                Watcher = watcher ?? TestGit.QuietWatcherOptions,
             });
         host.Restore(new WorkspaceUpdate(scratch with { ActiveTabId = tabId }, [new LoadRepositoryEffect(tabId, scratch.Tabs[0].CommandPath)]));
         await pump.RunUntilAsync(() => !effects.SessionOf(tabId)!.IsLoading);
@@ -593,7 +654,7 @@ public class DisposeWaitsTests
     }
 
     // Plays a read whose process takes a while to die: it blocks until cancelled, then needs time to wind down.
-    private sealed class BlockingReader : IStatusReader, IBlameReader, ICommitDetailsReader, IIssueTrackerReader, IDiffReader, ICommitTreeReader, IBlobReader, IFileHistoryReader, ICommitWriter, IIndexWriter, IRemoteWriter, IRepositoryCreator, IWorkingTreeDiscarder, IConflictReader, IDisposable
+    private sealed class BlockingReader : IStatusReader, IBlameReader, ICommitDetailsReader, IIssueTrackerReader, IDiffReader, ICommitTreeReader, IBlobReader, IFileHistoryReader, ICommitWriter, IIndexWriter, IRemoteWriter, IRepositoryCreator, IWorkingTreeDiscarder, IConflictReader, IWorkingTreeDirectoryLister, ICommitLogReader, IDisposable
     {
         private readonly SemaphoreSlim _started = new(0);
         private int _woundDown;
@@ -843,6 +904,43 @@ public class DisposeWaitsTests
 
             return finished.Task;
         }
+
+        async Task<IReadOnlyList<string>?> IWorkingTreeDirectoryLister.ListAsync(string workingTreePath, CancellationToken cancellationToken)
+        {
+            await BlockAsync(cancellationToken);
+
+            return null;
+        }
+
+        async Task<IReadOnlyList<string>?> IWorkingTreeDirectoryLister.ListIgnoredAsync(string workingTreePath, CancellationToken cancellationToken)
+        {
+            await BlockAsync(cancellationToken);
+
+            return null;
+        }
+
+        async IAsyncEnumerable<CommitInfo> ICommitLogReader.ReadAsync(
+            RepositoryLocation location,
+            CommitOrder order,
+            IReadOnlyList<string> revisions,
+            ICollection<string>? warnings,
+            [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            await BlockAsync(cancellationToken);
+            yield break;
+        }
+
+        async Task<int> ICommitLogReader.CountAsync(RepositoryLocation location, CancellationToken cancellationToken)
+        {
+            await BlockAsync(cancellationToken);
+
+            return 0;
+        }
+
+        Task<Dictionary<ObjectId, IReadOnlyList<CommitDecoration>>> ICommitLogReader.ReadTipDecorationsAsync(
+            RepositoryLocation location,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(new Dictionary<ObjectId, IReadOnlyList<CommitDecoration>>());
 
         private async Task BlockAsync(CancellationToken cancellationToken)
         {

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Gitunia.App.Loading.Graph;
 using Gitunia.App.Status;
 using Gitunia.App.Tabs.Models;
@@ -196,10 +197,20 @@ public sealed class TabRefresher : IDisposable, IPollTarget
     }
 
     /// <summary>
-    /// Waits until the cancelled read has ended (its git process is gone, so the repository directory is free) or the
-    /// timeout has passed. For the shutdown, after <see cref="Dispose"/>; true when the read has ended.
+    /// Waits until the cancelled reads and the watcher's listings have ended (their git processes are gone, so the
+    /// repository directory is free) or the timeout has passed. For the shutdown, after <see cref="Dispose"/>; true when
+    /// all have ended.
     /// </summary>
-    public bool WaitForStop(TimeSpan timeout) => _tasks.Wait(timeout);
+    public bool WaitForStop(TimeSpan timeout)
+    {
+        var started = Stopwatch.GetTimestamp();
+        var ended = _tasks.Wait(timeout);
+
+        return (_watcher?.WaitForStop(timeout - Stopwatch.GetElapsedTime(started)) ?? true) && ended;
+    }
+
+    /// <summary>Like <see cref="WaitForStop"/> without blocking: ends when that work has. After <see cref="Dispose"/>.</summary>
+    public Task WhenStoppedAsync() => Task.WhenAll(_tasks.WhenAll(), _watcher?.WhenStoppedAsync() ?? Task.CompletedTask);
 
     private void OnLoadFinished()
     {

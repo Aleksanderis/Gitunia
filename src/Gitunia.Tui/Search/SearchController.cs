@@ -23,7 +23,7 @@ public sealed class SearchController(
     IUiDeferral deferral,
     IUiInvoker ui,
     ICommitMessageSearcher? messages = null,
-    TimeSpan? bodyDebounce = null) : IActionHandler, ITextKeyHandler, IActionNotice, IPromptDisplay, IGraphObserver
+    TimeSpan? bodyDebounce = null) : IActionHandler, ITextKeyHandler, IActionNotice, IPromptDisplay, IGraphObserver, IDisposable
 {
     private const int SliceSize = 5000;
 
@@ -34,6 +34,9 @@ public sealed class SearchController(
 
     // Touched by the UI thread and by the end of a run on a pool thread, so every access takes the lock.
     private readonly Dictionary<TerminalTabSession, CancellationTokenSource> _bodySearches = [];
+
+    // Every run until it has ended, cancelled ones too: its git process holds the repository directory until then.
+    private readonly ShutdownTasks _runs = new();
 
     public string Notice { get; private set; } = string.Empty;
 
@@ -127,6 +130,29 @@ public sealed class SearchController(
         }
     }
 
+    /// <summary>Cancels every body search; it does not wait (<see cref="WaitForStop"/> does).</summary>
+    public void Dispose()
+    {
+        CancellationTokenSource[] running;
+        lock (_bodySearches)
+        {
+            running = [.. _bodySearches.Values];
+            _bodySearches.Clear();
+        }
+
+        foreach (var source in running)
+        {
+            source.Cancel();
+            source.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Waits until the cancelled searches have ended (their git processes are gone, so the repository directory is free)
+    /// or the timeout has passed. For the shutdown, after <see cref="Dispose"/>; true when all have ended.
+    /// </summary>
+    public bool WaitForStop(TimeSpan timeout) => _runs.Wait(timeout);
+
     private void CatchUp(TerminalTabSession session)
     {
         if (session.Search.Query is null)
@@ -191,7 +217,7 @@ public sealed class SearchController(
             _bodySearches[session] = source;
         }
 
-        _ = RunBodySearchAsync(session, location, effect, source);
+        _runs.Track(RunBodySearchAsync(session, location, effect, source));
     }
 
     private void CancelBodySearch(TerminalTabSession session)

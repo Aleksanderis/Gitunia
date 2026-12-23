@@ -189,6 +189,9 @@ public sealed partial class EffectRunner<TSession>
         if (_refreshers.Remove(tabId, out var refresher))
         {
             refresher.Dispose();
+
+            // The closed tab's git work is still ending; the shutdown waits for it like for the loads.
+            _loads.Track(refresher.WhenStoppedAsync());
         }
     }
 

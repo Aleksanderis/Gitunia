@@ -40,8 +40,11 @@ public sealed class RepositoryLoader : IDisposable
     /// <summary>Discovery resolved the prefetched path to this repository: its tab load may take the running read.</summary>
     public void ConfirmPrefetch(RepositoryLocation location) => _prefetch.Confirm(location);
 
-    /// <summary>Discovery failed: stops the prefetched read.</summary>
+    /// <summary>Discovery failed or the shutdown: stops the prefetched read nobody claimed.</summary>
     public void DiscardPrefetch() => _prefetch.Discard();
+
+    /// <summary>Waits until the stopped prefetched reads have ended; true when they did within <paramref name="timeout"/>.</summary>
+    public bool WaitForPrefetchStop(TimeSpan timeout) => _prefetch.WaitForStop(timeout);
 
     /// <summary>Stops a prefetched read nobody claimed.</summary>
     public void Dispose() => _prefetch.Dispose();

@@ -1,5 +1,10 @@
+using System.Runtime.CompilerServices;
 using Gitunia.App.Loading.Graph;
 using Gitunia.App.Tests.Fakes;
+using Gitunia.Git;
+using Gitunia.Git.Commits;
+using Gitunia.Git.Commits.Models;
+using Gitunia.Git.Repositories.Models;
 using Xunit;
 
 namespace Gitunia.App.Tests.Loading.Graph;
@@ -114,5 +119,115 @@ public sealed class GraphPrefetchTests : IDisposable
         await claimed.Batches.DisposeAsync();
     }
 
+    [Fact]
+    public async Task GivenAReadInItsFirstStep_WhenDiscarding_ThenWaitForStopWaitsUntilItEnded()
+    {
+        var log = new SlowEndingCommitLog { IsFirstStepBlocked = true };
+        using var prefetch = new GraphPrefetch(new GraphLoader(log));
+        prefetch.Start(Path.GetTempPath());
+        await log.Started.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        prefetch.Discard();
+
+        Assert.False(prefetch.WaitForStop(TimeSpan.Zero));
+        log.Exit.SetResult();
+        Assert.True(prefetch.WaitForStop(Patience));
+        Assert.True(log.HasEnded);
+    }
+
+    [Fact]
+    public async Task GivenAReadWaitingForItsConsumer_WhenDiscarding_ThenTheStreamIsEndedNotOnlyCancelled()
+    {
+        var log = new SlowEndingCommitLog();
+        using var prefetch = new GraphPrefetch(new GraphLoader(log));
+        var location = FakeStatusReader.LocationOf("suspended");
+        prefetch.Start(Path.GetTempPath());
+        await log.Suspended.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
+
+        prefetch.Discard();
+
+        Assert.False(prefetch.WaitForStop(TimeSpan.Zero));
+        log.Exit.SetResult();
+        Assert.True(prefetch.WaitForStop(Patience));
+        Assert.True(log.HasEnded);
+    }
+
+    [Fact]
+    public async Task GivenAReadWaitingForItsConsumer_WhenItExpires_ThenTheStreamIsEnded()
+    {
+        var log = new SlowEndingCommitLog();
+        var clock = new ManualClock();
+        var expiry = TimeSpan.FromSeconds(10);
+        using var prefetch = new GraphPrefetch(new GraphLoader(log), expiry, clock);
+        prefetch.Start(Path.GetTempPath());
+        await log.Suspended.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
+        log.Exit.SetResult();
+
+        clock.Advance(expiry);
+
+        Assert.True(prefetch.WaitForStop(Patience));
+        Assert.True(log.HasEnded);
+    }
+
     public void Dispose() => _prefetch.Dispose();
+
+    // A log whose stream ends only when the test lets it, like a killed git that takes a moment to be gone.
+    private sealed class SlowEndingCommitLog : ICommitLogReader
+    {
+        // More than the loader's first batch, so the stream is left waiting for its consumer.
+        private readonly FakeCommitLogReader _commits = FakeCommitLogReader.Chain(400);
+        private volatile bool _hasEnded;
+
+        public bool IsFirstStepBlocked { get; init; }
+
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource Suspended { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource Exit { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public bool HasEnded => _hasEnded;
+
+        public async IAsyncEnumerable<CommitInfo> ReadAsync(
+            RepositoryLocation location,
+            CommitOrder order,
+            IReadOnlyList<string> revisions,
+            ICollection<string>? warnings = null,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            var count = 0;
+            try
+            {
+                Started.TrySetResult();
+                if (IsFirstStepBlocked)
+                {
+                    await Task.Delay(Timeout.Infinite, cancellationToken);
+                }
+
+                foreach (var commit in _commits.Commits)
+                {
+                    // The loader takes its first batch and stops asking; this is the last commit it asks for by then.
+                    if (++count == 150)
+                    {
+                        Suspended.TrySetResult();
+                    }
+
+                    yield return commit;
+                }
+            }
+            finally
+            {
+                await Exit.Task;
+                _hasEnded = true;
+            }
+        }
+
+        public Task<int> CountAsync(RepositoryLocation location, CancellationToken cancellationToken) =>
+            _commits.CountAsync(location, cancellationToken);
+
+        public Task<Dictionary<ObjectId, IReadOnlyList<CommitDecoration>>> ReadTipDecorationsAsync(
+            RepositoryLocation location,
+            CancellationToken cancellationToken) =>
+            _commits.ReadTipDecorationsAsync(location, cancellationToken);
+    }
 }
