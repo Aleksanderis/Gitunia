@@ -163,6 +163,11 @@ main() {
   # Before any download or "already installed" check: on pacman systems the packages are the community's (#1612).
   if [ "$os" = "Linux" ] && [ "${GITUNIA_METHOD:-archive}" = "package" ] && have pacman; then
     say "Gitunia publishes no pacman package. The AUR packages are maintained by the community:"
+    # Our old package (up to v0.28.1) and the AUR source one share the name gitunia, which gitunia-bin conflicts with.
+    if [ "$(pacman -Qq gitunia 2>/dev/null || true)" = "gitunia" ]; then
+      say "A package named gitunia is installed. If it is our old one, or to switch to gitunia-bin, remove it first:"
+      say "  sudo pacman -R gitunia"
+    fi
     say "  yay -S gitunia-bin    (release binary)"
     say "  yay -S gitunia        (built from source)"
     say "Or run this again without GITUNIA_METHOD=package to install into ~/.local/bin."

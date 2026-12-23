@@ -51,8 +51,9 @@ Agents never dispatch the winget workflow and never write to winget-pkgs. An age
 The AUR packages `gitunia` and `gitunia-bin` are maintained by the community; we have no step on the AUR. What they need from us:
 
 - Tags and asset names stay stable.
-- Published files are never replaced: the checksums in the AUR and Homebrew depend on them. A re-run of `release.yml` only adds missing files to a published release; never upload over one by hand either.
+- Published files are never replaced: the checksums in the AUR and Homebrew depend on them. A re-run of `release.yml` only adds missing files to a published release; never upload over one by hand either. Never re-run `release.yml` for v0.28.1 or older (not even "Re-run jobs"): a tag runs its own copy of the workflow, which still replaces published files.
 - New dependencies (run or build time) and build changes (SDK, publish flags, project paths) are named in the release notes.
+- A build from source should pass `-p:Version=<version>`, else it reports `0.0.0-dev` (#1613).
 
 ## 6. Afterwards
 

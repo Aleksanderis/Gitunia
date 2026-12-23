@@ -62,7 +62,7 @@ grep -q "no osx-arm64 archive" <<<"$out" || fail "no missing-asset message: $out
 mkdir -p "$tmp/stubs" "$tmp/syscopy"
 printf '#!/bin/sh\nexec "$@"\n' > "$tmp/stubs/sudo"
 # -Qqo (which package owns a file) only reads, so it is answered and not logged.
-printf '#!/bin/sh\nif [ "$1" = -Qqo ]; then echo gitunia-bin; exit 0; fi\necho "pacman $*" >> "%s/pacman.log"\n' "$tmp" > "$tmp/stubs/pacman"
+printf '#!/bin/sh\nif [ "$1" = -Qq ]; then [ -e "%s/oldpkg" ] && echo gitunia; exit; fi\nif [ "$1" = -Qqo ]; then echo gitunia-bin; exit 0; fi\necho "pacman $*" >> "%s/pacman.log"\n' "$tmp" "$tmp" > "$tmp/stubs/pacman"
 printf '#!/bin/sh\necho "gitunia 0.1.0"\n' > "$tmp/syscopy/gitunia"
 chmod +x "$tmp/stubs/sudo" "$tmp/stubs/pacman" "$tmp/syscopy/gitunia"
 rm -rf "$tmp/bin"; rm -f "$tmp/pacman.log"
@@ -85,6 +85,11 @@ grep -q "yay -S gitunia " <<<"$out" || fail "no AUR source package: $out"
 grep -q "nothing was changed" <<<"$out" || fail "no unchanged message: $out"
 [ ! -e "$tmp/pacman.log" ] || fail "pacman was run"
 [ ! -e "$tmp/bin/gitunia" ] || fail "something was installed"
+if grep -q "pacman -R" <<<"$out"; then fail "removal named without an installed package: $out"; fi
+touch "$tmp/oldpkg"
+out="$(env GITUNIA_METHOD=package GITUNIA_OS=Linux GITUNIA_ARCH=x86_64 PATH="$tmp/stubs:$PATH" sh "$root/scripts/install.sh" 2>&1 || true)"
+grep -q "sudo pacman -R gitunia$" <<<"$out" || fail "no removal step for an installed gitunia package: $out"
+rm "$tmp/oldpkg"
 # The package path with a fake apt-get and sudo (no root): installs the verified file, and a bad checksum stops the script
 # before the package manager runs (the reviewer's set -e case). Skipped where a real pacman would refuse it.
 if ! command -v pacman >/dev/null 2>&1; then

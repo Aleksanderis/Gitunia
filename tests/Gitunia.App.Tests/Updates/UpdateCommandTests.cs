@@ -139,12 +139,16 @@ public sealed class UpdateCommandTests : IDisposable
         Assert.Contains("sudo pacman -R gitunia-bin", _output.ToString());
     }
 
-    [Fact]
-    public async Task GivenAPacmanCopyBuiltWithoutAVersion_WhenUpdating_ThenTheAurAdviceIsShownWithoutAskingTheServer()
+    [Theory]
+    [InlineData(false, UpdateExitCode.Success)]
+    [InlineData(true, UpdateExitCode.Failed)]
+    public async Task GivenAPacmanCopyBuiltWithoutAVersion_WhenUpdating_ThenTheAurAdviceIsShownWithoutAskingTheServer(
+        bool checkOnly,
+        int expected)
     {
-        var exitCode = await RunAsync("0.0.0-dev", PacmanFacts(PacmanPackage.AurSource), checkOnly: false);
+        var exitCode = await RunAsync("0.0.0-dev", PacmanFacts(PacmanPackage.AurSource), checkOnly);
 
-        Assert.Equal(UpdateExitCode.Success, exitCode);
+        Assert.Equal(expected, exitCode);
         Assert.Contains("yay -Syu", _output.ToString());
         Assert.Empty(_server.Requests);
     }

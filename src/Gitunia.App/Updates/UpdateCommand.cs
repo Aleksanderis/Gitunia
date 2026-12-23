@@ -22,11 +22,12 @@ public sealed class UpdateCommand(ReleaseClient client, ExecutableSwapper swappe
         if (!ReleaseVersion.TryParse(request.CurrentVersion, out var current) || current.IsDevelopmentBuild)
         {
             // The AUR package built from source carries no version, and it is updated by pacman like any other copy.
-            if (route == InstallRoute.Pacman && !request.CheckOnly)
+            if (route == InstallRoute.Pacman)
             {
                 await ExplainPacmanUpdateAsync(request.Facts);
 
-                return UpdateExitCode.Success;
+                // A check that compared nothing is a failed check.
+                return request.CheckOnly ? UpdateExitCode.Failed : UpdateExitCode.Success;
             }
 
             await output.WriteLineAsync($"gitunia update: this is a development build ({request.CurrentVersion}), not a release.");
