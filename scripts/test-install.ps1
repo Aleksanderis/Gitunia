@@ -57,6 +57,7 @@ try {
     $failed = $false
     try { [void](Invoke-Install (Join-Path $tmp 'r2') 'x64') } catch { $failed = $_.Exception.Message -like '*no win-x64 zip*' }
     if (-not $failed) { Fail 'missing asset accepted' }
+
     # Detected architecture, run through `iex` as users do (#1624). The shell's own PROCESSOR_ARCHITECTURE must not
     # decide: a 32-bit shell says x86. The processor's WMI code is the independent expectation (9 = x64, 12 = arm64).
     $native = switch ((Get-CimInstance Win32_Processor | Select-Object -First 1).Architecture) { 9 { 'x64' } 12 { 'arm64' } default { Fail "unknown test machine: $_" } }
