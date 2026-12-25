@@ -140,7 +140,6 @@ public sealed class GraphPrefetchTests : IDisposable
     {
         var log = new SlowEndingCommitLog();
         using var prefetch = new GraphPrefetch(new GraphLoader(log));
-        var location = FakeStatusReader.LocationOf("suspended");
         prefetch.Start(Path.GetTempPath());
         await log.Yielding.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
 

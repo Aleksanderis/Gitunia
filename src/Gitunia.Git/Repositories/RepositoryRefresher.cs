@@ -49,7 +49,7 @@ public sealed class RepositoryRefresher : IRepositoryRefresher
         // Every read ends before this one does, also when an earlier one failed: a caller that waits for the refresh
         // (the shutdown) must find no git still running in the repository (#1619). The awaits below rethrow.
         Task?[] reads = [refsTask, worktreesTask, statusTask];
-        await ((Task)Task.WhenAll(reads.OfType<Task>())).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await Task.WhenAll(reads.OfType<Task>()).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
         var refs = refsTask is null ? previous!.Refs : (await refsTask.ConfigureAwait(false)).Items;
         var worktrees = worktreesTask is null ? previous!.Worktrees : (await worktreesTask.ConfigureAwait(false)).Items;
