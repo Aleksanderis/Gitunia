@@ -27,6 +27,11 @@ public sealed class GitRunnerTests : IDisposable
     private static readonly TimeSpan SlowConsumerDelay =
         TimeSpan.FromMilliseconds(OperatingSystem.IsWindows() ? 3000 : 1500);
 
+    // Idle limit of a call whose stderr callback blocks; it covers process start-up, so Windows gets a wide margin.
+    private static readonly TimeSpan CallbackTimeout = TimeSpan.FromSeconds(OperatingSystem.IsWindows() ? 5 : 2);
+
+    private static readonly TimeSpan EarlyEndWindow = TimeSpan.FromSeconds(1);
+
     // The fake's background child lives about ten seconds; the grace period is 1.5 s and the cut may wait up to 2 s
     // more for a busy thread pool (the limit only tells "ended at the grace" from "waited for the child").
     private static readonly TimeSpan BackgroundChildLimit = TimeSpan.FromSeconds(8);
@@ -188,6 +193,42 @@ public sealed class GitRunnerTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
 
         await AssertNeverMarkedAsync(marker);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GivenAStderrCallbackStillRunning_WhenCancelledOrTimedOut_ThenTheCallEndsOnlyAfterIt(bool isTimeout)
+    {
+        using var fake = FakeGitExecutable.Create(
+            "printf 'a\\nb\\nc\\n' >&2\nsleep 30",
+            "echo a 1>&2\r\nping -n 30 127.0.0.1 >nul");
+        using var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var callback = new BlockingLineCallback();
+        var options = new GitRunOptions(OnStandardErrorLine: callback.Report);
+        if (isTimeout)
+        {
+            options = options with { Timeout = CallbackTimeout };
+        }
+
+        var run = RunnerFor(fake).RunAsync(AnyDirectory, ["fetch"], options, source.Token);
+        await callback.Entered.WaitAsync(SignalGuardTimeout, TestContext.Current.CancellationToken);
+        if (!isTimeout)
+        {
+            await source.CancelAsync();
+        }
+
+        // A call that does not wait for the callback ends well within this window.
+        var window = isTimeout ? CallbackTimeout + EarlyEndWindow : EarlyEndWindow;
+        var first = await Task.WhenAny(run, Task.Delay(window, TestContext.Current.CancellationToken));
+        callback.Release();
+        var exception = await Record.ExceptionAsync(() => run);
+        var reportedAtTheThrow = callback.Count;
+
+        Assert.NotSame(run, first);
+        Assert.IsAssignableFrom(isTimeout ? typeof(GitTimeoutException) : typeof(OperationCanceledException), exception);
+        await Task.Delay(EarlyEndWindow, TestContext.Current.CancellationToken);
+        Assert.Equal(reportedAtTheThrow, callback.Count);
     }
 
     [Fact]
@@ -628,4 +669,25 @@ public sealed class GitRunnerTests : IDisposable
     }
 
     public void Dispose() => _callbackCancellation?.Dispose();
+
+    // Blocks in the first reported line until released, as a slow progress consumer would.
+    private sealed class BlockingLineCallback
+    {
+        private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _count;
+
+        public Task Entered => _entered.Task;
+
+        public int Count => Volatile.Read(ref _count);
+
+        public void Report(string line)
+        {
+            Interlocked.Increment(ref _count);
+            _entered.TrySetResult();
+            _released.Task.Wait(SignalGuardTimeout);
+        }
+
+        public void Release() => _released.TrySetResult();
+    }
 }

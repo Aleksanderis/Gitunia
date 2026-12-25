@@ -248,10 +248,11 @@ public sealed class GitRunner
         using var timeoutSource = new CancellationTokenSource(timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource.Token);
         using var process = await StartOnPoolAsync(arguments, runOptions, cancellationToken).ConfigureAwait(false);
+        using var drainSource = CancellationTokenSource.CreateLinkedTokenSource(linked.Token);
+        using var watchSource = CancellationTokenSource.CreateLinkedTokenSource(linked.Token);
+        var errorRead = Task.CompletedTask;
         try
         {
-            using var drainSource = CancellationTokenSource.CreateLinkedTokenSource(linked.Token);
-            using var watchSource = CancellationTokenSource.CreateLinkedTokenSource(linked.Token);
             var watchTask = CutReadersAfterExitAsync(process, drainSource, watchSource.Token);
             var exitTask = process.WaitForExitAsync(linked.Token);
             var outputTask = ReadAllAsync(process.StandardOutput.BaseStream, exitTask, drainSource.Token, linked.Token);
@@ -263,6 +264,7 @@ public sealed class GitRunner
                 exitTask,
                 drainSource.Token,
                 linked.Token);
+            errorRead = errorTask;
             var inputTask = WriteInputAsync(process, runOptions.StandardInput, drainSource.Token, linked.Token);
             var output = await outputTask.ConfigureAwait(false);
             var error = await errorTask.ConfigureAwait(false);
@@ -280,12 +282,12 @@ public sealed class GitRunner
         }
         catch (OperationCanceledException) when (timeoutSource.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
-            await KillAndWaitAsync(process).ConfigureAwait(false);
+            await KillAndEndReadAsync(process, errorRead).ConfigureAwait(false);
             throw new GitTimeoutException(arguments, timeout);
         }
         catch
         {
-            await KillAndWaitAsync(process).ConfigureAwait(false);
+            await KillAndEndReadAsync(process, errorRead).ConfigureAwait(false);
             throw;
         }
     }
@@ -362,6 +364,14 @@ public sealed class GitRunner
     {
         ProcessKiller.KillQuietly(process);
         await WaitUntilGoneAsync(process).ConfigureAwait(false);
+    }
+
+    // The stderr read calls OnStandardErrorLine, so a failed call also waits for it: nothing is reported after the call
+    // has thrown (#1629). Its own failure is observed and dropped, the one that ended the call stands.
+    private static async Task KillAndEndReadAsync(Process process, Task errorRead)
+    {
+        await KillAndWaitAsync(process).ConfigureAwait(false);
+        await errorRead.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
     // Not WaitForExitAsync: on Windows that returns as soon as the exit code is set, when the process can still hold
