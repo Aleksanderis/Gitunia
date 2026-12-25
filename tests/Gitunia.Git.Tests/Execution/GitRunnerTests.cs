@@ -8,7 +8,7 @@ using Xunit;
 namespace Gitunia.Git.Tests.Execution;
 
 [Trait("Os", "Platform")]
-public class GitRunnerTests
+public sealed class GitRunnerTests : IDisposable
 {
     private const int GitFatalExitCode = 128;
 
@@ -41,6 +41,9 @@ public class GitRunnerTests
 
     // Only bounds a hang.
     private static readonly TimeSpan SignalGuardTimeout = TimeSpan.FromSeconds(30);
+
+    // Cancelled from a git output callback, so it is a field rather than a local the callback captures.
+    private CancellationTokenSource? _callbackCancellation;
 
     [Fact]
     public async Task GivenRealGit_WhenAskingVersion_ThenOutputIsCaptured()
@@ -336,15 +339,14 @@ public class GitRunnerTests
     public async Task GivenARunningGitInADirectory_WhenCancelled_ThenTheDirectoryCanBeRemovedAtOnce()
     {
         var directory = await DirectoryWithABigDiffAsync();
-        using var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        _callbackCancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         // The first trace line comes before git has read the files, so it is still running when cancelled.
         var options = new GitRunOptions(
             Environment: new Dictionary<string, string?> { ["GIT_TRACE"] = "1" },
-            // ReSharper disable once AccessToDisposedClosure : The first line comes while the run is awaited, before the source is disposed
-            OnStandardErrorLine: _ => source.Cancel());
+            OnStandardErrorLine: _ => _callbackCancellation.Cancel());
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => IsolatedGit.CreateRunner().RunAsync(directory, BigDiff, options, source.Token));
+            () => IsolatedGit.CreateRunner().RunAsync(directory, BigDiff, options, _callbackCancellation.Token));
 
         Directory.Delete(directory, recursive: true);
     }
@@ -624,4 +626,6 @@ public class GitRunnerTests
 
         Assert.False(File.Exists(marker), "the process was not killed");
     }
+
+    public void Dispose() => _callbackCancellation?.Dispose();
 }
