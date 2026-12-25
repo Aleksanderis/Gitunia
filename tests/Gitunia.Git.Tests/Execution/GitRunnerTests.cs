@@ -340,6 +340,7 @@ public class GitRunnerTests
         // The first trace line comes before git has read the files, so it is still running when cancelled.
         var options = new GitRunOptions(
             Environment: new Dictionary<string, string?> { ["GIT_TRACE"] = "1" },
+            // ReSharper disable once AccessToDisposedClosure : The first line comes while the run is awaited, before the source is disposed
             OnStandardErrorLine: _ => source.Cancel());
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
