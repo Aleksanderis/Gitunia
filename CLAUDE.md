@@ -2,7 +2,7 @@
 
 Keyboard-first terminal Git client (graph, branches, worktrees, vim-style keys). See README.md for goal and features.
 
-Reader docs are in `docs/` (user guide, architecture, git-layer, testing). Maintainer and agent notes are in `docs/internal/` (ux, roadmap, decisions, performance, retrospectives, history). Work is tracked as GitHub issues grouped by milestone M0-M4 (goals in `docs/internal/roadmap.md`).
+Reader docs are in `docs/` (user guide, architecture, git-layer, testing). Maintainer and agent notes are in `docs/internal/` (ux, roadmap, decisions, performance, retrospectives, history). Work is tracked as GitHub issues grouped by milestone (goals in `docs/internal/roadmap.md`).
 
 ## Stack
 
@@ -18,7 +18,7 @@ Reader docs are in `docs/` (user guide, architecture, git-layer, testing). Maint
 - Native AOT from day one: no reflection or runtime codegen, every dependency AOT/trimming-compatible; run the AOT publish after adding one (rules in `.claude/rules/csharp-style.md`).
 - The Git layer returns typed results and never touches the UI. The state layer (`Gitunia.Core`) is pure (`(AppState, Command) -> (AppState, Effects)`) and runs without a terminal; effects run in `Gitunia.App` (no Terminal.Gui reference) and only `Gitunia.Tui` touches the console. Big loaded data stays in stores outside the immutable state. Every feature follows the model in `docs/architecture.md`, "Effects as data".
 - Never block the UI thread on a git process. Every git call is async, cancellable and has a timeout.
-- Be conservative with destructive operations (reset --hard, force push, branch/worktree delete, stash drop, discarding changes): confirm in the UI and keep an undo path (reflog hint) where git allows.
+- Be conservative with destructive operations (reset --hard, force push, branch/worktree delete, stash drop, discarding changes): confirm in the UI and keep an undo path where git allows: the restore command goes to the status message detail, never into the confirm dialog (#1480).
 - Respect the user's git config, hooks, credential helpers and worktree layout (`docs/git-layer.md` lists the only env vars we set).
 - Code style, naming, folders, static vs instance and AOT rules: `.claude/rules/csharp-style.md`, loaded when you touch `.cs` files. Git layer rules: `.claude/rules/git-layer.md`. UI, keys and colour rules: `.claude/rules/ui-changes.md`. Read them before writing code there.
 - Scripts (bash and PowerShell) live in `scripts/`; `tools/` holds small C# helper programs.
@@ -59,6 +59,7 @@ Run from the repo root:
 - AOT publish (fails on any `IL*` warning): `dotnet publish src/Gitunia.Tui -c Release -o <outdir>`; smoke run: `<outdir>/gitunia`
 - Formatting is enforced by `.editorconfig` during build (`EnforceCodeStyleInBuild`).
 - Quality inspections the build cannot see (JetBrains inspectcode) are not part of a task or review: the daily `inspect.yml` workflow runs them on `main` and files the findings as one issue (`docs/testing.md`, "Code inspection").
+- In ad-hoc work (no issue run): run `dotnet test` once at the end, then only the affected project after a fix. Do not measure, compare old with new or re-run tests that passed unless asked. Do what was asked; list anything else worth doing at the end and leave it alone.
 
 ## Working autonomously
 
@@ -68,5 +69,5 @@ Autonomous work (one issue, a milestone, reviews, PRs) follows the policy in `.c
 - Merge commits only, never squash or rebase, never force-push.
 - Every PR carries the reviewer's findings as a PR comment; every owner comment gets an agent-marked reply.
 - Don't block on questions: decide from the docs or take the recommended default, log it, and say so in the PR.
-- Models: use Sonnet for every role, not Opus. Cost is tuned with reasoning effort, set in the skill and agent frontmatter, not repeated in prose.
+- Models: use Opus 5.6 for every role, orchestrator included (`model: opus` on every `Agent` call). Cost is tuned with reasoning effort, set in the skill and agent frontmatter, not repeated in prose.
 - Never: spend money or create paid resources/accounts, delete branches you didn't create, touch anything outside this repo and the scratchpad, or experiment in the owner's real repos (use the `testing` skill's throwaway repos).

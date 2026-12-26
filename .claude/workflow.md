@@ -24,7 +24,7 @@
 - merge style: merge commits only, never squash or rebase, never force-push
 - `needs-review` issues: `merge` (merge as usual, owner reviews afterwards); `spike` issues are never merged by an agent
 - autonomy: `autonomous` (never wait for the owner: merge dependencies yourself, decide from the docs, report afterwards)
-- push policy: as `CLAUDE.md` "Git conventions" (it wins): never push without the owner's confirmation, except the autonomous PR flow (agents push their `feature/`/`fix/` branches, open and merge PRs, and screenshots `publish`/`clean`, plain pushes only; release tags and publishing per the `release:` line below). Ad-hoc owner requests are committed locally and not pushed.
+- push policy: `CLAUDE.md`, "Git conventions" (Pushing)
 - CI: `automatic` (re-enabled at go-public, 2026-11-07, superseding the manual-only decision of 2026-10-18): runs on PRs, pushes to `main` and dispatch (release tags run `release.yml`). Local build and tests stay the first gate; a run takes about 4-6 minutes
 - extra labels: `needs-owner` (only the owner can settle it; never picked), `blocked-upstream` (waits on an upstream fix or release; never picked), `windows-vm` (needs Windows; picked only by sessions running on Windows), `tracking` (never picked as work), `owner` (filed by the owner)
 - a new issue gets a milestone (`gh issue create -m "<milestone>"`); an existing issue without a milestone is a backlog item on purpose and never gets one added (owner, 2026-11-18); bugs, follow-ups and loose ends go to the rolling "M11 - Ongoing improvements" unless they belong to an open goal milestone; a blocking condition is a label, never a milestone (`docs/internal/roadmap.md`, M11)
@@ -41,7 +41,7 @@ Git output parsers, graph layout and scrolling, per-frame rendering, caches, sta
 
 Owner rules from 2026-11-01, after hour-long runs, except the flaky-test bullet (owner, 2026-12-22) and the last bullet (CI decision 2026-10-18).
 
-- No `scripts/measure.sh` or A/B performance rounds per issue (measure once at the milestone's composition-root issue, if at all).
+- No `scripts/measure.sh` or A/B performance rounds per issue (measure once at the milestone's composition-root issue, if at all). Exception: an issue whose point is speed or memory is measured once before and once after (owner, 2026-12-26).
 - One normal `dotnet test`, then rerun only the affected project after a fix; never full-suite loops.
 - The `reviewer` runs once and must not run tests or builds.
 - Smoke runs of the binary use a private `XDG_STATE_HOME` and `XDG_CONFIG_HOME` (never the owner's real session file).
@@ -53,12 +53,7 @@ Owner rules from 2026-11-01, after hour-long runs, except the flaky-test bullet 
 
 ## Self-review additions
 
-- layering: Git -> Core (pure) -> App (effects, no Terminal.Gui) -> Tui (only console)
-- no static or global current repo; every git call takes an explicit path, is async, cancellable and has a timeout
-- destructive operations confirm in the UI and keep an undo path (reflog hint)
-- Native AOT: no reflection or runtime codegen; run the AOT publish after adding a dependency
-- keymap doc is generated (`scripts/gen-keymap-doc.sh`) and must be current
-- no platform-specific APIs outside the platform abstraction; no hardcoded separators, `/tmp` or `/dev/null`
+None beyond the review checklist below.
 
 ## Review checklist
 

@@ -10,7 +10,7 @@ Targets and verified numbers are in `docs/internal/performance.md`; read it firs
 ## Measure before optimising
 
 - Write the straightforward version first. Optimise only a path you measured. End-to-end: `scripts/measure.sh`, `scripts/measure-tabs.sh`, `scripts/gen-big-repo.sh`, `scripts/gen-big-file-repo.sh` (a 50k-line file for blame; tmux based; on Windows `scripts/measure.ps1` (`-Blame` too) and `scripts/measure-tabs.ps1` via psmux, numbers not comparable with tmux runs; `gen-big-repo.sh` is Linux/macOS only; contract in `docs/testing.md`). For a pure parser or layout function: an ad hoc timed loop over the output of the 100k-commit repo, with the command in the PR.
-- Record before and after numbers (median plus p95, binary type, repo size) in the PR. An optimisation without a number is not accepted, except a simple, readable change on a path whose cost is clearly proportional to repository size (per commit, per file, per line, per frame); the PR must then say it was not measured. A change that makes code harder to read for an unmeasured gain is never accepted.
+- Measure only when the issue asks for a speed or memory gain: once before and once after, with the numbers (median plus p95, binary type, repo size) in the PR. Other issues get no `scripts/measure.sh` or before/after rounds (`.claude/workflow.md`, "Agent run-time rules"). An optimisation without a number is not accepted, except a simple, readable change on a path whose cost is clearly proportional to repository size (per commit, per file, per line, per frame); the PR must then say it was not measured. A change that makes code harder to read for an unmeasured gain is never accepted.
 - Measure the Native AOT binary, not `dotnet run`: JIT and AOT numbers differ.
 
 ## What counts as a hot path
@@ -41,7 +41,7 @@ Parsers of `git log`, `status`, `diff` and `for-each-ref` output; graph layout; 
 - Lazy by default: load a tab, a diff or a commit's details only when shown. Eager only for a small, bounded prefetch of neighbours, started after a pause and cancelled when the selection moves.
 - Every cache has a bound (entry count and a size budget such as rows or bytes), an eviction rule (LRU) and an owner that drops it (tab switched away, tab closed). No unbounded dictionaries keyed by commit, path or file.
 - State what invalidates it (ref change, refresh, worktree change) and test that stale data is never shown.
-- A cache must save measured time; record its memory cost (RSS delta) next to the gain.
+- A cache added as an optimisation must save measured time; record its memory cost (RSS delta) next to the gain.
 
 ## Collections and strings
 
@@ -54,7 +54,7 @@ Parsers of `git log`, `status`, `diff` and `for-each-ref` output; graph layout; 
 
 ## Rendering
 
-- Frame diffing and the single flush are specified in `docs/architecture.md`; add no per-cell allocations and no work for unchanged rows.
+- Add no per-cell allocations and no work for unchanged rows.
 - Invalidate narrowly (the changed pane or row) on selection or data changes, not the whole screen.
 
 ## AOT and startup
@@ -62,9 +62,9 @@ Parsers of `git log`, `status`, `diff` and `for-each-ref` output; graph layout; 
 - No reflection, runtime codegen or `dynamic`; use source generators (`System.Text.Json` source gen). Reflection-based serializers, `Activator` and expression compilation break or slow AOT.
 - Startup path: nothing that is not needed for the first frame (no git calls for background tabs, no config scans, no regex construction, no large static initialisers, no assembly scanning). Defer the rest until after the first frame.
 - Prefer source-generated regex or none; avoid generic instantiations over many value types (binary size, startup).
-- After adding a dependency or touching anything reflection-adjacent, run the AOT publish (command in CLAUDE.md) and re-measure cold start against `docs/internal/performance.md`.
+- After adding a dependency or touching anything reflection-adjacent, run the AOT publish (command in CLAUDE.md).
 - Spawning `git` dominates cost: batch (one call yielding many NUL-separated records) instead of one process per item, and never poll on the UI thread.
 
 ## Reporting
 
-In the PR body: path touched, how measured (command, repo, binary), before and after, memory (RSS) delta. If the budget is at risk and unmeasured, register a follow-up issue rather than guessing.
+When you measured, in the PR body: path touched, how measured (command, repo, binary), before and after, memory (RSS) delta. When you did not, one line that says so. If the budget is at risk and unmeasured, register a follow-up issue rather than guessing.
