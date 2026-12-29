@@ -7,7 +7,7 @@ using Gitunia.Git.Status.Models;
 namespace Gitunia.Core.Conflicts;
 
 /// <summary>Which file the conflict editor would open: the selected Unstaged row when it is a conflicted file, else the
-/// first conflicted file of the working tree (one the editor takes, else any).</summary>
+/// first conflicted file of the working tree (one resolved without the mergetool, else any).</summary>
 public static class ConflictedSelection
 {
     /// <summary>The conflicted entry under the Unstaged cursor, or null for a folder, another list or a plain
@@ -30,7 +30,7 @@ public static class ConflictedSelection
     {
         var conflicted = tree?.Unstaged.Where(entry => entry.Kind == StatusEntryKind.Unmerged).ToList();
 
-        return conflicted?.FirstOrDefault(entry => ConflictEditorSupport.CanOpen(entry.Conflict))
+        return conflicted?.FirstOrDefault(ConflictEditorSupport.CanResolve)
             ?? conflicted?.FirstOrDefault();
     }
 
@@ -40,14 +40,14 @@ public static class ConflictedSelection
     public static StatusEntry? ToOpen(RepositoryState tab) => UnderCursor(tab) ?? FindFirst(tab.WorkingTree);
 
     /// <summary>
-    /// The action <c>Enter</c> runs on a conflicted file of the Unstaged list the editor takes: it resolves, so its key
+    /// The action <c>Enter</c> runs on a conflicted file of the Unstaged list that is resolved without the mergetool: it resolves, so its key
     /// is the shortest way there. Null anywhere else.
     /// </summary>
     /// <param name="tab">The tab.</param>
     public static ActionId? EnterAction(RepositoryState tab)
     {
         var isListed = tab.View is { Mode: TabViewMode.WorkingTree, FocusedPane: PaneKind.WorkingUnstaged };
-        if (isListed && Find(tab.WorkingTree) is { } entry && ConflictEditorSupport.CanOpen(entry.Conflict))
+        if (isListed && Find(tab.WorkingTree) is { } entry && ConflictEditorSupport.CanResolve(entry))
         {
             return ActionIds.WorkingTreeOpenDiff;
         }

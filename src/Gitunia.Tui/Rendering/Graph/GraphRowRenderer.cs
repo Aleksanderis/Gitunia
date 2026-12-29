@@ -149,7 +149,7 @@ public static class GraphRowRenderer
         builder.Append(new string(' ', MinimumLaneGap), SegmentRole.Plain);
         builder.Append(LeadingRow.ConflictsTitle(rows.Conflicted), SegmentRole.Warning);
 
-        var label = rows.EditorOpens ? HintVerb.Resolve : "mergetool";
+        var label = rows.CanResolve ? HintVerb.Resolve : "mergetool";
         var hint = enterKey.Length > 0 ? $"{enterKey} {label}" : label;
         var room = builder.Remaining - TextWidth.Of(hint) - 1;
         if (room >= MinimumLaneGap)

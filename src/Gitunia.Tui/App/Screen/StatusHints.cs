@@ -133,7 +133,7 @@ public sealed class StatusHints(
             return [.. hints.Where(hint => !IsInBanner(hint))];
         }
 
-        if (ConflictEditorSupport.AnyCanOpen(host.Workspace.ActiveTab?.WorkingTree))
+        if (ConflictEditorSupport.AnyCanResolve(host.Workspace.ActiveTab?.WorkingTree))
         {
             return HintSet.WithConflictEditor(hints);
         }
@@ -193,11 +193,11 @@ public sealed class StatusHints(
     private bool OnConflictedFile() =>
         host.Workspace.ActiveTab is { View.FocusedPane: PaneKind.WorkingUnstaged or PaneKind.WorkingUnstagedDiff } tab
         && ConflictedSelection.Find(tab.WorkingTree) is { } entry
-        && ConflictEditorSupport.CanOpen(entry.Conflict);
+        && ConflictEditorSupport.CanResolve(entry);
 
-    // The same panes, on a conflicted file the editor refuses: the hints name the mergetool.
+    // The same panes, on a conflicted file only the mergetool takes: the hints name the mergetool.
     private bool OnRefusedConflictedFile() =>
         host.Workspace.ActiveTab is { View.FocusedPane: PaneKind.WorkingUnstaged or PaneKind.WorkingUnstagedDiff } tab
         && ConflictedSelection.Find(tab.WorkingTree) is { } entry
-        && !ConflictEditorSupport.CanOpen(entry.Conflict);
+        && !ConflictEditorSupport.CanResolve(entry);
 }

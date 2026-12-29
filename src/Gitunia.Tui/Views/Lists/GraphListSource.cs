@@ -175,7 +175,7 @@ public sealed class GraphListSource(CommitGraph graph, GraphGlyphSet initialGlyp
             return null;
         }
 
-        return Leading.EditorOpens ? DefaultMouseMap.GraphConflictsRow : DefaultMouseMap.GraphMergetoolRow;
+        return Leading.CanResolve ? DefaultMouseMap.GraphConflictsRow : DefaultMouseMap.GraphMergetoolRow;
     }
 
     /// <summary>Tells the list that commits were appended to the graph.</summary>

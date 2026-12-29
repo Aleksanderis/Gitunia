@@ -282,7 +282,9 @@ public class WorkingDiffStoreTests
         store.Show(new WorkingDiffRequest(WorkingDiffSide.Unstaged, Conflict("f.txt", ConflictKind.DeletedByThem)), 0);
         await pump.RunUntilAsync(() => store.Status == DiffStatus.Loaded);
 
-        Assert.Contains("deleted by them", store.Document.Rows.Single().Text, StringComparison.Ordinal);
+        var text = store.Document.Rows.Single().Text;
+        Assert.Contains("deleted by them", text, StringComparison.Ordinal);
+        Assert.Contains("keep or delete the file", text, StringComparison.Ordinal);
     }
 
     [Fact]

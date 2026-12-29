@@ -47,7 +47,7 @@ public interface IDiffReader
 
     /// <summary>
     /// Streams the diff of one file of the Changes view: <c>git diff</c> for a file in the Unstaged list (an untracked file as
-    /// additions, a conflicted file as git's combined diff), <c>git diff --cached</c> for one in the Staged list. The file is
+    /// additions, a conflicted file as git's combined diff, one that a side deleted as the diff from the common ancestor), <c>git diff --cached</c> for one in the Staged list. The file is
     /// found by its literal path (and, for a rename, the old path too). A path that is not valid UTF-8 cannot be an argument
     /// and <c>git diff</c> reads no pathspec file, so the unfiltered diff is streamed and the file picked by its lossily
     /// decoded path (the stream stops after it); an untracked one is read in-process and written as additions.

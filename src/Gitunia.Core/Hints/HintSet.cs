@@ -26,7 +26,7 @@ public static partial class HintSet
         HintVerb.Resolve,
         [ActionIds.ConflictOpen]);
 
-    // For a conflicted file the editor refuses (delete/modify and the like): the mergetool is the way (#742).
+    // For a conflicted file Gitunia does not resolve itself (a submodule): the mergetool is the way (#742).
     private static readonly KeyHint ConflictMergetoolHint = new(
         "<space>em",
         MergetoolLabel,

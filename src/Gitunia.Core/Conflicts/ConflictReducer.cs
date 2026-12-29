@@ -13,7 +13,8 @@ namespace Gitunia.Core.Conflicts;
 /// <summary>
 /// The conflict editor (ux-workflows.md, workflow 4, "Conflict editor") as pure transitions
 /// <c>(session, command, context) -> (session, effects)</c>. <c>Enter</c> on a conflicted file of the Unstaged list or
-/// <c>&lt;space&gt;gr</c> from any pane reads the file (an effect) and opens the full-screen editor on it; the moves,
+/// <c>&lt;space&gt;gr</c> from any pane reads the file (an effect) and opens the full-screen editor on it (a file one side
+/// does not have opens the keep-or-delete dialog instead, <see cref="ConflictSettlement"/>); the moves,
 /// picks and edits of the open editor are <see cref="ConflictActions"/>. <c>Ctrl-s</c> saves the result to the working
 /// tree file, after a confirm when conflicts are unresolved (they keep their conflict markers), and marks the file
 /// resolved when none is left (no second confirm). <c>&lt;space&gt;R</c> re-creates the conflict after a confirm. While the
@@ -80,6 +81,11 @@ public static class ConflictReducer
         if (context.IsBusy)
         {
             return ConflictFlow.Warn(session, ConflictNotices.Busy);
+        }
+
+        if (ConflictEditorSupport.CanSettle(entry))
+        {
+            return ConflictFlow.Done(session, ConflictSettlement.Ask(tab.Id, entry));
         }
 
         if (!ConflictEditorSupport.CanOpen(entry.Conflict))

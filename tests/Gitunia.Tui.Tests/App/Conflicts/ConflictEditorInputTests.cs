@@ -1,3 +1,4 @@
+using Gitunia.Core.Prompts;
 using Gitunia.Core.Editing;
 using Gitunia.App;
 using Gitunia.App.Conflicts;
@@ -222,7 +223,7 @@ public class ConflictEditorInputTests
     }
 
     [Fact]
-    public async Task GivenOneSideDeletedTheFile_WhenOpening_ThenTheEditorStaysClosedAndNamesTheMergetool()
+    public async Task GivenOneSideDeletedTheFile_WhenOpening_ThenTheEditorStaysClosedAndTheDialogAsks()
     {
         using var repository = TestRepository.FromTemplate("conflict-editor-deleted-by-them", BuildDeletedByThem);
         using var harness = await Harness.CreateAsync(repository);
@@ -230,9 +231,7 @@ public class ConflictEditorInputTests
         Assert.True(harness.Controller.TryExecute(ActionIds.WorkingTreeOpenDiff, null));
 
         Assert.False(harness.Controller.IsOpen);
-        Assert.Contains("delete/modify", harness.Statuses.Log.Latest!.Text, StringComparison.Ordinal);
-        Assert.Contains("not for the editor", harness.Statuses.Log.Latest.Text, StringComparison.Ordinal);
-        Assert.Contains("{key:tool.mergetool|the mergetool}", harness.Statuses.Log.Latest.Text, StringComparison.Ordinal);
+        Assert.Contains("deleted on theirs", harness.Asked!.Context, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1488,6 +1487,8 @@ public class ConflictEditorInputTests
 
         public List<ConfirmPrompt> Prompts => _shell.Prompts;
 
+        public PromptRequest? Asked { get; private set; }
+
         public List<string> StageRequested { get; } = [];
 
         public int Refreshes { get; private set; }
@@ -1675,6 +1676,9 @@ public class ConflictEditorInputTests
                     break;
                 case SetKeyModeEffect mode:
                     _host.Dispatch(new SetKeyModeCommand(mode.Mode));
+                    break;
+                case ShowPromptEffect prompt:
+                    Asked = prompt.Request;
                     break;
                 case ShowConfirmEffect confirm:
                     var refusal = new StatusPostedCommand(confirm.UnavailableNotice, StatusSeverity.Warning, Now);

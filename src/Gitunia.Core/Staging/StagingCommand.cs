@@ -47,6 +47,12 @@ public sealed record StageResolvedRequested(TabId TabId, string Path) : StagingC
 /// <param name="Entry">The conflicted file.</param>
 public sealed record ResolveConfirmed(TabId TabId, StatusEntry Entry) : StagingCommand(TabId);
 
+/// <summary>An answer of the keep-or-delete dialog of a conflicted file that a side does not have.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Entry">The conflicted file.</param>
+/// <param name="KeepsFile">Keep it; false deletes it.</param>
+public sealed record SettleConflictRequested(TabId TabId, StatusEntry Entry, bool KeepsFile) : StagingCommand(TabId);
+
 /// <summary>Result: the index was changed and the status of the tab has been read again.</summary>
 /// <param name="TabId">The tab.</param>
 /// <param name="Text">What to tell the user.</param>

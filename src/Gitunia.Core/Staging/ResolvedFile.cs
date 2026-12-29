@@ -4,4 +4,5 @@ namespace Gitunia.Core.Staging;
 /// again.</summary>
 /// <param name="Path">The path of the file.</param>
 /// <param name="Name">The printable name for the report.</param>
-public sealed record ResolvedFile(string Path, string Name);
+/// <param name="Report">What was done, when it is not the save of the conflict editor.</param>
+public sealed record ResolvedFile(string Path, string Name, string? Report = null);

@@ -88,7 +88,7 @@ public static class ScreenModelFactory
         var banner = OperationBannerBuilder.Build(
             tab?.Operation,
             OperationBannerBuilder.ConflictCount(tab?.WorkingTree),
-            ConflictEditorSupport.AnyCanOpen(tab?.WorkingTree),
+            ConflictEditorSupport.AnyCanResolve(tab?.WorkingTree),
             keymap,
             tab is null ? null : ConflictedSelection.EnterAction(tab));
         var isOnRow = tab?.View is { Mode: TabViewMode.History, FocusedPane: PaneKind.Graph }

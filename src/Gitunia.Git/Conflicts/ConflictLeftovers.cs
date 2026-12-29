@@ -105,8 +105,7 @@ public sealed class ConflictLeftovers(GitRunner runner) : IConflictLeftovers
 
         if (stages.FirstOrDefault(record => record.Stage == OursStage) is not { } ours)
         {
-            string[] remove = [LiteralPathspecs, "rm", "--force", "--quiet", GitOptions.EndOfOptions, path];
-            await WriteAsync(location, remove, cancellationToken).ConfigureAwait(false);
+            await RemoveAsync(location, path, cancellationToken).ConfigureAwait(false);
 
             return true;
         }
@@ -118,6 +117,55 @@ public sealed class ConflictLeftovers(GitRunner runner) : IConflictLeftovers
         await WriteAsync(location, checkOut, cancellationToken).ConfigureAwait(false);
 
         return true;
+    }
+
+    public async Task<bool> SettleAsync(
+        RepositoryLocation location,
+        string path,
+        bool keepsFile,
+        CancellationToken cancellationToken)
+    {
+        if (GitPathText.HasEscapedBytes(path) || location.WorkingTreePath is not { } root)
+        {
+            throw new ArgumentException("The name is not valid UTF-8 or the repository is bare", nameof(path));
+        }
+
+        var unmerged = await UnmergedAsync(location, cancellationToken).ConfigureAwait(false);
+        var stages = unmerged.Where(record => record.Path == path).ToList();
+        var hasOurs = stages.Any(record => record.Stage == OursStage);
+        var hasTheirs = stages.Any(record => record.Stage == TheirsStage);
+        var hasNoVersion = !hasOurs && !hasTheirs;
+        if (stages.Count == 0 || (hasOurs && hasTheirs) || (keepsFile && hasNoVersion))
+        {
+            return false;
+        }
+
+        if (!keepsFile)
+        {
+            await RemoveAsync(location, path, cancellationToken).ConfigureAwait(false);
+
+            return true;
+        }
+
+        if (!File.Exists(Path.Combine(root, path)))
+        {
+            var side = hasOurs ? "--ours" : "--theirs";
+            string[] checkOut = [LiteralPathspecs, "checkout", side, GitOptions.EndOfOptions, path];
+            await WriteAsync(location, checkOut, cancellationToken).ConfigureAwait(false);
+        }
+
+        // Forced: the user asked for this very file, also when an ignore rule matches it.
+        string[] add = [LiteralPathspecs, "add", "--force", GitOptions.EndOfOptions, path];
+        await WriteAsync(location, add, cancellationToken).ConfigureAwait(false);
+
+        return true;
+    }
+
+    private Task<GitResult> RemoveAsync(RepositoryLocation location, string path, CancellationToken cancellationToken)
+    {
+        string[] remove = [LiteralPathspecs, "rm", "--force", "--quiet", GitOptions.EndOfOptions, path];
+
+        return WriteAsync(location, remove, cancellationToken);
     }
 
     // The stash holds a file when it changed it to the conflict's stashed version or, for a deletion, dropped it. A

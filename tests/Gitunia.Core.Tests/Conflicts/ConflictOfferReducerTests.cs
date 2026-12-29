@@ -131,14 +131,14 @@ public class ConflictOfferReducerTests
     }
 
     [Fact]
-    public void GivenOneSideDeletedTheFile_WhenTheDiscardIsChecked_ThenTheMergetoolIsOffered()
+    public void GivenOneSideDeletedTheFile_WhenTheDiscardIsChecked_ThenResolveIsOffered()
     {
         var file = Conflict("c.txt", ConflictKind.DeletedByThem);
         var (state, tab) = Opened(file);
 
         var request = Ask(state, tab, file, Stash).Request;
 
-        Assert.Equal("mergetool", request.KeyChoices!.Value[0].Text);
+        Assert.Equal("resolve", request.KeyChoices!.Value[0].Text);
     }
 
     [Fact]

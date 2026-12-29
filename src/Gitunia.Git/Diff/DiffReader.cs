@@ -70,6 +70,11 @@ public sealed class DiffReader : IDiffReader
         {
             command = ["diff", GitOptions.Cached, .. extra, GitOptions.EndOfOptions, .. LiteralPaths(entry, includeOriginal: true)];
         }
+        else if (isConflicted && entry.Conflict is ConflictKind.DeletedByUs or ConflictKind.DeletedByThem)
+        {
+            // No combined diff exists for these: the common ancestor shows what the side that kept the file changed.
+            command = ["diff", "--base", .. extra, GitOptions.EndOfOptions, .. LiteralPaths(entry, includeOriginal: false)];
+        }
         else
         {
             command = ["diff", .. extra, GitOptions.EndOfOptions, .. LiteralPaths(entry, includeOriginal: false)];

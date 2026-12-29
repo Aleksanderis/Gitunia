@@ -59,18 +59,18 @@ public class ConflictedSelectionTests
     }
 
     [Fact]
-    public void GivenDeleteModifyFirstAndAddAddSecond_WhenFindingTheFirst_ThenTheAddAddIsPreferred()
+    public void GivenDeleteModifyFirstAndAddAddSecond_WhenFindingTheFirst_ThenItIsTheFirstOfTheList()
     {
         var tree = Tree(
             Selection("z.txt"),
             Entry(StatusEntryKind.Unmerged, "a.txt", ConflictKind.DeletedByThem),
             Entry(StatusEntryKind.Unmerged, "b.txt", ConflictKind.BothAdded));
 
-        Assert.Equal("b.txt", ConflictedSelection.FindFirst(tree)?.Path);
+        Assert.Equal("a.txt", ConflictedSelection.FindFirst(tree)?.Path);
     }
 
     [Fact]
-    public void GivenOnlyDeleteModify_WhenFindingTheFirst_ThenItIsStillReturnedSoTheRefusalCanSayWhy()
+    public void GivenOnlyDeleteModify_WhenFindingTheFirst_ThenItIsReturned()
     {
         var tree = Tree(Selection("z.txt"), Entry(StatusEntryKind.Unmerged, "a.txt", ConflictKind.DeletedByUs));
 
@@ -79,10 +79,10 @@ public class ConflictedSelectionTests
 
     [Theory]
     [InlineData(TabViewMode.WorkingTree, PaneKind.WorkingUnstaged, ConflictKind.BothModified, true)]
-    [InlineData(TabViewMode.WorkingTree, PaneKind.WorkingUnstaged, ConflictKind.DeletedByThem, false)]
+    [InlineData(TabViewMode.WorkingTree, PaneKind.WorkingUnstaged, ConflictKind.DeletedByThem, true)]
     [InlineData(TabViewMode.WorkingTree, PaneKind.WorkingStaged, ConflictKind.BothModified, false)]
     [InlineData(TabViewMode.History, PaneKind.Graph, ConflictKind.BothModified, false)]
-    public void GivenAConflictedFile_WhenAskingWhatEnterDoes_ThenItResolvesOnlyWhereTheEditorOpensFromTheList(
+    public void GivenAConflictedFile_WhenAskingWhatEnterDoes_ThenItResolvesOnlyInTheUnstagedList(
         TabViewMode mode,
         PaneKind focus,
         ConflictKind conflict,

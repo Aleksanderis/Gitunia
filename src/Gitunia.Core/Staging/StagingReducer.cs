@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Gitunia.Core.Conflicts;
 using Gitunia.Core.Effects;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Status;
@@ -34,6 +35,7 @@ public static class StagingReducer
     public static StagingUpdate Reduce(StagingCommand command, StagingContext context) => command switch
     {
         ResolveConfirmed confirmed => ResolveAccepted(confirmed, context),
+        SettleConflictRequested settle => Settle(settle, context),
         StageAllThenRequested then => StageAllThen(then, context),
         StageResolvedRequested resolved => StageResolved(resolved, context),
         StageSelectionRequested selection => StageSelection(selection, context),
@@ -161,6 +163,12 @@ public static class StagingReducer
     // Marking a conflicted file resolved is an `add`: the markers stay in the file, so the user confirms first.
     private static StagingUpdate AskResolved(StatusEntry entry, StagingContext context)
     {
+        // No markers to warn about where a side has no file: what is open is whether the file stays.
+        if (ConflictEditorSupport.CanSettle(entry))
+        {
+            return StagingUpdate.Of(ConflictSettlement.Ask(context.TabId, entry));
+        }
+
         var name = PrintableText.Of(entry.Path);
         var prompt = new ConfirmPrompt(
             "Mark conflict resolved",
@@ -190,6 +198,19 @@ public static class StagingReducer
         return StagingUpdate.Of(Paths(context, plan, true, StagingFollow.None));
     }
 
+    private static StagingUpdate Settle(SettleConflictRequested settle, StagingContext context)
+    {
+        if (context.IsBusy || context.IsBlocked)
+        {
+            var notice = context.IsBusy ? BusyNotice : BlockedNotice;
+
+            return Refuse($"{notice}; {UiTexts.NothingWas("changed")}");
+        }
+
+        return StagingUpdate.Of(
+            new SettleConflictEffect(context.TabId, context.Location, settle.Entry, settle.KeepsFile));
+    }
+
     private static StagePathsEffect Paths(
         StagingContext context,
         StagingPlan plan,
@@ -217,8 +238,8 @@ public static class StagingReducer
         List<AppCommand> next = [];
         if (follow.Resolved is { } resolved && context.Tree is { } tree)
         {
-            var report = ReportResolved(resolved, tree, context.HasOperation);
-            effects.Add(Post(report.Text, StatusSeverity.Info));
+            var report = ReportResolved(resolved, tree, context);
+            effects.Add(new PostStatusEffect(report.Text, StatusSeverity.Info, succeeded.Detail));
             next.AddRange(report.Next.Select(command => new TabCommand(context.TabId, command)));
         }
         else
@@ -241,21 +262,25 @@ public static class StagingReducer
 
     private sealed record ResolvedReport(string Text, ImmutableArray<RepositoryCommand> Next);
 
-    private static ResolvedReport ReportResolved(ResolvedFile resolved, WorkingTreeState tree, bool hasOperation)
+    private static ResolvedReport ReportResolved(ResolvedFile resolved, WorkingTreeState tree, StagingContext context)
     {
         var left = tree.Unstaged.Count(entry => entry.Kind == StatusEntryKind.Unmerged);
+        var done = resolved.Report ?? $"Resolved and staged {resolved.Name} (Staged list)";
         if (left == 0)
         {
-            var next = hasOperation ? StagingReports.Continue : "commit it";
-            var text = $"Resolved and staged {resolved.Name} (Staged list): all conflicts resolved, {next}";
+            var next = context.HasOperation ? StagingReports.Continue : "commit it";
+            var text = $"{done}: all conflicts resolved, {next}";
 
-            return new ResolvedReport(text, SelectStaged(tree, resolved.Path));
+            // Resolved from the graph: its panes keep the focus, the Staged list is not on screen.
+            var isInChanges = WorkingPanes.IsWorking(context.FocusedPane);
+
+            return new ResolvedReport(text, isInChanges ? SelectStaged(tree, resolved.Path) : []);
         }
 
         var counted = CountText.Plural(left, "conflict");
 
         return new ResolvedReport(
-            $"Resolved and staged {resolved.Name} (Staged list), {counted} left",
+            $"{done}, {counted} left",
             SelectFirstConflicted(tree));
     }
 

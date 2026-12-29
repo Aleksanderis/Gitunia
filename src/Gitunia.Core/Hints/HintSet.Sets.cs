@@ -87,8 +87,8 @@ public static partial class HintSet
     /// <param name="showsFileContent">Whether the diff pane shows file content.</param>
     /// <param name="onConflict">Whether the working-tree selection is a conflicted file: the Unstaged list and its
     /// diff then lead with the conflict editor's keys (#742).</param>
-    /// <param name="onRefusedConflict">Whether the selection is a conflicted file the editor does not take
-    /// (delete/modify and the like): the same two panes then lead with the mergetool key instead.</param>
+    /// <param name="onRefusedConflict">Whether the selection is a conflicted file only the mergetool takes
+    /// (a submodule or an unreadable name): the same two panes then lead with the mergetool key instead.</param>
     public static IReadOnlyList<KeyHint> For(
         PaneKind pane,
         bool showsFileContent,
@@ -130,7 +130,7 @@ public static partial class HintSet
 
     /// <summary>
     /// <paramref name="hints"/> with <c>&lt;space&gt;em mergetool</c> in the same place, for conflicted files
-    /// that are all ones the editor does not take (#742).
+    /// that only the mergetool takes (#742).
     /// </summary>
     /// <param name="hints">The hints of the focused pane.</param>
     public static IReadOnlyList<KeyHint> WithConflictMergetool(IReadOnlyList<KeyHint> hints) =>

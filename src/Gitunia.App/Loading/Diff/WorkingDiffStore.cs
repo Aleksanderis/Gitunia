@@ -1,3 +1,4 @@
+using Gitunia.Core.Conflicts;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Diff;
 using Gitunia.Core.Text;
@@ -216,7 +217,7 @@ public sealed class WorkingDiffStore(
             && request.Folder is null
             && NoteForNoFile(request.Entry) is { } note)
         {
-            builder.AddTrailingNote(note);
+            builder.AddTrailingNote(KeyTokens.Resolve(note, _limits.Keymap));
         }
 
         if (skipped > 0 && !truncated)
@@ -239,6 +240,9 @@ public sealed class WorkingDiffStore(
     // Git prints no patch for these, and "no changes" would mislead.
     private static string? NoteForNoFile(StatusEntry entry) => entry.Kind switch
     {
+        StatusEntryKind.Unmerged when ConflictEditorSupport.CanSettle(entry) =>
+            $"Conflicted ({DescribeConflict(entry.Conflict)}): "
+            + KeyTokens.Of(ActionIds.ConflictOpen, "keep or delete the file"),
         StatusEntryKind.Unmerged => $"Conflicted ({DescribeConflict(entry.Conflict)}): git shows no combined diff for it",
         StatusEntryKind.Untracked => $"{UiTexts.Nothing("show")}: an untracked directory or repository, or a file that cannot be read",
         _ => null,
