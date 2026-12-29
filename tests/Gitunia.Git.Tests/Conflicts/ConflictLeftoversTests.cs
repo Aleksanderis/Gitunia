@@ -261,6 +261,119 @@ public class ConflictLeftoversTests
         Assert.Equal("edited\n", Read(repository, Greeting));
     }
 
+    [Theory]
+    [InlineData(true, false, "theirs\n", "A  a [1] é.txt")]
+    [InlineData(true, true, "mine\n", "")]
+    [InlineData(false, false, null, "")]
+    [InlineData(false, true, null, "D  a [1] é.txt")]
+    public async Task GivenAFileOneSideDeleted_WhenSettling_ThenItIsKeptOrDeletedAndStaged(
+        bool keeps,
+        bool isDeletedByThem,
+        string? content,
+        string status)
+    {
+        using var repository = DeletedOnOneSide(isDeletedByThem);
+        var location = await Discovery.DiscoverAsync(repository.WorkingTreePath, Token);
+
+        var settled = await Leftovers.SettleAsync(location, OddName, keeps, Token);
+
+        Assert.True(settled);
+        var isThere = File.Exists(Path.Combine(repository.WorkingTreePath, OddName));
+        Assert.Equal(content, isThere ? Read(repository, OddName) : null);
+        Assert.Equal(status, ShortStatus(repository));
+    }
+
+    [Theory]
+    [InlineData(true, "mine\n")]
+    [InlineData(false, "theirs\n")]
+    public async Task GivenTheFileIsMissingOnDisk_WhenKeeping_ThenTheVersionThereIsComesBack(
+        bool isDeletedByThem,
+        string content)
+    {
+        using var repository = DeletedOnOneSide(isDeletedByThem);
+        File.Delete(Path.Combine(repository.WorkingTreePath, OddName));
+        var location = await Discovery.DiscoverAsync(repository.WorkingTreePath, Token);
+
+        Assert.True(await Leftovers.SettleAsync(location, OddName, true, Token));
+
+        Assert.Equal(content, Read(repository, OddName));
+        Assert.Empty(repository.Git("ls-files", "--unmerged"));
+    }
+
+    [Fact]
+    public async Task GivenEditsInTheFile_WhenKeeping_ThenTheyAreStaged()
+    {
+        using var repository = DeletedOnOneSide(false);
+        repository.WriteFile(OddName, "edited\n");
+        var location = await Discovery.DiscoverAsync(repository.WorkingTreePath, Token);
+
+        await Leftovers.SettleAsync(location, OddName, true, Token);
+
+        Assert.Equal("edited\n", repository.Git("show", $":{OddName}"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GivenAFileBothSidesChanged_WhenSettling_ThenNothingChanges(bool keeps)
+    {
+        using var repository = PoppedIntoConflict();
+        var before = Read(repository, Greeting);
+        var location = await Discovery.DiscoverAsync(repository.WorkingTreePath, Token);
+
+        Assert.False(await Leftovers.SettleAsync(location, Greeting, keeps, Token));
+
+        Assert.Equal(before, Read(repository, Greeting));
+        Assert.NotEmpty(repository.Git("ls-files", "--unmerged"));
+    }
+
+    [Fact]
+    public async Task GivenAFileRenamedDifferentlyOnBothSides_WhenSettlingEachPath_ThenNoConflictIsLeft()
+    {
+        using var repository = Base();
+        repository.CheckoutNewBranch("other").Git("mv", Menu, "theirs.txt");
+        repository.Git("commit", "-q", "-m", "theirs");
+        repository.Checkout("main").Git("mv", Menu, "ours.txt");
+        repository.Git("commit", "-q", "-m", "ours");
+        repository.MergeExpectingConflict("other");
+        var location = await Discovery.DiscoverAsync(repository.WorkingTreePath, Token);
+
+        Assert.False(await Leftovers.SettleAsync(location, Menu, true, Token));
+        Assert.True(await Leftovers.SettleAsync(location, Menu, false, Token));
+        Assert.True(await Leftovers.SettleAsync(location, "ours.txt", true, Token));
+        Assert.True(await Leftovers.SettleAsync(location, "theirs.txt", false, Token));
+
+        Assert.Empty(repository.Git("status", "--porcelain"));
+    }
+
+    // Changed on one branch, deleted on the other; the name must be taken literally.
+    private static TestRepository DeletedOnOneSide(bool isDeletedByThem)
+    {
+        var repository = TestRepository.Create()
+            .Commit("base", new TestFile(OddName, "base\n"), new TestFile(Menu, "soup\n"));
+        repository.CheckoutNewBranch("other");
+        ChangeOrDelete(repository, isDeletedByThem, "theirs\n");
+        repository.Checkout("main");
+        ChangeOrDelete(repository, !isDeletedByThem, "mine\n");
+
+        return repository.MergeExpectingConflict("other");
+    }
+
+    private static void ChangeOrDelete(TestRepository repository, bool deletes, string content)
+    {
+        if (deletes)
+        {
+            repository.Delete(OddName).Git("commit", "-q", "-a", "-m", "delete");
+
+            return;
+        }
+
+        repository.Commit("change", new TestFile(OddName, content));
+    }
+
+    private static string ShortStatus(TestRepository repository) =>
+        repository.Git("-c", "core.quotepath=off", "status", "--porcelain").Replace("\"", string.Empty).TrimEnd('\n');
+
     private static TestRepository Base() =>
         TestRepository.Create()
             .Commit("base", new TestFile(Greeting, "hello\n"), new TestFile(Menu, "soup\n"));

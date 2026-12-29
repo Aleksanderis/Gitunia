@@ -72,6 +72,18 @@ public class DiscardReducerTests
         };
     }
 
+    [Fact]
+    public void GivenARangeOfFilesOneSideDeleted_WhenDiscarding_ThenTheRefusalNamesTheResolveKeyNotTheMergetool()
+    {
+        var first = Conflict("c.txt") with { Conflict = ConflictKind.DeletedByUs };
+        var second = Conflict("d.txt") with { Conflict = ConflictKind.DeletedByUs };
+
+        var update = Reduce(new DiscardRequested(Tab, new RowRange(0, 1)), Context(Tree(first, second)));
+
+        var text = Assert.IsType<PostStatusEffect>(Assert.Single(update)).Text;
+        Assert.Contains("{key:conflict.open|", text, StringComparison.Ordinal);
+    }
+
     [Theory]
     [MemberData(nameof(Refusals))]
     public void GivenSomethingThatCannotBeDiscarded_WhenDiscarding_ThenOnlyTheReasonIsPostedWithoutADialog(

@@ -29,13 +29,13 @@ public static class DefaultMouseMap
     /// <summary>The resolve hint of the conflict banner.</summary>
     public const string BannerResolveButton = "BannerButton.Resolve";
 
-    /// <summary>The same hint when the editor takes none of the files.</summary>
+    /// <summary>The same hint when only the mergetool takes the files.</summary>
     public const string BannerMergetoolButton = "BannerButton.Mergetool";
 
     /// <summary>The graph's conflicts row: one click opens the editor (#1592).</summary>
     public const string GraphConflictsRow = "GraphRow.Conflicts";
 
-    /// <summary>The same row when the editor takes none of the files.</summary>
+    /// <summary>The same row when only the mergetool takes the files.</summary>
     public const string GraphMergetoolRow = "GraphRow.Mergetool";
 
     /// <summary>

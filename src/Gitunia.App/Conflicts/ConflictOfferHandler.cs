@@ -2,6 +2,7 @@ using Gitunia.App.Staging;
 using Gitunia.Core;
 using Gitunia.Core.Conflicts;
 using Gitunia.Core.Discard;
+using Gitunia.Core.Staging;
 using Gitunia.Core.Status;
 using Gitunia.Core.Text;
 using Gitunia.Core.Workspaces.Tabs;
@@ -44,6 +45,52 @@ public sealed class ConflictOfferHandler(
             result => refresher.RefreshThen(effect.TabId, () => host.Post(result)),
             token,
             host.Post));
+
+    /// <summary>Keeps or deletes a conflicted file that a side does not have.</summary>
+    public void Handle(SettleConflictEffect effect, CancellationToken token) =>
+        tasks.Run(() => EffectWork.RunAsync<AppCommand>(
+            inner => SettleAsync(effect, inner),
+            () => new StagingCancelled(effect.TabId),
+            exception => new StagingFailed(effect.TabId, SettleFailure(effect, FailureText.Reason(exception))),
+            result => refresher.RefreshThen(effect.TabId, () => host.Post(result)),
+            token,
+            host.Post));
+
+    private static string SettleFailure(SettleConflictEffect effect, string reason) =>
+        $"Could not {(effect.KeepsFile ? "keep" : "delete")} {PrintableText.Of(effect.File.Path)}: {reason}";
+
+    private async Task<AppCommand> SettleAsync(SettleConflictEffect effect, CancellationToken token)
+    {
+        var file = effect.File;
+        var name = PrintableText.Of(file.Path);
+        var isSettled = await leftovers.SettleAsync(effect.Location, file.Path, effect.KeepsFile, token)
+            .ConfigureAwait(false);
+        if (!isSettled)
+        {
+            var notice = $"The conflict of {name} changed meanwhile: {UiTexts.NothingWas("changed")}";
+
+            return new StagingSucceeded(effect.TabId, notice, StatusSeverity.Warning, StagingFollow.None);
+        }
+
+        var report = effect.KeepsFile ? $"Kept and staged {name}" : $"Deleted {name}";
+        var follow = new StagingFollow(Resolved: new ResolvedFile(file.Path, name, report));
+
+        return new StagingSucceeded(effect.TabId, report, StatusSeverity.Info, follow, UndoOf(effect, name));
+    }
+
+    // Not `checkout --merge`: git refuses it for a file that a side does not have.
+    private static string UndoOf(SettleConflictEffect effect, string name)
+    {
+        var unresolve = $"git update-index --unresolve -- \"{name}\"";
+        if (effect.KeepsFile || effect.File.Conflict == ConflictKind.BothDeleted)
+        {
+            return UndoNotes.Undo(unresolve);
+        }
+
+        var isOurs = effect.File.Conflict is ConflictKind.DeletedByThem or ConflictKind.AddedByUs;
+
+        return UndoNotes.Undo($"{unresolve} && git checkout {(isOurs ? "--ours" : "--theirs")} -- \"{name}\"");
+    }
 
     private async Task<AppCommand> CheckAsync(CheckConflictDiscardEffect effect, CancellationToken token)
     {

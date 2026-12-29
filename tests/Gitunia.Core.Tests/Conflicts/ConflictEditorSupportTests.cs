@@ -24,25 +24,41 @@ public class ConflictEditorSupportTests
     }
 
     [Fact]
-    public void GivenOnlyDeleteModifyConflicts_WhenAskingIfAnyOpens_ThenNo()
+    public void GivenOnlyDeleteModifyConflicts_WhenAskingIfAnyIsResolvedHere_ThenYes()
     {
         var tree = Tree(Entry("a.txt", ConflictKind.DeletedByThem), Entry("b.txt", ConflictKind.DeletedByUs));
 
-        Assert.False(ConflictEditorSupport.AnyCanOpen(tree));
+        Assert.True(ConflictEditorSupport.AnyCanResolve(tree));
+    }
+
+    [Theory]
+    [InlineData(ConflictKind.DeletedByUs, true)]
+    [InlineData(ConflictKind.DeletedByThem, true)]
+    [InlineData(ConflictKind.BothDeleted, true)]
+    [InlineData(ConflictKind.AddedByUs, true)]
+    [InlineData(ConflictKind.AddedByThem, true)]
+    [InlineData(ConflictKind.BothModified, false)]
+    [InlineData(ConflictKind.BothAdded, false)]
+    public void GivenAConflictKind_WhenAskingIfItIsSettled_ThenOnlyFilesASideDoesNotHaveAre(
+        ConflictKind kind,
+        bool settles)
+    {
+        Assert.Equal(settles, ConflictEditorSupport.CanSettle(Entry("a.txt", kind)));
     }
 
     [Fact]
-    public void GivenAnAddAddAmongDeleteModify_WhenAskingIfAnyOpens_ThenYes()
+    public void GivenADeletedSubmodule_WhenAskingIfAnyIsResolvedHere_ThenNo()
     {
-        var tree = Tree(Entry("a.txt", ConflictKind.DeletedByThem), Entry("b.txt", ConflictKind.BothAdded));
+        var state = new SubmoduleState(false, false, false);
+        var submodule = Entry("lib", ConflictKind.DeletedByUs) with { Submodule = state };
 
-        Assert.True(ConflictEditorSupport.AnyCanOpen(tree));
+        Assert.False(ConflictEditorSupport.AnyCanResolve(Tree(submodule)));
     }
 
     [Fact]
-    public void GivenNoWorkingTree_WhenAskingIfAnyOpens_ThenNo()
+    public void GivenNoWorkingTree_WhenAskingIfAnyIsResolvedHere_ThenNo()
     {
-        Assert.False(ConflictEditorSupport.AnyCanOpen(null));
+        Assert.False(ConflictEditorSupport.AnyCanResolve(null));
     }
 
     [Theory]

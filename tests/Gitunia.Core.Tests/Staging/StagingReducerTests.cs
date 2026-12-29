@@ -1,4 +1,6 @@
+using Gitunia.Core.Conflicts;
 using Gitunia.Core.Effects;
+using Gitunia.Core.Prompts;
 using Gitunia.Core.Lists;
 using Gitunia.Core.Staging;
 using Gitunia.Core.Status;
@@ -249,6 +251,60 @@ public class StagingReducerTests
         Assert.DoesNotContain("git ", confirm.Prompt.Consequence, StringComparison.Ordinal);
         Assert.Equal("The screen is too small to ask: nothing was marked resolved", confirm.UnavailableNotice);
         Assert.Equal(Conflict("c.txt"), Assert.IsType<ResolveConfirmed>(confirm.OnAccepted).Entry);
+    }
+
+    [Fact]
+    public void GivenAFileASideDeletedUnderTheCursor_WhenStaging_ThenTheKeepOrDeleteDialogOpens()
+    {
+        var deleted = Conflict("c.txt") with { Conflict = ConflictKind.DeletedByUs };
+        var tree = Select(Tree(deleted), WorkingTreeSection.Unstaged, 0);
+
+        var update = Reduce(new StagingRequested(Tab, StagingAction.Stage), Context(tree));
+
+        var request = Assert.IsType<ShowPromptEffect>(Assert.Single(update.Effects)).Request;
+        Assert.Equal(new ConflictSettleAnswer(Tab, deleted), request.OnAccepted);
+    }
+
+    [Theory]
+    [InlineData(ConflictSettlement.Keep, true)]
+    [InlineData(ConflictSettlement.Delete, false)]
+    public void GivenTheKeepOrDeleteDialog_WhenAnswered_ThenTheEffectDoesWhatWasChosen(string choice, bool keeps)
+    {
+        var entry = Conflict("c.txt") with { Conflict = ConflictKind.DeletedByUs };
+        var answer = new ConflictSettleAnswer(Tab, entry).Answered(new PromptAnswer(string.Empty, choice));
+
+        var update = Reduce(Assert.IsType<SettleConflictRequested>(answer), Context(Tree(entry)));
+
+        var effect = Assert.IsType<SettleConflictEffect>(Assert.Single(update.Effects));
+        Assert.Equal(entry, effect.File);
+        Assert.Equal(keeps, effect.KeepsFile);
+    }
+
+    [Theory]
+    [InlineData(true, false, StagingReducer.BusyNotice)]
+    [InlineData(false, true, StagingReducer.BlockedNotice)]
+    public void GivenSomethingRuns_WhenTheKeepOrDeleteDialogIsAnswered_ThenNothingChanges(
+        bool isBusy,
+        bool isBlocked,
+        string notice)
+    {
+        var entry = Conflict("c.txt");
+
+        var update = Reduce(
+            new SettleConflictRequested(Tab, entry, false),
+            Context(Tree(entry), isBusy: isBusy, isBlocked: isBlocked));
+
+        Assert.Equal(
+            $"{notice}; nothing was changed",
+            Assert.IsType<PostStatusEffect>(Assert.Single(update.Effects)).Text);
+    }
+
+    [Fact]
+    public void GivenTheLastConflictResolvedFromTheGraph_WhenItIsStaged_ThenTheFocusStaysInTheGraph()
+    {
+        var update = Reduce(Resolved("c.txt"), Context(Tree(StagedModified("c.txt")), PaneKind.Graph));
+
+        Assert.Empty(update.Next);
     }
 
     [Fact]

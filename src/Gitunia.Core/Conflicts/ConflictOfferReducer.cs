@@ -114,10 +114,10 @@ public static class ConflictOfferReducer
 
     private static bool CanResolve(RepositoryState tab, StatusEntry? file) =>
         file is null
-            ? ConflictEditorSupport.AnyCanOpen(tab.WorkingTree)
-            : ConflictEditorSupport.CanOpen(file.Conflict);
+            ? ConflictEditorSupport.AnyCanResolve(tab.WorkingTree)
+            : ConflictEditorSupport.CanResolve(file);
 
-    // Where the editor cannot take the file (one side deleted it), the mergetool is what works.
+    // Where Gitunia cannot resolve the file (a submodule), the mergetool is what works.
     private static string ResolveLabel(RepositoryState tab, StatusEntry? file) =>
         CanResolve(tab, file) ? HintVerb.Resolve : "mergetool";
 }

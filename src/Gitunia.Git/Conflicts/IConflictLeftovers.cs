@@ -30,4 +30,15 @@ public interface IConflictLeftovers
     /// conflicted any more.
     /// </summary>
     Task<bool> RestoreOursAsync(RepositoryLocation location, string path, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Resolves a conflicted file that a side does not have. Keeping stages the file as it is in the working tree, or
+    /// the one version there is when it is missing there; deleting removes it from the working tree and the index.
+    /// False, and nothing changes, when the file is not such a conflict any more.
+    /// </summary>
+    Task<bool> SettleAsync(
+        RepositoryLocation location,
+        string path,
+        bool keepsFile,
+        CancellationToken cancellationToken);
 }

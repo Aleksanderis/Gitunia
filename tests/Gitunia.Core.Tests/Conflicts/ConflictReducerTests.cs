@@ -85,15 +85,43 @@ public class ConflictReducerTests
     }
 
     [Fact]
-    public void GivenAFileTheEditorRefuses_WhenOpening_ThenTheStatusNamesTheMergetoolAndNothingIsRead()
+    public void GivenADeletedSubmodule_WhenOpening_ThenTheStatusNamesTheMergetoolAndNothingIsRead()
     {
-        var state = Loaded(Entry(Path, ConflictKind.DeletedByThem));
+        var submodule = Entry(Path, ConflictKind.DeletedByThem) with
+        {
+            Submodule = new SubmoduleState(false, false, false),
+        };
+        var state = Loaded(submodule);
 
         var update = AppReducer.Reduce(state, new ConflictOpenRequested(true, Tall));
 
         var post = Assert.IsType<PostStatusEffect>(Assert.Single(update.Effects));
         Assert.Contains("they deleted it", post.Text, StringComparison.Ordinal);
         Assert.Contains("{key:tool.mergetool|the mergetool}", post.Text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(ConflictKind.DeletedByUs, "was deleted on our side and changed on theirs", "k d")]
+    [InlineData(ConflictKind.DeletedByThem, "was changed on our side and deleted on theirs", "k d")]
+    [InlineData(ConflictKind.AddedByUs, "is only on our side", "k d")]
+    [InlineData(ConflictKind.AddedByThem, "is only on their side", "k d")]
+    [InlineData(ConflictKind.BothDeleted, "was deleted or renamed on both sides", "d")]
+    public void GivenAFileASideDoesNotHave_WhenOpening_ThenADialogAsksToKeepOrDeleteIt(
+        ConflictKind conflict,
+        string said,
+        string keys)
+    {
+        var state = Loaded(Entry(Path, conflict));
+
+        var update = AppReducer.Reduce(state, new ConflictOpenRequested(true, Tall));
+
+        var request = Assert.IsType<ShowPromptEffect>(Assert.Single(update.Effects)).Request;
+        Assert.StartsWith($"{Path} {said}", request.Context, StringComparison.Ordinal);
+        Assert.Equal(keys, string.Join(' ', request.KeyChoices!.Value.Select(choice => choice.Key)));
+        Assert.True(request.KeyChoices.Value[^1].IsDestructive);
+        Assert.Equal(state.Workspace.ActiveTab!.Id, request.Owner);
+        var canHoldMarkers = conflict is ConflictKind.AddedByUs or ConflictKind.AddedByThem;
+        Assert.Equal(canHoldMarkers, request.Context.Contains("Conflict markers", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -19,7 +19,7 @@ public static class OperationBannerBuilder
     // The keys the banner names when no keymap is given (tests, tools); the running app passes its table (#1198).
     private const string ConflictsTitle = "CONFLICTS";
 
-    // No conflicted file is one the editor takes (delete/modify and the like): the mergetool is the way (#742).
+    // Gitunia resolves none of the conflicted files itself (submodules): the mergetool is the way (#742).
     private const string MergetoolLabel = "open mergetool";
     private const string ShortMergetoolLabel = "mergetool";
 
@@ -33,8 +33,8 @@ public static class OperationBannerBuilder
     /// progress.</summary>
     /// <param name="info">The operation, null when none.</param>
     /// <param name="conflictCount">Conflicted files in the working tree.</param>
-    /// <param name="editorOpens">Whether the conflict editor takes any of the conflicted files; when not, the hint
-    /// names the mergetool instead.</param>
+    /// <param name="editorOpens">Whether any of the conflicted files is resolved without the mergetool; when not, the
+    /// hint names the mergetool instead.</param>
     /// <param name="keymap">The running keymap the keys are read from; null names the default keys. An unbound action
     /// has no key text and its hint is left out.</param>
     /// <param name="enterAction">The action <c>Enter</c> runs where the cursor is when that resolves (the conflicts

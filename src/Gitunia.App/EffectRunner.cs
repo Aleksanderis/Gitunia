@@ -398,6 +398,9 @@ public sealed partial class EffectRunner<TSession> : IDisposable, ITabSessions, 
             case DiscardConflictEffect discardConflict:
                 _conflictOffers.Handle(discardConflict, _cancellation.TokenOf(discardConflict.TabId));
                 break;
+            case SettleConflictEffect settle:
+                _conflictOffers.Handle(settle, _cancellation.TokenOf(settle.TabId));
+                break;
             case ConflictEffect conflict:
                 _conflicts.Handle(conflict, _cancellation.TokenOf(conflict.TabId));
                 break;

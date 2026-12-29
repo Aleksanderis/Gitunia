@@ -61,7 +61,7 @@ public sealed class LeadingRowActions(Dispatcher host, IPaneLists lists, StatusR
             return;
         }
 
-        var target = source.Leading.EditorOpens ? ActionIds.ConflictOpen : ActionIds.ToolMergetool;
+        var target = source.Leading.CanResolve ? ActionIds.ConflictOpen : ActionIds.ToolMergetool;
         host.Dispatch(new ActionInvoked(target, null, new InputFocus(OverlayKind.None, false)));
     }
 

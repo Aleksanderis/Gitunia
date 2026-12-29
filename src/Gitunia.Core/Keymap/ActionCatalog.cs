@@ -462,7 +462,7 @@ public static class ActionCatalog
         ["working-tree.focus-staged"] = "Focus the Staged list",
         ["working-tree.focus-diff"] = "Focus the diff",
         ["working-tree.focus-message"] = "Focus the commit message",
-        ["working-tree.open-diff"] = "Go to the diff of the file or folder (a conflicted one: the conflict editor)",
+        ["working-tree.open-diff"] = "Go to the diff of the file or folder (a conflicted one: resolve it)",
         ["working-tree.toggle-folder"] = "Open or close the folder under the cursor (tree style)",
         ["working-tree.collapse"] = "Close the folder, else go to the parent folder",
         ["working-tree.expand"] = "Open the folder under the cursor",

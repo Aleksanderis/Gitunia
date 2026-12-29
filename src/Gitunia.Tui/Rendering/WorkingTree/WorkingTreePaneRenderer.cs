@@ -215,7 +215,7 @@ public static class WorkingTreePaneRenderer
 
     private static WorkingTreeButtons OnConflict(WorkingTreeState tree)
     {
-        var isResolvable = ConflictedSelection.Find(tree) is { } entry && ConflictEditorSupport.CanOpen(entry.Conflict);
+        var isResolvable = ConflictedSelection.Find(tree) is { } entry && ConflictEditorSupport.CanResolve(entry);
 
         return isResolvable ? WorkingTreeButtons.UnstagedConflict : WorkingTreeButtons.Unstaged;
     }

@@ -144,6 +144,31 @@ public class WorkingDiffReaderTests
         Assert.Equal(1, hunk.Lines[0].NewLineNumber);
     }
 
+    [Theory]
+    [InlineData("gone.txt", "theirs")]
+    [InlineData("kept.txt", "ours")]
+    public async Task GivenAFileOneSideDeleted_WhenReadingUnstaged_ThenTheOtherSidesChangeIsShown(
+        string path,
+        string added)
+    {
+        using var testRepository = TestRepository.Create()
+            .Commit("base", new TestFile("gone.txt", "a\nb\nc\n"), new TestFile("kept.txt", "a\nb\nc\n"));
+        testRepository.CheckoutNewBranch("topic").Delete("kept.txt");
+        testRepository.Commit("topic", new TestFile("gone.txt", "a\ntheirs\nc\n"));
+        testRepository.Checkout("main").Delete("gone.txt");
+        testRepository.Commit("main", new TestFile("kept.txt", "a\nours\nc\n"));
+        testRepository.MergeExpectingConflict("topic");
+        var location = await Discovery.DiscoverAsync(testRepository.WorkingTreePath, Token);
+        var warnings = new List<string>();
+
+        var files = await ReadAsync(location, WorkingDiffSide.Unstaged, path, warnings);
+
+        Assert.Empty(warnings);
+        var lines = Assert.Single(Assert.Single(files).Hunks).Lines;
+        Assert.Contains(lines, line => line.Kind == DiffLineKind.Removed && line.Text == "b");
+        Assert.Contains(lines, line => line.Kind == DiffLineKind.Added && line.Text == added);
+    }
+
     [Fact]
     public async Task GivenPathWithGlobCharacters_WhenReadingUnstaged_ThenOnlyThatFileIsRead()
     {

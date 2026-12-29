@@ -8,9 +8,9 @@ namespace Gitunia.Core.Graph;
 /// absent.
 /// </summary>
 /// <param name="Conflicted">Unmerged files; 0 for no conflicts row.</param>
-/// <param name="EditorOpens">The conflict editor takes at least one of them.</param>
+/// <param name="CanResolve">At least one of them is resolved without the mergetool.</param>
 /// <param name="Uncommitted">The other changes, null for no <c>Uncommitted changes</c> row.</param>
-public sealed record GraphLeadingRows(int Conflicted, bool EditorOpens, UncommittedChanges? Uncommitted)
+public sealed record GraphLeadingRows(int Conflicted, bool CanResolve, UncommittedChanges? Uncommitted)
 {
     /// <summary>A clean working tree: no row.</summary>
     public static GraphLeadingRows None { get; } = new(0, false, null);
@@ -60,6 +60,6 @@ public sealed record GraphLeadingRows(int Conflicted, bool EditorOpens, Uncommit
         var hasOthers = changes.Staged > 0 || changes.Unstaged > 0;
         var others = showsUncommitted && hasOthers ? changes : null;
 
-        return new GraphLeadingRows(changes.Conflicted, ConflictEditorSupport.AnyCanOpen(tab.WorkingTree), others);
+        return new GraphLeadingRows(changes.Conflicted, ConflictEditorSupport.AnyCanResolve(tab.WorkingTree), others);
     }
 }

@@ -1,4 +1,5 @@
 using Gitunia.Core.Running;
+using Gitunia.Core.Staging;
 using Gitunia.Core.Discard;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Conflicts.Models;
@@ -21,6 +22,22 @@ public sealed record CheckConflictDiscardEffect(
     RepositoryLocation Location,
     StatusEntry File,
     bool EndsRange = false) : AppEffect;
+
+/// <summary>Keep or delete a conflicted file that a side does not have, and stage that. Posts a staging result, after
+/// the status was read again.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Location">Where the operation runs.</param>
+/// <param name="File">The file the dialog named.</param>
+/// <param name="KeepsFile">Keep it; false deletes it.</param>
+public sealed record SettleConflictEffect(
+    TabId TabId,
+    RepositoryLocation Location,
+    StatusEntry File,
+    bool KeepsFile) : OperationEffect(TabId, RunningOperationKind.Staging)
+{
+    /// <inheritdoc />
+    public override AppCommand FailedWith(string text) => new StagingFailed(TabId, text);
+}
 
 /// <summary>Drop the incoming side of one conflicted file.</summary>
 /// <param name="TabId">The tab.</param>
