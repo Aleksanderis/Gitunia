@@ -163,7 +163,7 @@ public static class StagingReducer
     // Marking a conflicted file resolved is an `add`: the markers stay in the file, so the user confirms first.
     private static StagingUpdate AskResolved(StatusEntry entry, StagingContext context)
     {
-        // No markers to warn about where a side has no file: what is open is whether the file stays.
+        // Where a side has no file, what is open is whether the file stays.
         if (ConflictEditorSupport.CanSettle(entry))
         {
             return StagingUpdate.Of(ConflictSettlement.Ask(context.TabId, entry));

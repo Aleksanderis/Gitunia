@@ -232,7 +232,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `Esc` | Normal | `navigate.back` | Go back |
 | `<space>c` | Normal | `working-tree.write-message` | Write the commit message |
 | `<space>ec` | Normal | `tool.commit-editor` | Commit the staged changes in $EDITOR |
-| `Enter` | Normal | `working-tree.open-diff` | Go to the diff of the file or folder (a conflicted one: the conflict editor) |
+| `Enter` | Normal | `working-tree.open-diff` | Go to the diff of the file or folder (a conflicted one: resolve it) |
 | `l` `Right` | Normal | `working-tree.expand` | Open the folder under the cursor |
 | `<space>j` | Normal | `view.quick-jump-to-row` | Quick jump to a visible row |
 | `<space>vn` | Normal | `files.toggle-path-style` | Cycle the file paths: name first, full path, tree |
@@ -270,7 +270,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `Esc` | Normal | `navigate.back` | Go back |
 | `<space>c` | Normal | `working-tree.write-message` | Write the commit message |
 | `<space>ec` | Normal | `tool.commit-editor` | Commit the staged changes in $EDITOR |
-| `Enter` | Normal | `working-tree.open-diff` | Go to the diff of the file or folder (a conflicted one: the conflict editor) |
+| `Enter` | Normal | `working-tree.open-diff` | Go to the diff of the file or folder (a conflicted one: resolve it) |
 | `l` `Right` | Normal | `working-tree.expand` | Open the folder under the cursor |
 | `<space>j` | Normal | `view.quick-jump-to-row` | Quick jump to a visible row |
 | `<space>vn` | Normal | `files.toggle-path-style` | Cycle the file paths: name first, full path, tree |

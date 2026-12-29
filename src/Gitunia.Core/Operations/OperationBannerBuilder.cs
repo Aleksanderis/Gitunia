@@ -33,8 +33,8 @@ public static class OperationBannerBuilder
     /// progress.</summary>
     /// <param name="info">The operation, null when none.</param>
     /// <param name="conflictCount">Conflicted files in the working tree.</param>
-    /// <param name="editorOpens">Whether any of the conflicted files is resolved without the mergetool; when not, the hint
-    /// names the mergetool instead.</param>
+    /// <param name="editorOpens">Whether any of the conflicted files is resolved without the mergetool; when not, the
+    /// hint names the mergetool instead.</param>
     /// <param name="keymap">The running keymap the keys are read from; null names the default keys. An unbound action
     /// has no key text and its hint is left out.</param>
     /// <param name="enterAction">The action <c>Enter</c> runs where the cursor is when that resolves (the conflicts

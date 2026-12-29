@@ -118,7 +118,7 @@ public class ConflictOfferPipelineTests
     }
 
     [Fact]
-    public async Task GivenAMergeWithDeletedFiles_WhenEveryOneIsResolved_ThenTheMergeCanContinueAndTheGraphKeepsTheFocus()
+    public async Task GivenAMergeWithDeletedFiles_WhenEveryOneIsResolved_ThenTheGraphKeepsTheFocus()
     {
         using var repository = MergedWithDeletedFiles();
         using var pipeline = await FeaturePipeline.OpenAsync(TestGit.Services, repository);

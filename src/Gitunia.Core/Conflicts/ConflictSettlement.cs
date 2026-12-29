@@ -8,7 +8,7 @@ using Gitunia.Git.Status.Models;
 namespace Gitunia.Core.Conflicts;
 
 /// <summary>The dialog for a conflicted file that at least one side does not have (delete/modify and the like, #1632):
-/// there are no lines to merge, only a file to keep or to delete.</summary>
+/// there are no two versions to merge, only a file to keep or to delete.</summary>
 public static class ConflictSettlement
 {
     /// <summary>The choice that keeps the file.</summary>
@@ -58,6 +58,12 @@ public static class ConflictSettlement
             _ => "is only on their side",
         };
 
-        return $"{name} {happened}.\nKeeping stages the file as it is on disk; deleting removes it with any edits in it.";
+        var text = $"{name} {happened}.\n"
+            + "Keeping stages the file as it is on disk; deleting removes it with any edits in it.";
+
+        // Renamed differently on both sides and changed on both: git writes the markers into each new file.
+        return entry.Conflict is ConflictKind.AddedByUs or ConflictKind.AddedByThem
+            ? $"{text}\nConflict markers in it are not removed or checked: they are staged as they are."
+            : text;
     }
 }

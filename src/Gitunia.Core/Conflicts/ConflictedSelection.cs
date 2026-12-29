@@ -40,7 +40,8 @@ public static class ConflictedSelection
     public static StatusEntry? ToOpen(RepositoryState tab) => UnderCursor(tab) ?? FindFirst(tab.WorkingTree);
 
     /// <summary>
-    /// The action <c>Enter</c> runs on a conflicted file of the Unstaged list that is resolved without the mergetool: it resolves, so its key
+    /// The action <c>Enter</c> runs on a conflicted file of the Unstaged list that is resolved
+    /// without the mergetool: it resolves, so its key
     /// is the shortest way there. Null anywhere else.
     /// </summary>
     /// <param name="tab">The tab.</param>

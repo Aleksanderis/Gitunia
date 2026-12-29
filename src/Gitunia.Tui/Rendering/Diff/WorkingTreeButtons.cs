@@ -11,6 +11,7 @@ public enum WorkingTreeButtons
     /// <summary>The Staged side: <c>unstage</c>.</summary>
     Staged,
 
-    /// <summary>The Unstaged side on a conflicted file resolved without the mergetool: <c>resolve</c> before the others.</summary>
+    /// <summary>The Unstaged side on a conflicted file resolved without the mergetool: <c>resolve</c> before the
+    /// others.</summary>
     UnstagedConflict,
 }

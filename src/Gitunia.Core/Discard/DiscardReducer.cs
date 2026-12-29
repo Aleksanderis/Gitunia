@@ -247,7 +247,7 @@ public static class DiscardReducer
                 return $"{name} has a name that is not valid UTF-8: discard it with git in a terminal";
             }
 
-            var key = ConflictEditorSupport.CanOpen(entry.Conflict)
+            var key = ConflictEditorSupport.CanResolve(entry)
                 ? KeyTokens.Of(ActionIds.ConflictOpen, HintVerb.Resolve)
                 : KeyTokens.Of(ActionIds.ToolMergetool, "mergetool");
 

@@ -49,7 +49,8 @@ public class ConflictEditorSupportTests
     [Fact]
     public void GivenADeletedSubmodule_WhenAskingIfAnyIsResolvedHere_ThenNo()
     {
-        var submodule = Entry("lib", ConflictKind.DeletedByUs) with { Submodule = new SubmoduleState(false, false, false) };
+        var state = new SubmoduleState(false, false, false);
+        var submodule = Entry("lib", ConflictKind.DeletedByUs) with { Submodule = state };
 
         Assert.False(ConflictEditorSupport.AnyCanResolve(Tree(submodule)));
     }

@@ -23,8 +23,8 @@ public sealed record CheckConflictDiscardEffect(
     StatusEntry File,
     bool EndsRange = false) : AppEffect;
 
-/// <summary>Keep or delete a conflicted file that a side does not have, and stage that. Posts a staging result, after the
-/// status was read again.</summary>
+/// <summary>Keep or delete a conflicted file that a side does not have, and stage that. Posts a staging result, after
+/// the status was read again.</summary>
 /// <param name="TabId">The tab.</param>
 /// <param name="Location">Where the operation runs.</param>
 /// <param name="File">The file the dialog named.</param>

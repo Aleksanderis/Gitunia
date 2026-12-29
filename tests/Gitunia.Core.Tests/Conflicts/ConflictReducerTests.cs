@@ -120,6 +120,8 @@ public class ConflictReducerTests
         Assert.Equal(keys, string.Join(' ', request.KeyChoices!.Value.Select(choice => choice.Key)));
         Assert.True(request.KeyChoices.Value[^1].IsDestructive);
         Assert.Equal(state.Workspace.ActiveTab!.Id, request.Owner);
+        var canHoldMarkers = conflict is ConflictKind.AddedByUs or ConflictKind.AddedByThem;
+        Assert.Equal(canHoldMarkers, request.Context.Contains("Conflict markers", StringComparison.Ordinal));
     }
 
     [Fact]

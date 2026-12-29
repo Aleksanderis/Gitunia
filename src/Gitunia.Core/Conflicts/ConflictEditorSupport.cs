@@ -18,7 +18,7 @@ public static class ConflictEditorSupport
     public static bool CanOpen(ConflictKind kind) => kind is ConflictKind.BothModified or ConflictKind.BothAdded;
 
     /// <summary>Whether the file is settled by keeping or deleting it: at least one side has no file, so there are no
-    /// lines to merge.</summary>
+    /// two versions to merge.</summary>
     public static bool CanSettle(StatusEntry entry) =>
         entry is { Kind: StatusEntryKind.Unmerged, Submodule: null }
         && entry.Conflict is ConflictKind.DeletedByUs or ConflictKind.DeletedByThem or ConflictKind.AddedByUs
