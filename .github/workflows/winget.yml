@@ -99,6 +99,18 @@ jobs:
           WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
         run: |
           Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
-          .\wingetcreate.exe submit manifests
+          $version = $env:TAG -replace '^v', ''
+          .\wingetcreate.exe submit --prtitle "New version: Gitunia.Gitunia version $version" manifests | Tee-Object -Variable output
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "winget: submitted $env:TAG to winget-pkgs." | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          # wingetcreate always pastes the unfilled PR template as the description and has no option for it. The PR is
+          # already open here, so a failed edit is only a warning.
+          $body = "Automated update from the Gitunia release workflow: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/tag/$env:TAG"
+          if (($output -join "`n") -match 'github\.com/microsoft/winget-pkgs/pull/(\d+)') {
+            $env:GH_TOKEN = $env:WINGET_CREATE_GITHUB_TOKEN
+            gh api -X PATCH "repos/microsoft/winget-pkgs/pulls/$($Matches[1])" -f "body=$body" --silent
+            if ($LASTEXITCODE -ne 0) { "::warning title=winget PR description::the PR is open, but its description could not be replaced" }
+          } else {
+            "::warning title=winget PR description::no PR link in the wingetcreate output, description not replaced"
+          }
+          exit 0
